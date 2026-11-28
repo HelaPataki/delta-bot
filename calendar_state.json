@@ -765,7 +765,9 @@
   "ETNUSDT": 1794992400,
   "JNJUSDT": 1795165200,
   "AMDLUSDT": 1795165200,
-  "NIOUSDT": 1795165200
+  "NIOUSDT": 1795165200,
+  "XIAOMIUSDT": 1795744800,
+  "HK1888USDT": 1795744800
  },
  "planned": [
   {
@@ -859,49 +861,9 @@
    "protocol": "resolv"
   },
   {
-   "id": "L:SOXXUSDT:1794992400",
-   "kind": "листинг",
-   "sym": "SOXXUSDT",
-   "entry": 1797584400,
-   "listed": 1794992400,
-   "night": false
-  },
-  {
-   "id": "L:IGVUSDT:1794992400",
-   "kind": "листинг",
-   "sym": "IGVUSDT",
-   "entry": 1797584400,
-   "listed": 1794992400,
-   "night": false
-  },
-  {
-   "id": "L:ARTYUSDT:1794992400",
-   "kind": "листинг",
-   "sym": "ARTYUSDT",
-   "entry": 1797584400,
-   "listed": 1794992400,
-   "night": false
-  },
-  {
    "id": "L:IBITUSDT:1794992400",
    "kind": "листинг",
    "sym": "IBITUSDT",
-   "entry": 1797584400,
-   "listed": 1794992400,
-   "night": false
-  },
-  {
-   "id": "L:CCJUSDT:1794992400",
-   "kind": "листинг",
-   "sym": "CCJUSDT",
-   "entry": 1797584400,
-   "listed": 1794992400,
-   "night": false
-  },
-  {
-   "id": "L:ETNUSDT:1794992400",
-   "kind": "листинг",
-   "sym": "ETNUSDT",
    "entry": 1797584400,
    "listed": 1794992400,
    "night": false
@@ -965,6 +927,31 @@
    "date": "2027-01-24",
    "size": 3.9,
    "protocol": "humanity"
+  },
+  {
+   "id": "L:XIAOMIUSDT:1795744800",
+   "kind": "листинг",
+   "sym": "XIAOMIUSDT",
+   "entry": 1798347600,
+   "listed": 1795744800,
+   "night": true
+  },
+  {
+   "id": "L:HK1888USDT:1795744800",
+   "kind": "листинг",
+   "sym": "HK1888USDT",
+   "entry": 1798347600,
+   "listed": 1795744800,
+   "night": true
+  },
+  {
+   "id": "U:RESOLVUSDT:2027-01-27",
+   "kind": "разблокировка",
+   "sym": "RESOLVUSDT",
+   "entry": 1800594000,
+   "date": "2027-01-27",
+   "size": 3.0,
+   "protocol": "resolv"
   }
  ],
  "open": [
@@ -981,7 +968,7 @@
    "opened": 1795582800.5686455,
    "be": false,
    "be_sent": false,
-   "checked_to": 1795874400
+   "checked_to": 1795878000
   },
   {
    "id": "U:EIGENUSDT:2026-12-01",
@@ -996,7 +983,7 @@
    "opened": 1795669200.0001776,
    "be": false,
    "be_sent": false,
-   "checked_to": 1795874400
+   "checked_to": 1795878000
   }
  ],
  "done": [
@@ -1013,7 +1000,7 @@
   "U:GUNUSDT:2026-11-30",
   "U:EIGENUSDT:2026-12-01"
  ],
- "last_daily": "2026-11-27",
+ "last_daily": "2026-11-28",
  "last_digest": "2026-11-27",
  "reminded": [
   "L:PREDICTUSDT:1792915200"
@@ -1067,6 +1054,12 @@
   "TEAMUSDT": 1795711204,
   "MDBUSDT": 1795711204,
   "ZSUSDT": 1795711204,
-  "GTLBUSDT": 1795711204
+  "GTLBUSDT": 1795711204,
+  "SOXXUSDT": 1795883151,
+  "IGVUSDT": 1795883151,
+  "ARTYUSDT": 1795883151,
+  "IBITUSDT": 1795883151,
+  "CCJUSDT": 1795883151,
+  "ETNUSDT": 1795883151
  }
 }
