@@ -52,6 +52,8 @@ H = 3600 * 1000
 CAP_MIN, CAP_MAX = 10e6, 2e9
 UP_MIN, LS_MAX, PREFILTER_LS = 3.0, 0.8, 1.3
 TAKE, STOP, HOLD_H = 20.0, 10.0, 168
+# вспышки фандинга (l3_funding / l3_flash_tp): 3+ одиночных выплат ×2 за 30 дней → тейк 30% (остальное как обычно)
+FLASH_N, FLASH_TAKE, FLASH_X2, FLASH_NORM = 3, 30.0, 0.019, 0.015
 SLOTS = 4                         # общие слоты всех стратегий; бот видит только свои сделки L3
 HL_DAYS = 14
 CALLS_PER_MIN = int(os.environ.get("CZ_PER_MIN", "25"))      # половина лимита ключа — вторая половина у live.py
@@ -361,6 +363,61 @@ def fmt_price(x):
     return f"{x:.{d}f}"
 
 
+# ---------------- вспышки фандинга ----------------
+_HOURS = {}
+
+
+def funding_hours(sym):
+    """Интервал фандинга монеты (ч) — из месячного архива Binance за прошлый / позапрошлый месяц; нет — 4 ч."""
+    if sym in _HOURS:
+        return _HOURS[sym]
+    hours = None
+    m = dt.date.today().replace(day=1)
+    for _ in range(2):
+        m = (m - dt.timedelta(days=1)).replace(day=1)
+        try:
+            f = PL.zip_csv(f"{Hst.ARCHIVE}/data/futures/um/monthly/fundingRate/{sym}/{sym}-fundingRate-{m:%Y-%m}.zip")
+        except Exception as e:  # noqa: BLE001
+            log("интервал фандинга", sym, e)
+            f = None
+        if f is not None:
+            f = f[pd.to_numeric(f.iloc[:, 0], errors="coerce").notna()]
+            if len(f):
+                hours = float(f.iloc[-1, 1])
+                break
+    _HOURS[sym] = hours or 4.0
+    return _HOURS[sym]
+
+
+def flashes_30d(sym, czsym, t_ms):
+    """Сколько одиночных вспышек фандинга (≥ 0,02% за 8 ч, соседние выплаты < 0,015%) подтвердилось за 30 дней до t.
+    Ставка выплаты — закрытие часового бара прогнозной ставки Coinalyze перед выплатой (как в live.py). None — нет данных."""
+    try:
+        hours = funding_hours(sym)
+        bars = cz_history("predicted-funding-rate-history", [czsym], "1hour", t_ms / 1000 - 32 * 86400, t_ms / 1000)
+        bars = {b["t"] * 1000: b.get("c") for b in bars.get(czsym, [])}
+    except Exception as e:  # noqa: BLE001
+        log("вспышки фандинга", sym, e)
+        return None
+    if not bars:
+        return None
+    step = int(hours * H)
+    pays = []
+    s_ = (int(t_ms) // step) * step
+    while s_ > t_ms - 31 * 86400 * 1000:
+        c = bars.get(s_ - H)
+        if c is not None:
+            pays.append((s_, c * 8 / hours))
+        s_ -= step
+    pays.sort()
+    n = 0
+    for i in range(1, len(pays) - 1):
+        (_, a), (_, b), (tc, c) = pays[i - 1], pays[i], pays[i + 1]
+        if b >= FLASH_X2 and a < FLASH_NORM and c < FLASH_NORM and t_ms - 30 * 86400 * 1000 < tc <= t_ms:
+            n += 1
+    return n
+
+
 # ---------------- сопровождение открытых сделок ----------------
 def follow(st, coins):
     opened = st.get("open", [])
@@ -394,7 +451,7 @@ def follow(st, coins):
     for p, res, price in closed:
         pnl = (price / p["px"] - 1) * 100 - 0.1
         icon = {"тейк": "✅", "стоп": "🛑", "время": "⏱"}[res]
-        what = {"тейк": f"тейк +{TAKE:g}%", "стоп": f"стоп −{STOP:g}%", "время": "прошло 7 дней — закрыть по рынку"}[res]
+        what = {"тейк": f"тейк +{p.get('take', TAKE):g}%", "стоп": f"стоп −{STOP:g}%", "время": "прошло 7 дней — закрыть по рынку"}[res]
         tg(f"{icon} L3 · {p['sym']} — {what}\n"
            f"Вход {kyiv(p['t'])} по {fmt_price(p['px'])} → {fmt_price(price)}: {pnl:+.1f}% (с комиссией)\n"
            f"Слот освободился. Открыто сделок L3: {len(keep)}")
@@ -464,7 +521,9 @@ def send_signals(st, coins, hits, source):
             btc_low = btc_below_ma50()
         spot = has_spot(s)
         late_min = int((time.time() * 1000 - r["t"]) / 60000)
-        px, tp, sl = r["px"], r["px"] * (1 + TAKE / 100), r["px"] * (1 - STOP / 100)
+        nfl = flashes_30d(s, coins[s]["cz"], r["t"])
+        take = FLASH_TAKE if nfl is not None and nfl >= FLASH_N else TAKE
+        px, tp, sl = r["px"], r["px"] * (1 + take / 100), r["px"] * (1 - STOP / 100)
         taken = s not in busy
         if s in busy:
             head, note = "⚪️", "По монете уже открыта сделка L3 — по правилам пропускаем."
@@ -474,17 +533,20 @@ def send_signals(st, coins, hits, source):
         if late_min > 15:
             late_txt = (f" (С ОПОЗДАНИЕМ — свеча закрылась {late_min // 60} ч {late_min % 60} мин назад, проверь цену)"
                         if late_min >= 60 else f" (С ОПОЗДАНИЕМ — свеча закрылась {late_min} мин назад, проверь цену)")
-        lines = [f"{head} L3 ЛОНГ · {s}" + late_txt,
+        flash_line = ([f"⚡️⚡️⚡️ Вспышек фандинга за 30д: {nfl} — тейк поднят до +{FLASH_TAKE:g}%"] if take == FLASH_TAKE else
+                      [f"Вспышек фандинга за 30д: {nfl}" if nfl is not None else "Вспышки фандинга: нет данных (тейк обычный)"])
+        lines = [f"{head} L3 ЛОНГ · {s}" + (" ⚡️⚡️⚡️" if take == FLASH_TAKE else "") + late_txt,
                  f"Свеча закрылась: {kyiv(r['t'])} (Киев)",
                  f"Цена закрытия: {fmt_price(px)} — вход по рынку",
-                 f"Тейк +{TAKE:g}%: {fmt_price(tp)}",
+                 f"Тейк +{take:g}%: {fmt_price(tp)}",
                  f"Стоп −{STOP:g}%: {fmt_price(sl)}",
                  f"Не сработало до {kyiv(r['t'] + HOLD_H * H)} — закрыть по рынку",
-                 "(если вошла по другой цене — тейк и стоп считай от своей: +20% / −10%)",
+                 f"(если вошла по другой цене — тейк и стоп считай от своей: +{take:g}% / −{STOP:g}%)",
                  "",
                  f"Шортовых ликвидаций до +10%: {r['up']:.1f}% капы, лонговых до −10%: {r['dn']:.1f}%",
                  f"Толпа (все аккаунты) L/S: {r['ls']:.2f} · капа ~${r['mcap'] / 1e6:.0f}M",
                  f"Спот на Binance: {'есть' if spot else 'нет' if spot is not None else '?'}"]
+        lines += flash_line
         if btc_low is not None:
             lines.append("BTC ниже MA50 — по истории сигнал сильнее" if btc_low else "BTC выше MA50")
         lines += ["", note]
@@ -492,7 +554,7 @@ def send_signals(st, coins, hits, source):
             n += 1
             st["sent"] = (st["sent"] + [key])[-500:]
             if taken:
-                st["open"].append({"sym": s, "cz": coins[s]["cz"], "t": int(r["t"]), "px": px, "tp": tp, "sl": sl})
+                st["open"].append({"sym": s, "cz": coins[s]["cz"], "t": int(r["t"]), "px": px, "tp": tp, "sl": sl, "take": take})
                 busy.add(s)
             journal({"время (Киев)": kyiv(r["t"]), "событие": "сигнал" if taken else "пропуск", "монета": s,
                      "цена": fmt_price(px), "тейк": fmt_price(tp), "стоп": fmt_price(sl),
