@@ -920,7 +920,7 @@
    "opened": 1795582800.5686455,
    "be": false,
    "be_sent": false,
-   "checked_to": 1795960800
+   "checked_to": 1795964400
   },
   {
    "id": "U:EIGENUSDT:2026-12-01",
@@ -935,7 +935,7 @@
    "opened": 1795669200.0001776,
    "be": false,
    "be_sent": false,
-   "checked_to": 1795960800
+   "checked_to": 1795964400
   }
  ],
  "done": [
@@ -952,7 +952,7 @@
   "U:GUNUSDT:2026-11-30",
   "U:EIGENUSDT:2026-12-01"
  ],
- "last_daily": "2026-11-28",
+ "last_daily": "2026-11-29",
  "last_digest": "2026-11-28",
  "reminded": [
   "L:PREDICTUSDT:1792915200"
