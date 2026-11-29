@@ -1,6 +1,11 @@
 {
- "last_T": 1795896000,
+ "last_T": 1795910400,
  "orders": [],
- "shorts": [],
+ "shorts": [
+  {
+   "sym": "WCTUSDT",
+   "close_at": 1795997171
+  }
+ ],
  "longs": []
 }
