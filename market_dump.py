@@ -140,7 +140,7 @@ def combine():
         if c not in d:
             d[c] = np.nan
     m = market(d)
-    m = m[m.index >= FROM]
+    m = m[m.index >= FROM].replace([np.inf, -np.inf], np.nan)
     m.index = pd.to_datetime(m.index)
     # проливы
     ev, last = [], None
@@ -175,7 +175,11 @@ def combine():
         x = m[f].dropna()
         if x.nunique() < 5:
             continue
-        b = pd.qcut(m[f], 5, duplicates="drop")
+        try:
+            b = pd.qcut(m[f], 5, duplicates="drop")
+        except ValueError as e:
+            out += [f"### {f}", "", f"(не удалось разбить на группы: {e})", ""]
+            continue
         rows = []
         for iv in b.cat.categories:
             r = {f: f"{iv.left:.3g} … {iv.right:.3g}"}
