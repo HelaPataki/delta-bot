@@ -23,6 +23,9 @@ jobs:
     timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
+        with:
+          # самая свежая версия ветки на момент старта (а не та, что была, когда запуск встал в очередь) — иначе повтор сигналов
+          ref: ${{ github.ref_name }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
