@@ -1,0 +1,46 @@
+name: "Spike short - rebuild summary from finished run"
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "номер прогона с готовыми частями"
+        required: true
+        default: ""
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  DIR: results/spike_short
+
+jobs:
+  combine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part*
+          path: ${{ env.DIR }}/parts
+          merge-multiple: true
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Summary
+        env:
+          MODE: combine
+        run: python spike_short.py
+      - name: Save results
+        run: |
+          git config user.name "delta-bot"
+          git config user.email "delta-bot@users.noreply.github.com"
+          git add $DIR/spike_short_summary.md $DIR/spike_short_trades.csv.gz
+          git commit -m "Spike short run" || echo "nothing to commit"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 10; done
