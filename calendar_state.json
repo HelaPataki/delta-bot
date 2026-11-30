@@ -920,22 +920,7 @@
    "opened": 1795582800.5686455,
    "be": false,
    "be_sent": false,
-   "checked_to": 1795989600
-  },
-  {
-   "id": "U:EIGENUSDT:2026-12-01",
-   "kind": "разблокировка",
-   "sym": "EIGENUSDT",
-   "entry": 1795669200,
-   "date": "2026-12-01",
-   "size": 3.9,
-   "protocol": "eigencloud",
-   "exit": 1796187600,
-   "price": 0.11,
-   "opened": 1795669200.0001776,
-   "be": false,
-   "be_sent": false,
-   "checked_to": 1795989600
+   "checked_to": 1795993200
   }
  ],
  "done": [
