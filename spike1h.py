@@ -42,6 +42,7 @@ FEE = 0.1
 Y0 = dt.date(2026, 1, 1)
 Y1 = pd.Timestamp("2026-11-01").value // 10**6        # ноябрь выкидываем: фандинга за него в архиве ещё нет
 SPIKE = 30.0
+PROFILE = (0, 4, 8, 12, 24, 48, 72, 120, 168)   # часов после всплеска
 
 
 def fund_pnl(f, t0, t1, side):
@@ -174,6 +175,13 @@ def part_b(sym, f):
             r[f"выше кончика за {dd}д %"] = (h[i + 1:j].max() / tip - 1) * 100
             r[f"минимум от кончика за {dd}д %"] = (l[i + 1:j].min() / tip - 1) * 100
             r[f"закрытие через {dd}д от кончика %"] = (c[j - 1] / tip - 1) * 100
+        for hh in PROFILE:
+            j = i + hh
+            if j < len(t):
+                r[f"цена +{hh}ч от кончика %"] = (c[j] / tip - 1) * 100
+                if f is not None and len(f):
+                    x = f[f.t <= t[j] + H]
+                    r[f"фандинг +{hh}ч за 8ч %"] = float(x.rate8.iloc[-1]) if len(x) else np.nan
         back = np.flatnonzero(l[i + 1:] <= op)
         r["часов до возврата к открытию"] = int(back[0]) + 1 if len(back) else np.nan
         up = np.flatnonzero(h[i + 1:] >= tip * 1.10)
@@ -337,6 +345,18 @@ def combine():
             for hh in (1, 4, 24, 72, 168):
                 desc[f"вернулись к открытию всплеска за {hh} ч"] = f"{(v <= hh).mean() * 100:.0f}%"
         out += ["| показатель | значение |", "|:--|--:|"] + [f"| {k} | {v} |" for k, v in desc.items()] + [""]
+        rows = []
+        for hh in PROFILE:
+            r = {"часов после всплеска": hh}
+            for it in ("продолжил", "сдулся", "ни то ни другое"):
+                x = b[b["итог"] == it]
+                if f"цена +{hh}ч от кончика %" in x and len(x):
+                    r[f"{it}: цена от кончика"] = f"{x[f'цена +{hh}ч от кончика %'].median():+.1f}%"
+                    r[f"{it}: фандинг за 8ч"] = f"{x[f'фандинг +{hh}ч за 8ч %'].median():+.3f}%" if f"фандинг +{hh}ч за 8ч %" in x else "—"
+            rows.append(r)
+        out += ["## Как вели себя цена и фандинг после всплеска (медианы)", "",
+                "Цена — от кончика всплеска; фандинг — последняя выплата на тот момент, в пересчёте на 8 ч (норма +0,01%).", "",
+                pd.DataFrame(rows).to_markdown(index=False), ""]
         fb = b[b["первая выплата за 8ч %"].notna()].copy()
         if len(fb):
             out += ["## Фандинг и что дальше", "",
