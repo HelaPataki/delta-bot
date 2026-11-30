@@ -310,18 +310,18 @@ def combine():
         # пары
         top = good.drop_duplicates(["признак", "группа"]).head(14)
         pairs = []
-        tl = list(top.itertuples())
+        tl = top.to_dict("records")
         for a in range(len(tl)):
             for b in range(a + 1, len(tl)):
-                if tl[a].признак == tl[b].признак:
+                if tl[a]["признак"] == tl[b]["признак"]:
                     continue
-                m = tl[a]._m & tl[b]._m
+                m = tl[a]["_m"] & tl[b]["_m"]
                 for c_ in ("30/15/30", "20/15/14"):
                     e_, l_ = g0[m & (g0["период"] == PER[0])][c_], g0[m & (g0["период"] == PER[1])][c_]
                     if len(e_) < 40 or len(l_) < 40:
                         continue
                     yrs = [g0[m & (g0["год"] == y)][c_].mean() for y in range(2022, 2027)]
-                    pairs.append({"сочетание": f"{tl[a].признак}: {tl[a].группа} + {tl[b].признак}: {tl[b].группа}", "вариант": c_,
+                    pairs.append({"сочетание": f"{tl[a]['признак']}: {tl[a]['группа']} + {tl[b]['признак']}: {tl[b]['группа']}", "вариант": c_,
                                   "n 22–24": len(e_), "n 25–26": len(l_), "22–24": pc(e_.mean()), "в плюсе 22–24": win(e_),
                                   "25–26": pc(l_.mean()), "в плюсе 25–26": win(l_),
                                   "в месяц 25–26": f"{g0[m & (g0['период'] == PER[1])].groupby('мес').size().mean():.1f}",
