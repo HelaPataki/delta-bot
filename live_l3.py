@@ -496,6 +496,17 @@ def persist(st, msg="l3: state"):
     tg("⚠️ L3 бот: не удалось сохранить журнал в репозиторий (сигналы при этом приходят)")
 
 
+def seen_log(s, ser, last_n, force=False):
+    """Что бот видел по монете, близкой к сигналу (для разбора пропусков): сверху / снизу % капы, L/S, по последним часам."""
+    if not ser:
+        return
+    tail = ser[-last_n:]
+    if not force and not any(np.isfinite(r["up"]) and r["up"] >= 2.0 and np.isfinite(r["ls"]) and r["ls"] < 0.9 for r in tail):
+        return
+    parts = [f"{kyiv(int(r['t']))[-5:]} {r['up']:.2f}/{r['dn']:.2f}/{r['ls']:.3f}{' ✔' if is_on(r) else ''}" for r in tail]
+    log(f"  видел {s} (сверху/снизу/L/S): " + " · ".join(parts))
+
+
 def fresh_hits(ser, last_n):
     """Свежие срабатывания L3 в последних last_n закрытых часах ряда."""
     out = []
@@ -569,8 +580,9 @@ def full_check(st):
     Возвращает короткий список для быстрой проверки после закрытия следующей свечи."""
     coins = universe()
     follow(st, coins)
-    ls_y = archive_ls_yesterday(sorted(coins), st)
-    cand = [s for s, v in ls_y.items() if v is not None and v < PREFILTER_LS and s in coins]
+    # предфильтр «вчерашняя толпа < 1,3» убран 30.11: после пампа толпа переворачивается в шорты внутри дня
+    # (BULLA, PORTAL, EVAA 27–29.11 были пропущены). Отбор — только по текущему L/S из Coinalyze (< 1,0).
+    cand = sorted(coins)
     now = int(time.time())
     cz_ls = cz_history("long-short-ratio-history", [coins[s]["cz"] for s in cand], "1hour", now - 30 * 3600, now)
     fin = []
@@ -597,10 +609,11 @@ def full_check(st):
         if ser:
             near.append((s, ser[-1]))
             hits += [(s, r) for r in fresh_hits(ser, 4)]
+            seen_log(s, ser, 4)
     n = send_signals(st, coins, hits, "страховка")
     short = [s for s, r in sorted(near, key=lambda x: -(x[1]["up"] if np.isfinite(x[1]["up"]) else -1))
              if np.isfinite(r["up"]) and r["up"] >= SHORT_UP and np.isfinite(r["ls"]) and r["ls"] < SHORT_LS][:SHORT_MAX]
-    log(f"полная проверка: L/S<{PREFILTER_LS} вчера {len(cand)}, L/S<{SCAN_LS} сейчас {len(fin)}, "
+    log(f"полная проверка: монет {len(cand)}, L/S<{SCAN_LS} сейчас {len(fin)}, "
         f"сигналов {n}, короткий список: {' '.join(short) or '—'}")
     persist(st, "l3: state (полная проверка)")
     return coins, short, near, len(fin)
@@ -631,6 +644,7 @@ def fast_check(st, coins, short, close_ms, deadline):
         try:
             k, met = load_coin(s, c, oh, oi, ls)
             ser = condition_series(k, met, coins[s]["cap"])
+            seen_log(s, ser, 1, force=True)
             if ser and int(ser[-1]["t"]) == close_ms:
                 hits += [(s, r) for r in fresh_hits(ser, 1)]
         except Exception as e:  # noqa: BLE001
@@ -662,8 +676,14 @@ def main():
     started = time.time()
     run_for = float(os.environ.get("RUN_HOURS", "5.0")) * 3600
     coins, short, _, _ = full_check(st)                      # при старте: страховка и короткий список
+    last_close = None
     while time.time() - started < run_for:
-        close = (int(time.time() // 3600) + 1) * 3600         # ближайшее закрытие часовой свечи
+        nxt = (int(time.time() // 3600) + 1) * 3600            # ближайшее закрытие часовой свечи
+        close = nxt
+        # если полная проверка затянулась за закрытие часа — не пропускаем этот час, проверяем его сразу
+        if last_close is not None and last_close + 3600 < nxt and time.time() < last_close + 3600 + 40 * 60:
+            close = last_close + 3600
+        last_close = close
         four = (close // 3600) % 4 == 0                        # закрывается и 4h-свеча: дельта-бот работает :00–:15
         at = close + (17 if four else 3) * 60
         sleep_until(at)
