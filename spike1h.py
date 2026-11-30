@@ -363,7 +363,7 @@ def summary_b(b, tf, tf_name, out):
                 rows.append(r)
             note = " (это видно только задним числом — для понимания, не для входа)" if col.startswith("мин.") else ""
             out += [f"### {col}{note}", "", pd.DataFrame(rows).to_markdown(index=False), ""]
-        v = fb["интервал стал 1ч"]
+        v = fb["интервал стал 1ч"].map(lambda x: str(x).strip().lower() in ("true", "1", "1.0")).astype(bool)
         out += [f"Интервал фандинга стал 1 ч в течение 7 дней: {v.mean() * 100:.0f}% всплесков; у них «продолжил» "
                 f"{(fb[v]['итог'] == 'продолжил').mean() * 100:.0f}% против {(fb[~v]['итог'] == 'продолжил').mean() * 100:.0f}%.", ""]
         ex = fb.sort_values("t", ascending=False).head(15)
