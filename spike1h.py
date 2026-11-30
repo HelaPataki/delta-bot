@@ -258,8 +258,15 @@ def shard():
     pd.DataFrame(b).to_csv(f"{DIR}/parts/b{k_}.csv.gz", index=False)
 
 
+def _read(x):
+    try:
+        return pd.read_csv(x)
+    except pd.errors.EmptyDataError:
+        return None
+
+
 def rd(p):
-    fs = [pd.read_csv(x) for x in glob.glob(f"{DIR}/parts/{p}*.csv.gz") if os.path.getsize(x) > 30]
+    fs = [d for d in (_read(x) for x in glob.glob(f"{DIR}/parts/{p}*.csv.gz")) if d is not None and len(d)]
     return pd.concat(fs, ignore_index=True).replace([np.inf, -np.inf], np.nan).copy() if fs else pd.DataFrame()
 
 
