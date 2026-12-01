@@ -281,7 +281,9 @@ def main():
     prev_month = (pd.Timestamp(today).replace(day=1) - pd.Timedelta(days=1)).replace(day=1)
     if f"{prev_month:%Y-%m}" > st["last_month"]:
         test = Hst.get(f"{Hst.ARCHIVE}/data/futures/um/monthly/fundingRate/BTCUSDT/BTCUSDT-fundingRate-{prev_month:%Y-%m}.zip")
-        if test is not None and test.status_code == 200:
+        # свечи за прошлый месяц Binance выкладывает отдельно и иногда позже фандинга — ждём и их
+        test_k = Hst.get(f"{Hst.ARCHIVE}/data/futures/um/monthly/klines/BTCUSDT/4h/BTCUSDT-4h-{prev_month:%Y-%m}.zip")
+        if all(x is not None and x.status_code == 200 for x in (test, test_k)):
             text, rows = monthly(prev_month.date(), uni, bot)
             tg(text)
             write_log(rows)
