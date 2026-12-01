@@ -41,7 +41,8 @@ T0 = pd.Timestamp("2022-04-01").value // 10**6
 T1 = pd.Timestamp("2026-11-01").value // 10**6
 LAST_DAY = dt.date(2026, 11, 30)
 DD_MIN, VOL_MAX, WAKE = 40.0, 1.0, 3.0
-STOPS, TAKES, HOLDS = (15, 20, 30), (30, 50, 100), (14, 30)
+STOPS, TAKES, HOLDS = (15, 20, 30), (30, 50, 100, 200), (14, 30, 60, 90)
+HORIZONS = (30, 60, 90)
 MAIN = "20/50/30"
 
 
@@ -73,19 +74,26 @@ def kl1d(sym):
 
 
 def outcome(o, h, l, c, t, i, end_ok):
-    """Итог от открытия дня i+1 на 30 дней."""
+    """Итог от открытия дня i+1 на 30 / 60 / 90 дней (для 60 и 90 — те же поля с припиской «(60д)», «(90д)»)."""
     j = i + 1
     e = o[j]
-    n = min(30, len(t) - j)
-    hh, ll = h[j:j + n] / e * 100 - 100, l[j:j + n] / e * 100 - 100
-    r = {"макс 30д %": hh.max(), "день макса": int(np.argmax(hh)) + 1,
-         "мин 30д %": ll.min(), "через 30д %": (c[j + n - 1] / e - 1) * 100,
-         "дней данных": n, "делистинг": bool(n < 30 and not end_ok)}
-    p50 = np.flatnonzero(hh >= 50)
-    r["памп 50"] = bool(len(p50))
-    r["памп 100"] = bool((hh >= 100).any())
-    d40 = np.flatnonzero(ll <= -40)
-    r["−40 раньше пампа"] = bool(len(d40) and (not len(p50) or d40[0] < p50[0]))
+    n = min(max(HORIZONS), len(t) - j)
+    r = {"дней данных": n}
+    for H in HORIZONS:
+        m = min(H, n)
+        hh, ll = h[j:j + m] / e * 100 - 100, l[j:j + m] / e * 100 - 100
+        sfx = "" if H == 30 else f" ({H}д)"
+        p50 = np.flatnonzero(hh >= 50)
+        d40 = np.flatnonzero(ll <= -40)
+        r[f"макс{sfx or ' 30д'} %"] = hh.max()
+        r[f"памп 50{sfx}"] = bool(len(p50))
+        r[f"памп 100{sfx}"] = bool((hh >= 100).any())
+        r[f"−40 раньше пампа{sfx}"] = bool(len(d40) and (not len(p50) or d40[0] < p50[0]))
+        r[f"делистинг{sfx}"] = bool(m < H and not end_ok)
+        if H == 30:
+            r["день макса"] = int(np.argmax(hh)) + 1
+            r["мин 30д %"] = ll.min()
+            r["через 30д %"] = (c[j + m - 1] / e - 1) * 100
     return r
 
 
@@ -207,7 +215,7 @@ def rd(p):
         except pd.errors.EmptyDataError:
             pass
     d = pd.concat(out, ignore_index=True).replace([np.inf, -np.inf], np.nan)
-    for c_ in ("памп 50", "памп 100", "−40 раньше пампа", "делистинг", "кандидат", "пробуждение"):
+    for c_ in [x for x in d.columns if x.startswith(("памп ", "−40 раньше", "делистинг"))] + ["кандидат", "пробуждение"]:
         if c_ in d:
             d[c_] = d[c_].map(lambda v: str(v).strip().lower() in ("true", "1", "1.0"))
     d["период"] = np.where(pd.to_datetime(d.t, unit="ms").dt.year <= 2024, "2022–24", "2025–26")
@@ -217,31 +225,42 @@ def rd(p):
 PER = ("2022–24", "2025–26")
 
 
-def stat(x, base_rate=None):
+def stat(x, base_rate=None, H=30):
+    sfx = "" if H == 30 else f" ({H}д)"
+    x = x[(x["дней данных"] >= H) | x[f"делистинг{sfx}"]] if H != 30 else x
     if not len(x):
         return "—"
-    p = x["памп 50"].mean() * 100
+    p = x[f"памп 50{sfx}"].mean() * 100
     s = f"памп {p:.1f}%"
     if base_rate:
         s += f" (×{p / base_rate:.1f})"
-    return s + f", −40 раньше {x['−40 раньше пампа'].mean() * 100:.0f}%, делист {x['делистинг'].mean() * 100:.0f}%, n {len(x)}"
+    return s + (f", −40 раньше {x[f'−40 раньше пампа{sfx}'].mean() * 100:.0f}%, делист {x[f'делистинг{sfx}'].mean() * 100:.0f}%, "
+                f"n {len(x)}")
+
+
+def brate(b, p, H):
+    sfx = "" if H == 30 else f" ({H}д)"
+    x = b[b["период"] == p]
+    x = x[(x["дней данных"] >= H) | x[f"делистинг{sfx}"]] if H != 30 else x
+    return x[f"памп 50{sfx}"].mean() * 100
 
 
 def combine():
     b, d = rd("base"), rd("cand")
     d.to_csv(f"{DIR}/sleep_pump_cands.csv.gz", index=False)
-    br = {p: b[b["период"] == p]["памп 50"].mean() * 100 for p in PER}
+    br = {(p, H): brate(b, p, H) for p in PER for H in HORIZONS}
     out = ["# «Уснувшая» монета перед пампом", "",
-           "Памп — максимум +50% от входа за 30 дней. «×» — во сколько раз чаще, чем у любой монеты в любой день (база). "
-           "«−40 раньше» — доля случаев, когда цена сначала упала на 40% (до пампа или без него). Делист — данные кончились раньше 30 дней. "
+           "Памп — максимум +50% от входа за 30 / 60 / 90 дней (столбцы «30д», «60д», «90д»; для 60 и 90 дней — только снимки, у которых после входа есть столько дней данных, или монета делистнута). «×» — во сколько раз чаще, чем у любой монеты в любой день (база). "
+           "«−40 раньше» — доля случаев, когда цена сначала упала на 40% (до пампа или без него). Делист — данные кончились раньше срока. "
            "Монета в выборке каждый день, пока она в состоянии, поэтому соседние дни повторяют одну историю — "
            "отдельно показаны «первые дни» (вошла в состояние после ≥ 14 дней вне его).", "",
            "## База (любая монета, каждый 7-й день)", ""]
-    out += [f"- {p}: {stat(b[b['период'] == p])}" for p in PER] + [""]
+    out += [f"- {p}, {H}д: {stat(b[b['период'] == p], None, H)}" for p in PER for H in HORIZONS] + [""]
     first = d[d["кандидат"] & (d["дней подряд кандидат"] <= 1)]
-    rows = [{"выборка": "все дни-кандидаты", **{p: stat(d[d["кандидат"] & (d["период"] == p)], br[p]) for p in PER}},
-            {"выборка": "первый день в состоянии", **{p: stat(first[first["период"] == p], br[p]) for p in PER}},
-            {"выборка": "пробуждение (всплеск объёма ×3)", **{p: stat(d[d["пробуждение"] & (d["период"] == p)], br[p]) for p in PER}}]
+    sel = {"все дни-кандидаты": d[d["кандидат"]], "первый день в состоянии": first,
+           "пробуждение (всплеск объёма ×3)": d[d["пробуждение"]]}
+    rows = [{"выборка": k, "срок": f"{H}д", **{p: stat(x[x["период"] == p], br[(p, H)], H) for p in PER}}
+            for k, x in sel.items() for H in HORIZONS]
     out += ["## Кандидаты против базы", "", pd.DataFrame(rows).to_markdown(index=False), ""]
     feats = ["просадка от хая 90д %", "цена к мин 30д %", "цена к мин 90д %", "объём 7д / медиана 90д", "размах 7д / 90д",
              "OI / макс 90д", "OI / мин 90д", "OI за 7д %", "OI $M", "оборот дня $M", "интервал ч", "фандинг выплата %",
@@ -261,7 +280,8 @@ def combine():
             qs = np.unique(np.nanquantile(v, [0, .2, .4, .6, .8, 1]))
             qs[0], qs[-1] = -np.inf, np.inf
             grp = [(f"{a:.3g} … {bb:.3g}".replace("-inf", "−∞").replace("inf", "∞"), (v > a) & (v <= bb)) for a, bb in zip(qs[:-1], qs[1:])]
-        rows = [{f_: lab, **{p: stat(c0[m & (c0["период"] == p)], br[p]) for p in PER}} for lab, m in grp]
+        rows = [{f_: lab, **{f"{p} · {H}д": stat(c0[m & (c0["период"] == p)], br[(p, H)], H) for p in PER for H in (30, 90)}}
+                for lab, m in grp]
         out += [f"### {f_}", "", pd.DataFrame(rows).to_markdown(index=False), ""]
     # фандинг у 4-часовых
     f4 = c0[c0["интервал ч"] == 4]
@@ -269,15 +289,24 @@ def combine():
         rows = []
         for lab, m in (("рост фандинга > 0", f4["фандинг рост %"] > 0), ("≤ 0", f4["фандинг рост %"] <= 0),
                        ("3+ выплат подряд рост", f4["выплат подряд рост"] >= 3), ("6+ выплат подряд рост", f4["выплат подряд рост"] >= 6)):
-            rows.append({"4-часовые монеты": lab, **{p: stat(f4[m & (f4["период"] == p)], br[p]) for p in PER}})
+            rows.append({"4-часовые монеты": lab, **{f"{p} · {H}д": stat(f4[m & (f4["период"] == p)], br[(p, H)], H)
+                                                      for p in PER for H in (30, 90)}})
         out += ["## Фандинг у монет с выплатой раз в 4 ч", "", pd.DataFrame(rows).to_markdown(index=False), ""]
     # комбинации
     combos = {"просадка ≥60% + OI ≤ 0,3 макс": (c0["просадка от хая 90д %"] >= 60) & (c0["OI / макс 90д"] <= 0.3),
               "+ объём 7д ≤ 0,5": (c0["просадка от хая 90д %"] >= 60) & (c0["OI / макс 90д"] <= 0.3) & (c0["объём 7д / медиана 90д"] <= 0.5),
               "+ фандинг растёт": (c0["просадка от хая 90д %"] >= 60) & (c0["OI / макс 90д"] <= 0.3) & (c0["объём 7д / медиана 90д"] <= 0.5) & (c0["фандинг рост %"] > 0),
               "цена ниже мин 90д (≤ +5%) + OI ≤ 0,3": (c0["цена к мин 90д %"] <= 5) & (c0["OI / макс 90д"] <= 0.3)}
-    rows = [{"правило": k, **{p: stat(c0[m & (c0["период"] == p)], br[p]) for p in PER}} for k, m in combos.items()]
+    rows = [{"правило": k, "срок": f"{H}д", **{p: stat(c0[m & (c0["период"] == p)], br[(p, H)], H) for p in PER}}
+            for k, m in combos.items() for H in HORIZONS]
     out += ["## Комбинации (дни-кандидаты)", "", pd.DataFrame(rows).to_markdown(index=False), ""]
+    # первый день комбинации (одна история — одна сделка)
+    for k, m in combos.items():
+        x = c0[m].sort_values(["symbol", "t"])
+        gap = x.groupby("symbol").t.diff().fillna(1e18)
+        combos_first = x[gap > 14 * 24 * 3600 * 1000]
+        rows = [{"срок": f"{H}д", **{p: stat(combos_first[combos_first["период"] == p], br[(p, H)], H) for p in PER}} for H in HORIZONS]
+        out += [f"### Первый день правила «{k}» (повтор у монеты не раньше чем через 14 дней)", "", pd.DataFrame(rows).to_markdown(index=False), ""]
     # сделки
     grid = [c_ for c_ in d.columns if c_.count("/") == 2]
     for lab, x0 in (("все дни-кандидаты", c0), ("первый день в состоянии", first), ("пробуждение", d[d["пробуждение"]])):
