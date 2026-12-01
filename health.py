@@ -27,6 +27,7 @@ import numpy as np
 import pandas as pd
 import requests
 
+import history as Hst
 import pump_life as PL
 
 KYIV = ZoneInfo("Europe/Kyiv")
@@ -85,11 +86,32 @@ def calendar_trades():
             for k, g in d.groupby("вид")}
 
 
+def kl_window(sym, d0, d1):
+    """1h-свечи за d0..d1. Месячный архив за прошлый месяц Binance выкладывает с опозданием,
+    поэтому если его нет — берём дневные файлы."""
+    k = PL.klines_any("um", sym, d0, d1)
+    today = dt.datetime.now(dt.timezone.utc).date()
+    need = min(d1, today - dt.timedelta(days=1))
+    if k is not None and len(k) and k.open_time.max() >= pd.Timestamp(need).value // 10**6:
+        return k
+    urls, d = [], d0
+    while d <= need:
+        urls.append(f"{Hst.ARCHIVE}/data/futures/um/daily/klines/{sym}/1h/{sym}-1h-{d:%Y-%m-%d}.zip")
+        d += dt.timedelta(days=1)
+    fr = [f for f in map(PL.zip_csv, urls) if f is not None]
+    if not fr:
+        return k
+    x = pd.concat(fr)
+    x = x[pd.to_numeric(x.iloc[:, 0], errors="coerce").notna()].iloc[:, :12].astype(float)
+    x.columns = Hst.COLS
+    return x.drop_duplicates("open_time").sort_values("open_time").reset_index(drop=True)
+
+
 def sim(sym, t0, side, entry, now):
     """Результат сделки по 1h-свечам архива; None — ещё не закрыта или нет данных."""
     hold = SHORT_HOLD if side == "шорт" else LONG_HOLD
     d0 = dt.datetime.fromtimestamp(t0 / 1000, dt.timezone.utc).date()
-    k = PL.klines_any("um", sym, d0, d0 + dt.timedelta(days=hold // 24 + 2))
+    k = kl_window(sym, d0, d0 + dt.timedelta(days=hold // 24 + 2))
     if k is None or not len(k):
         return None
     k = k[k.open_time >= t0].reset_index(drop=True)
