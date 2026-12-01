@@ -1,11 +1,6 @@
 {
- "last_T": 1796126400,
+ "last_T": 1796140800,
  "orders": [],
- "shorts": [
-  {
-   "sym": "VANAUSDT",
-   "close_at": 1796141417
-  }
- ],
+ "shorts": [],
  "longs": []
 }
