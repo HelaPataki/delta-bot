@@ -1,6 +1,11 @@
 {
- "last_T": 1796198400,
+ "last_T": 1796212800,
  "orders": [],
- "shorts": [],
+ "shorts": [
+  {
+   "sym": "MEMEUSDT",
+   "close_at": 1796299693
+  }
+ ],
  "longs": []
 }
