@@ -1,0 +1,31 @@
+name: Sleep liq - forgotten coin, was there a liquidation meat grinder before (2025-2026)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Liquidations + OI (Coinalyze) and summary
+        env:
+          COINALYZE_KEY: ${{ secrets.COINALYZE_KEY }}
+        run: python sleep_liq.py
+      - name: Save results
+        run: |
+          git config user.name "delta-bot"
+          git config user.email "delta-bot@users.noreply.github.com"
+          git add results/sleep_liq/sleep_liq_summary.md results/sleep_liq/sleep_liq_cands.csv.gz
+          git commit -m "Sleep liq run" || echo "nothing to commit"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 10; done
