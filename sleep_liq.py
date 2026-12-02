@@ -86,6 +86,9 @@ def feats(c, liq, oi):
                     f.update({"ликв: макс за сутки $M": tot.max() / 1e6, "ликв лонгов: макс за сутки $M": lon.max() / 1e6,
                               "дней ≥ $0,25M": int((tot >= 2.5e5).sum()), "дней ≥ $0,5M": int((tot >= 5e5).sum()),
                               "дней ≥ $1M": int((tot >= 1e6).sum()), "ликв за 60д $M": tot.sum() / 1e6})
+                lo90 = np.searchsorted(lt, tc - 90 * D)
+                if hi - lo90 >= 30:
+                    f["ликв: макс за сутки 90д $M"] = tot_all[lo90:hi].max() / 1e6
             if O is not None:
                 lo, hi = np.searchsorted(ot, tc - (LOOK + 1) * D), np.searchsorted(ot, tc)
                 if hi - lo >= 30:
@@ -130,6 +133,9 @@ def main():
         if s in px:
             oi[s] = oi[s][["t", "oi"]].merge(px[s][["t", "цена"]], on="t", how="left")
     print("есть ликвидации:", len(liq), "есть OI:", len(oi))
+    raw = [L.assign(symbol=s)[["symbol", "t", "лонги", "шорты"]] for s, L in liq.items()]
+    if raw:
+        pd.concat(raw).to_csv(f"{OUT}/liq_daily.csv.gz", index=False)   # сырые ликвидации по дням — для пересчётов без API
     c = c.join(feats(c, liq, oi))
     c.to_csv(f"{OUT}/sleep_liq_cands.csv.gz", index=False)
 
