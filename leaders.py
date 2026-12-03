@@ -4,6 +4,9 @@
 ДАННЫЕ: 1h-свечи всех USDT-перпетуалов 2024-01 … 2026-11; секторы — категории CoinGecko (как в pairs.py),
   без слишком широких («экосистемы», «биржевые токены», «инфраструктура»).
 СОБЫТИЕ (по закрытию часа): монета сектора (оборот ≥ $10M в сутки) выросла за 4 ч на ≥ X% (X = 10 / 20%),
+  «строгий лидер» (после замечания Анастасии про VVV 25.06 — это был отскок после пролива, а не рывок):
+  дополнительно закрытие выше максимума прошлых 14 дней, закрытие в верхних 30% диапазона этих 4 ч (без длинной
+  верхней тени) и объём за 4 ч ≥ 3× обычного (среднее за 7 дней); при падении — зеркально;
   а остальные монеты сектора — в медиане меньше чем на X/3 (ещё «не поехали»). В секторе — не чаще раза в 24 ч.
   Зеркально: лидер упал на ≥ X%, остальные ещё нет.
 ДОГОНЯЮЩИЕ: другие монеты сектора с оборотом ≥ $5M в сутки, которые за те же 4 ч сдвинулись меньше чем на 3%
@@ -90,17 +93,30 @@ def combine():
     print("секторов:", len(groups), {g: len(v) for g, v in groups.items()}, flush=True)
     R1n = R1.to_numpy()
     n = len(t)
+    HI14 = Hh.rolling(24 * 14, min_periods=24 * 7).max().shift(4).to_numpy()
+    LO14 = L.rolling(24 * 14, min_periods=24 * 7).min().shift(4).to_numpy()
+    H4, L4 = Hh.rolling(4).max().to_numpy(), L.rolling(4).min().to_numpy()
+    cc = C.to_numpy()
+    pos = (cc - L4) / np.where(H4 > L4, H4 - L4, np.nan)
+    V4 = QV.rolling(4).sum().to_numpy()
+    V4avg = (QV.rolling(24 * 7, min_periods=24).sum().shift(4) / 42).to_numpy()
+    volx = V4 >= 3 * V4avg
+    STRICT = {1: (cc > HI14) & (pos >= 0.7) & volx, -1: (cc < LO14) & (pos <= 0.3) & volx}
     rows = []
     for g, cols in groups.items():
         cols = np.array(cols)
-        for X, sgn in itertools.product(XS, (1, -1)):
+        for X, sgn, mode in itertools.product(XS, (1, -1), ("обычный", "строгий")):
             last = -10**9
             sub = (R4[:, cols] * sgn >= X) & (turn[:, cols] >= 10e6)
+            if mode == "строгий":
+                sub &= STRICT[sgn][:, cols]
             hours = np.where(sub.any(axis=1))[0]
             hours = hours[(hours >= max(24 * 30, int(np.searchsorted(t, T0)))) & (hours < n - 73)]
             for i in hours:
                 r4 = R4[i, cols] * sgn
                 liq = turn[i, cols] >= 10e6
+                if mode == "строгий":
+                    liq = liq & STRICT[sgn][i, cols]
                 cand = np.where(liq & (r4 >= X))[0]
                 if not len(cand) or i - last < 24:
                     continue
@@ -123,7 +139,8 @@ def combine():
                 lag = [c_ for _, c_ in sorted(zip(cor, lag), reverse=True)]
                 j = i + 1
                 base = {"сектор": g, "t": int(t[i]), "лидер": syms[lead], "лидер 4ч %": R4[i, lead],
-                        "движение": "рост" if sgn > 0 else "падение", "порог %": X, "догоняющих": len(lag)}
+                        "движение": "рост" if sgn > 0 else "падение", "порог %": X, "догоняющих": len(lag),
+                        "режим": mode}
                 for rank, c_ in enumerate(lag):
                     e = o[j, c_]
                     if not np.isfinite(e):
@@ -157,9 +174,10 @@ def combine():
     out = ["# Лидер сектора и догоняющие", "", __doc__.strip(), "",
            f"Событий: {A.groupby(['сектор', 't', 'порог %']).ngroups}, строк (догоняющих): {len(A)}.", ""]
     rows = []
-    for (mv, X), x in A.groupby(["движение", "порог %"]):
+    for (md, mv, X), x in A.groupby(["режим", "движение", "порог %"]):
         for sel, y in (("самая коррелированная", x[x["ранг"] == 1]), ("топ-3", x[x["ранг"] <= 3]), ("все", x)):
-            r = {"движение лидера": mv, "порог %": X, "кого берём": sel, "строк": len(y)}
+            r = {"лидер": md, "движение лидера": mv, "порог %": X, "кого берём": sel, "строк": len(y),
+                 "событий": y.groupby(["сектор", "t"]).ngroups}
             for hz in (4, 24, 72):
                 r[f"ход {hz}ч %"] = round(y[f"ход {hz}ч %"].mean(), 2)
                 r[f"− рынок {hz}ч"] = round(y[f"ход {hz}ч − рынок"].mean(), 2)
@@ -171,19 +189,25 @@ def combine():
             pd.DataFrame(rows).to_markdown(index=False), ""]
     tc = [c for c in A.columns if c.startswith("тейк")]
     rows = []
-    for (mv, X), x in A.groupby(["движение", "порог %"]):
+    for (md, mv, X), x in A.groupby(["режим", "движение", "порог %"]):
         for sel, y in (("самая коррелированная", x[x["ранг"] == 1]), ("топ-3", x[x["ранг"] <= 3])):
             for c in tc:
                 v = y[c]
-                r = {"движение": mv, "порог %": X, "кого": sel, "сделка": c, "сделок": len(v),
+                r = {"лидер": md, "движение": mv, "порог %": X, "кого": sel, "сделка": c, "сделок": len(v),
                      "средний %": round(v.mean(), 2), "в плюсе %": round((v > 0).mean() * 100)}
                 for yy in (2024, 2025, 2026):
                     r[str(yy)] = round(y[y["год"] == yy][c].mean(), 2)
                 r["худший год"] = min(r["2024"], r["2025"], r["2026"])
                 rows.append(r)
     T = pd.DataFrame(rows).sort_values("худший год", ascending=False)
-    out += ["## 2. Сделки (лучшие 25 по худшему году)", "", T.head(25).to_markdown(index=False), ""]
-    s = A[A["ранг"] == 1].groupby(["сектор", "движение"])["ход 24ч − рынок"].agg(["size", "mean"]).round(2)
+    out += ["## 2. Сделки (лучшие 25 по худшему году)", "", T.head(25).to_markdown(index=False), "",
+            "## 2б. Только строгий лидер — лучшие 15", "", T[T["лидер"] == "строгий"].head(15).to_markdown(index=False), ""]
+    ex = A[(A["режим"] == "строгий") & (A["ранг"] == 1) & (A["движение"] == "рост")].copy()
+    ex["время"] = pd.to_datetime(ex["t"], unit="ms", utc=True).dt.tz_convert("Europe/Kyiv").dt.strftime("%d.%m.%Y %H:%M")
+    ex = ex.drop_duplicates(["сектор", "t"]).sort_values("t").tail(20)
+    out += ["## Последние события строгого лидера (рост): для проверки на графике", "",
+            ex[["время", "сектор", "лидер", "лидер 4ч %", "монета", "ход 24ч %", "ход 72ч %"]].round(1).to_markdown(index=False), ""]
+    s = A[A["ранг"] == 1].groupby(["режим", "сектор", "движение"])["ход 24ч − рынок"].agg(["size", "mean"]).round(2)
     out += ["## 3. По секторам (самая коррелированная, ход 24ч − рынок)", "", s.to_markdown(), ""]
     with open(f"{OUT}/leaders_summary.md", "w") as f:
         f.write("\n".join(out))
