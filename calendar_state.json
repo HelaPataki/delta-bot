@@ -767,7 +767,10 @@
   "AMDLUSDT": 1795165200,
   "NIOUSDT": 1795165200,
   "XIAOMIUSDT": 1795744800,
-  "HK1888USDT": 1795744800
+  "HK1888USDT": 1795744800,
+  "MEDIATEKUSDT": 1796263200,
+  "FOXCONNUSDT": 1796263200,
+  "ASEUSDT": 1796263200
  },
  "planned": [
   {
@@ -922,6 +925,30 @@
    "date": "2027-01-31",
    "size": 3.6,
    "protocol": "eigencloud"
+  },
+  {
+   "id": "L:MEDIATEKUSDT:1796263200",
+   "kind": "листинг",
+   "sym": "MEDIATEKUSDT",
+   "entry": 1798866000,
+   "listed": 1796263200,
+   "night": true
+  },
+  {
+   "id": "L:FOXCONNUSDT:1796263200",
+   "kind": "листинг",
+   "sym": "FOXCONNUSDT",
+   "entry": 1798866000,
+   "listed": 1796263200,
+   "night": true
+  },
+  {
+   "id": "L:ASEUSDT:1796263200",
+   "kind": "листинг",
+   "sym": "ASEUSDT",
+   "entry": 1798866000,
+   "listed": 1796263200,
+   "night": true
   }
  ],
  "open": [],
@@ -939,7 +966,7 @@
   "U:GUNUSDT:2026-11-30",
   "U:EIGENUSDT:2026-12-01"
  ],
- "last_daily": "2026-12-03",
+ "last_daily": "2026-12-04",
  "last_digest": "2026-12-03",
  "reminded": [
   "L:PREDICTUSDT:1792915200"
