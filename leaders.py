@@ -189,7 +189,8 @@ def combine():
         print(g, len(rows), flush=True)
     A = pd.DataFrame(rows)
     A["год"] = pd.to_datetime(A["t"], unit="ms").dt.year
-    A.to_csv(f"{OUT}/leaders_all.csv.gz", index=False)
+    keep = [c for c in A.columns if not c.startswith("тейк") or c in ("тейк20 стоп5 72ч", "тейк10 стоп10 72ч")]
+    A[A["ранг"] <= 3][keep].round(3).to_csv(f"{OUT}/leaders_all.csv.gz", index=False)   # целиком > 100 МБ
 
     out = ["# Лидер сектора и догоняющие", "", __doc__.strip(), "",
            f"Событий: {A.groupby(['сектор', 't', 'порог %']).ngroups}, строк (догоняющих): {len(A)}.", ""]
