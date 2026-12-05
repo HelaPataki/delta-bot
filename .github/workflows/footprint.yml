@@ -1,0 +1,65 @@
+name: "Footprint - absorption, imbalance stacks, unfinished auction (2025-2026)"
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  DIR: results/footprint
+
+jobs:
+  coin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        symbol: [LINKUSDT, AVAXUSDT, DOTUSDT, LTCUSDT, NEARUSDT, APTUSDT, ARBUSDT, OPUSDT,
+                 INJUSDT, TIAUSDT, SEIUSDT, WIFUSDT, FETUSDT, ONDOUSDT, ENAUSDT, AAVEUSDT]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Footprint ${{ matrix.symbol }}
+        env:
+          SYMBOL: ${{ matrix.symbol }}
+        run: python footprint.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.symbol }}
+          path: ${{ env.DIR }}/parts/*.csv.gz
+
+  combine:
+    needs: coin
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part-*
+          path: ${{ env.DIR }}/parts
+          merge-multiple: true
+      - name: Summary
+        env:
+          MODE: combine
+        run: python footprint.py
+      - name: Save results
+        run: |
+          git config user.name "delta-bot"
+          git config user.email "delta-bot@users.noreply.github.com"
+          git add $DIR/footprint_summary.md $DIR/footprint_candles.csv.gz
+          git commit -m "Footprint run" || echo "nothing to commit"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 10; done
