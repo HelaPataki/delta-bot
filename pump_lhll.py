@@ -46,6 +46,7 @@ def fixed(o, h, l, t, j, e, fund, row, pref):
         B2.HOLD = hold_d * PER_DAY
         for tk, st in FIXED:
             row[f"{pref} т{tk}/с{st} {hold_d}д"] = B2.sim(o, h, l, t, j, e, e * (1 + st / 100), e * (1 - tk / 100), fund, j)
+            row[f"{pref} т{tk}/с{st} {hold_d}д выход t"] = getattr(B2._TL, "exit", 0)
     B2.HOLD = 14 * PER_DAY
 
 
@@ -203,6 +204,10 @@ def combine():
     out += ["## Последние 20 сигналов 2026 (K=6) — для проверки на графике", "",
             y.tail(20)[[c for c in cols if c in y.columns]].round(6).to_markdown(index=False), ""]
     S[[c for c in cols if c in S.columns] + ["рост пампа %", "от хая пампа %"]].to_csv(f"{OUT}/signals.csv.gz", index=False)
+    # сделки 2026 для симуляции депозита: фон (K=6) и сигналы K=6, фиксированные тейк/стоп, вход сразу и ретест 6
+    keep = ["symbol", "t", "K", "вид", "спокойный", "сразу вход t", "ретест 6 вход t"] + \
+        [c for c in A.columns if (c.startswith("сразу т") or c.startswith("ретест 6 т"))]
+    A[(A["год"] == 2026) & (A["K"] == 6)][[c for c in keep if c in A.columns]].to_csv(f"{OUT}/trades_2026.csv.gz", index=False)
     with open(f"{OUT}/pump_lhll_summary.md", "w") as f:
         f.write("\n".join(out))
     print("\n".join(out[:45]))

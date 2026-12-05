@@ -19,6 +19,7 @@ import glob
 import itertools
 import os
 import sys
+import threading
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
@@ -34,6 +35,7 @@ OUT = "results/pump_bos2"
 SS.D0 = B.D0
 K, PER_DAY, BAR, H = B.K, B.PER_DAY, B.BAR, 3600 * 1000
 HOLD = 14 * PER_DAY
+_TL = threading.local()                                 # время выхода последней sim() в этом потоке
 RS = (1.0, 1.5, 2.0, 3.0)
 FEE = 0.1
 
@@ -54,6 +56,7 @@ def sim(o, h, l, t, j, e, stop, take, fund, check_from):
             break
     if res is None:
         res = (1 - o[min(end, n - 1)] / e) * 100
+    _TL.exit = int(t[k_end] + BAR)                        # время выхода (для симуляции депозита)
     return res + fund.short_gain(t[j], t[k_end] + BAR) - FEE
 
 
