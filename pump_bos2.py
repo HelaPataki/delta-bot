@@ -60,6 +60,7 @@ def sim(o, h, l, t, j, e, stop, take, fund, check_from):
 def trades(o, h, l, t, j, e, stop, fund, check_from, row, pref):
     risk = (stop / e - 1) * 100
     row[f"{pref} риск %"] = risk
+    row[f"{pref} вход t"], row[f"{pref} вход"], row[f"{pref} стоп"] = int(t[j]), e, stop
     for R in RS:
         row[f"{pref} {R:g}R"] = sim(o, h, l, t, j, e, stop, e * (1 - R * risk / 100), fund, check_from) if risk > 0 else np.nan
     row[f"{pref} 20/20"] = sim(o, h, l, t, j, e, e * 1.2, e * 0.8, fund, check_from)
@@ -198,6 +199,18 @@ def combine():
         if len(x):
             out += [f"Сигнал, сразу, 2R, понижающиеся хаи {lh}: {x.iloc[0]['сделок']} сделок, "
                     f"средний {x.iloc[0]['средний %']}%, худший год {x.iloc[0]['худший год']}%.", ""]
+    # примеры для просмотра на графике: ретест 6, 1R, ≥1 понижающийся хай, без бешеных, риск ≤ 25%
+    x = S[(S["понижающихся хаёв"] >= 1) & S["спокойный"] & (S["ретест 6 риск %"] <= 25)].dropna(subset=["ретест 6 1R"]).copy()
+    x["сигнал (закрытие 4h, Киев)"] = pd.to_datetime(x["t"] + BAR, unit="ms", utc=True).dt.tz_convert("Europe/Kyiv").dt.strftime("%d.%m.%Y %H:%M")
+    x["свеча входа (как в TradingView, Киев)"] = pd.to_datetime(x["ретест 6 вход t"], unit="ms", utc=True).dt.tz_convert("Europe/Kyiv").dt.strftime("%d.%m.%Y %H:%M")
+    x["тейк 1R"] = x["ретест 6 вход"] * (1 - x["ретест 6 риск %"] / 100)
+    cols = ["symbol", "сигнал (закрытие 4h, Киев)", "свеча входа (как в TradingView, Киев)", "ретест 6 вход", "ретест 6 стоп", "тейк 1R",
+            "ретест 6 риск %", "понижающихся хаёв", "рост пампа %", "ретест 6 1R"]
+    x[cols].to_csv(f"{OUT}/examples_retest6_1R.csv", index=False)
+    y = x[x["год"] == 2026].sort_values("t")
+    out += ["## Примеры 2026: ретест (6 свечей), тейк 1R, ≥1 понижающийся хай, без бешеных, риск ≤ 25%", "",
+            "Удачные:", "", y[y["ретест 6 1R"] > 0].tail(10)[cols].round(6).to_markdown(index=False), "",
+            "Неудачные:", "", y[y["ретест 6 1R"] < 0].tail(10)[cols].round(6).to_markdown(index=False), ""]
     with open(f"{OUT}/pump_bos2_summary.md", "w") as f:
         f.write("\n".join(out))
     print("\n".join(out[:45]))
