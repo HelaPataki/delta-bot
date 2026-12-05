@@ -38,6 +38,17 @@ KS = (3, 6, 9)
 SS.D0 = B.D0
 
 
+FIXED = ((30, 20), (30, 15), (30, 30))          # тейк / стоп в % (просьба Анастасии 05.12)
+
+
+def fixed(o, h, l, t, j, e, fund, row, pref):
+    for hold_d in (14, 30):
+        B2.HOLD = hold_d * PER_DAY
+        for tk, st in FIXED:
+            row[f"{pref} т{tk}/с{st} {hold_d}д"] = B2.sim(o, h, l, t, j, e, e * (1 + st / 100), e * (1 - tk / 100), fund, j)
+    B2.HOLD = 14 * PER_DAY
+
+
 def swings(h, l, K):
     n = len(h)
     sh, sl = np.zeros(n, bool), np.zeros(n, bool)
@@ -88,6 +99,7 @@ def coin(sym):
                    "понижающийся хай": h[H_[-1]] if H_ else np.nan, "предыдущий хай": h[H_[-2]] if len(H_) >= 2 else np.nan}
             j = i + 1
             B2.trades(o, h, l, t, j, o[j], stop, fund, j, row, "сразу")
+            fixed(o, h, l, t, j, o[j], fund, row, "сразу")
             if sig:
                 ev["armed"] = False
                 ev["n"] += 1
@@ -99,6 +111,7 @@ def coin(sym):
                         continue
                     e = o[jr] if o[jr] > ref else ref
                     B2.trades(o, h, l, t, jr, e, max(stop, e * 1.005), fund, jr, row, f"ретест {N}")
+                    fixed(o, h, l, t, jr, e, fund, row, f"ретест {N}")
             rows.append(row)
     return rows
 
@@ -139,7 +152,8 @@ def combine():
            f"фоновых точек: {len(F)}.", ""]
     rows = []
     for K, entry, tk, calm, cap in itertools.product((3, 6, 9, "фон"), ("сразу", "ретест 6", "ретест 12"),
-                                                    ("1R", "1.5R", "2R", "3R", "20/20"), (False, True), (999, 25)):
+                                                    ("1R", "1.5R", "2R", "3R", "20/20") + tuple(f"т{a}/с{b} {d}д" for d in (14, 30) for a, b in FIXED),
+                                                    (False, True), (999, 25)):
         X = F if K == "фон" else S[S.K == K]
         if K == "фон" and entry != "сразу":
             continue
@@ -147,7 +161,8 @@ def combine():
         if col not in X.columns:
             continue
         x = X[X["спокойный"]] if calm else X
-        if tk != "20/20":
+        fixed_tk = tk == "20/20" or tk.startswith("т")
+        if not fixed_tk:
             x = x[x[f"{entry} риск %"] <= cap]
         elif cap != 999:
             continue
@@ -157,7 +172,8 @@ def combine():
         r = {"масштаб K": K, "вход": entry, "тейк": tk, "без бешеных": "да" if calm else "",
              "риск ≤ %": "" if cap == 999 else cap, "сделок": len(v), "средний %": round(v.mean(), 2),
              "в плюсе %": round((v > 0).mean() * 100),
-             "риск медиана %": round(x[f"{entry} риск %"].median(), 1) if tk != "20/20" else 20}
+             "риск медиана %": round(x[f"{entry} риск %"].median(), 1) if not fixed_tk else
+             (20 if tk == "20/20" else int(tk.split("/с")[1].split()[0]))}
         for y in (2023, 2024, 2025, 2026):
             r[str(y)] = round(x[x["год"] == y][col].mean(), 2)
         r["худший год"] = min(r["2023"], r["2024"], r["2025"], r["2026"])
@@ -165,6 +181,9 @@ def combine():
     T = pd.DataFrame(rows)
     T.to_csv(f"{OUT}/pump_lhll_variants.csv", index=False)
     sig = T[T["масштаб K"] != "фон"].sort_values("худший год", ascending=False)
+    fx = T[T["тейк"].astype(str).str.startswith("т")].sort_values(["масштаб K", "вход", "тейк"], key=lambda s: s.astype(str))
+    out += ["## Тейк / стоп 30/20, 30/15, 30/30 (держим 14 или 30 дней) — все масштабы и фон", "",
+            fx.to_markdown(index=False), ""]
     out += ["## Лучшие 30 вариантов (по худшему году)", "", sig.head(30).to_markdown(index=False), "",
             "## Фон (случайный вход после пампа) — лучшие 8", "",
             T[T["масштаб K"] == "фон"].sort_values("худший год", ascending=False).head(8).to_markdown(index=False), ""]
