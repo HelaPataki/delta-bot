@@ -60,6 +60,6 @@ jobs:
         run: |
           git config user.name "delta-bot"
           git config user.email "delta-bot@users.noreply.github.com"
-          git add $DIR/pump_lhll_summary.md $DIR/pump_lhll_variants.csv $DIR/signals.csv.gz $DIR/trades_2026.csv.gz
+          git add $DIR/pump_lhll_summary.md $DIR/pump_lhll_variants.csv $DIR/signals.csv.gz $DIR/trades_all.csv.gz
           git commit -m "Pump LH+LL run" || echo "nothing to commit"
           for i in 1 2 3; do git pull --rebase && git push && break; sleep 10; done
