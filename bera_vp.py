@@ -9,7 +9,7 @@ BERA: Supertrend 1h + профиль объёма дня (идея Анаста�
   Для интереса отдельно: «смена за день» — только дни, когда цвет сменился в течение дня.
 ОРДЕР: условный, ставим в 22:01. Срабатывает, когда цена касается уровня (если перепрыгнула — по цене открытия
   минутки). Не сработал до 22:00 следующего дня — отменяем.
-ТЕЙК: POC; СТОП: на том же расстоянии (1:1). Если до POC меньше 1% — тейк и стоп по 1%.
+ТЕЙК: POC (минимум 1%); СТОП: на том же расстоянии (1:1) или в 1,5 / 2 раза дальше (1:1,5, 1:2).
   Стоп и тейк в одной минутке — стоп; в минутке входа тейк не засчитываем. Держим до 7 дней. Комиссия 0,1% на круг.
 Отдельно смотрим, с какой стороны уровня была цена в 22:00 («нормально»: для шорта ниже VAH, для лонга выше VAL).
 """
@@ -32,6 +32,7 @@ D0 = dt.date(2025, 1, 1)
 ROWS = (300, 24, 50, 100)
 VA = 0.70
 MIN_PCT = 1.0
+MULTS = (1.0, 1.5, 2.0)            # стоп = тейк × MULT (тейк 1 : стоп 1 / 1,5 / 2)
 FEE = 0.1
 HOLD_MIN = 7 * 1440
 
@@ -84,7 +85,7 @@ def profile(h, l, v, rows):
     return edges[up + 1], (edges[p] + edges[p + 1]) / 2, edges[dn]       # VAH, POC, VAL
 
 
-def trade(t, o, h, l, c, i0, i1, side, entry, poc):
+def trade(t, o, h, l, c, i0, i1, side, entry, poc, mult=1.0):
     """Условный ордер на уровне entry, живёт с i0 до i1. Возвращает dict или None, если не сработал."""
     pct = max(abs(poc - entry) / entry * 100, MIN_PCT)
     fill = None
@@ -98,12 +99,12 @@ def trade(t, o, h, l, c, i0, i1, side, entry, poc):
     if fill is None:
         return None
     tp = px * (1 + side * pct / 100)
-    sp = px * (1 - side * pct / 100)
+    sp = px * (1 - side * pct * mult / 100)
     end = min(len(t) - 1, fill + HOLD_MIN)
     res, kk = None, end
     for k in range(fill, end + 1):
         if (h[k] >= sp) if side < 0 else (l[k] <= sp):
-            res, kk = ("стоп", -pct), k
+            res, kk = ("стоп", -pct * mult), k
             break
         if k > fill and ((l[k] <= tp) if side < 0 else (h[k] >= tp)):
             res, kk = ("тейк", pct), k
@@ -164,15 +165,17 @@ def main():
             vah, poc, val = pr
             entry = vah if side < 0 else val
             normal = px22 < vah if side < 0 else px22 > val
-            r = {"день": str(day), "строк": n, "сторона": "шорт" if side < 0 else "лонг",
-                 "смена за день": flipped, "цена 22:00": px22, "VAH": vah, "POC": poc, "VAL": val,
-                 "цена с нужной стороны": normal, "до POC %": round(abs(poc - entry) / entry * 100, 2)}
-            tr = trade(t, o, h, l, c, i1, j_end, side, entry, poc)
-            r["сработал"] = tr is not None
-            if tr:
-                tr["вход"] = pd.Timestamp(tr["вход"], unit="ms", tz=KY).strftime("%Y-%m-%d %H:%M")
-                r.update(tr)
-            rows.append(r)
+            base = {"день": str(day), "строк": n, "сторона": "шорт" if side < 0 else "лонг",
+                    "смена за день": flipped, "цена 22:00": px22, "VAH": vah, "POC": poc, "VAL": val,
+                    "цена с нужной стороны": normal, "до POC %": round(abs(poc - entry) / entry * 100, 2)}
+            for mu in MULTS:
+                r = {**base, "стоп ×": mu}
+                tr = trade(t, o, h, l, c, i1, j_end, side, entry, poc, mu)
+                r["сработал"] = tr is not None
+                if tr:
+                    tr["вход"] = pd.Timestamp(tr["вход"], unit="ms", tz=KY).strftime("%Y-%m-%d %H:%M")
+                    r.update(tr)
+                rows.append(r)
         day += dt.timedelta(days=1)
 
     A = pd.DataFrame(rows)
@@ -192,25 +195,32 @@ def main():
                 "$100 → $ (весь деп., x2)": round(eq), "макс. просадка %": round(mdd, 1)}
 
     L = [f"# {SYM}: Supertrend 1h + профиль объёма дня, вход от VAH/VAL, тейк POC", "", __doc__.strip(), "",
-         f"Данные: {pd.Timestamp(t[0], unit='ms', tz=KY):%Y-%m-%d} — {pd.Timestamp(t[-1], unit='ms', tz=KY):%Y-%m-%d}.", ""]
-    for cond, m in (("цвет", A.index == A.index), ("смена за день", A["смена за день"])):
+         f"Данные: {pd.Timestamp(t[0], unit='ms', tz=KY):%Y-%m-%d} — {pd.Timestamp(t[-1], unit='ms', tz=KY):%Y-%m-%d}.", "",
+         "Тейк : стоп = 1 : 1 / 1 : 1,5 / 1 : 2 (тейк на POC, минимум 1%; стоп в 1 / 1,5 / 2 раза дальше).",
+         "Безубыточность без комиссии: 1:1 — 50% тейков, 1:1,5 — 60%, 1:2 — 67%.", ""]
+    for cond, m in (("цвет (основное)", A.index == A.index), ("смена за день", A["смена за день"])):
         rows_ = []
         for n in ROWS:
-            for yr in ["все"] + sorted(A["год"].unique()):
-                for sd in ("все", "шорт", "лонг"):
-                    x = A[m & (A["строк"] == n)]
-                    if yr != "все":
-                        x = x[x["год"] == yr]
-                    if sd != "все":
-                        x = x[x["сторона"] == sd]
-                    rows_.append({"строк": n, "год": yr, "сторона": sd, **stats(x)})
-        L += [f"## Условие «{cond}»", "", pd.DataFrame(rows_).to_markdown(index=False), ""]
+            for mu in MULTS:
+                for yr in ["все"] + sorted(A["год"].unique()):
+                    for sd in ("все", "шорт", "лонг"):
+                        x = A[m & (A["строк"] == n) & (A["стоп ×"] == mu)]
+                        if yr != "все":
+                            x = x[x["год"] == yr]
+                        if sd != "все":
+                            x = x[x["сторона"] == sd]
+                        rows_.append({"строк": n, "тейк:стоп": f"1:{mu:g}", "год": yr, "сторона": sd, **stats(x)})
+        T = pd.DataFrame(rows_)
+        L += [f"## Условие «{cond}» — 300 строк", "", T[T["строк"] == 300].to_markdown(index=False), "",
+              f"### «{cond}» — 24 / 50 / 100 строк, все годы", "",
+              T[(T["строк"] != 300) & (T["год"] == "все")].to_markdown(index=False), ""]
     rows_ = []
     for n in ROWS:
-        for nm, val in (("с нужной стороны", True), ("уже за уровнем", False)):
-            x = A[(A["строк"] == n) & (A["цена с нужной стороны"] == val)]
-            rows_.append({"строк": n, "цена в 22:00": nm, **stats(x)})
-    L += ["## Где была цена в 22:00: ещё не дошла до уровня или уже за ним (условие «цвет»)", "", pd.DataFrame(rows_).to_markdown(index=False), ""]
+        for mu in MULTS:
+            for nm, val in (("с нужной стороны", True), ("уже за уровнем", False)):
+                x = A[(A["строк"] == n) & (A["стоп ×"] == mu) & (A["цена с нужной стороны"] == val)]
+                rows_.append({"строк": n, "тейк:стоп": f"1:{mu:g}", "цена в 22:00": nm, **stats(x)})
+    L += ["## Где была цена в 22:00 (условие «цвет»)", "", pd.DataFrame(rows_).to_markdown(index=False), ""]
     L += ["Все сделки (для проверки на графике): results/bera_vp/bera_vp_trades.csv", ""]
     with open(f"{OUT}/bera_vp_summary.md", "w") as f:
         f.write("\n".join(L))
