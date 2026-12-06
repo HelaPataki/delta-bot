@@ -15,10 +15,13 @@
   Риск (до стопа) от 0,4% до 10% — меньше не берём: минутная свеча часто задевает и вход, и стоп.
   Лимитка / стоп-ордер живут 6 часов. СТОП — за хаем (лоем) сигнальной свечи. ТЕЙК — 1R / 2R / 3R. До 48 ч.
   Минутный путь цены; стоп и тейк в одной минуте — стоп. Комиссия 0,1% на круг.
-УРОВНИ («сетапы работают только на уровнях»): свеча касается уровня (±0,15%): хай/лой прошлого дня, хай/лой
+УРОВНИ («сетапы работают только на уровнях»). Допуск — три варианта: 0,3%, 1% и «по ATR» (½ среднего диапазона
+  часовой свечи за сутки — на спокойной монете узко, на дёрганой широко; основной). Свеча касается уровня, если
+  уровень в пределах половины допуска от её хая/лоя. Уровни: хай/лой прошлого дня, хай/лой
   прошлой недели, POC/VAH/VAL прошлого дня (профиль по сделкам), последние 10 подтверждённых свингов 1h (5 баров
   с каждой стороны) и ПОДДЕРЖКА/СОПРОТИВЛЕНИЕ — цена, от которой разворачивались 2+ раза (свинги из последних 30
-  в пределах 0,3% друг от друга). Для сравнения — все сигналы без уровней.
+  в пределах допуска друг от друга). Для сравнения — все сигналы без уровней.
+«на уровне» в основных таблицах — по ATR.
 ТРЕНД (не знаем, как у автора — смотрим все варианты): по EMA 50 баров (цена выше растущей EMA — вверх).
 MODE=coin (SYMBOL) → MODE=combine. Живых ботов не трогает.
 """
@@ -43,7 +46,7 @@ WAIT = 6 * H
 HOLD = 48 * H
 FEE = 0.1
 RRS = (1, 2, 3)
-LVL_TOL = 0.0015
+TOLS = {"0,3%": 0.003, "1%": 0.01, "по ATR": None}   # допуск уровня; касание — половина допуска
 RENKO = 0.01
 
 
@@ -189,7 +192,7 @@ def run_coin():
     print(sym, "сделок", len(trades))
 
 
-def levels_at(t, D, W, piv_t, piv_p):
+def levels_at(t, D, W, piv_t, piv_p, tol):
     d = pd.Timestamp(t - 1, unit="ms").date()
     prev = D[D["день"] < d].tail(1)
     out = {}
@@ -204,7 +207,7 @@ def levels_at(t, D, W, piv_t, piv_p):
     if j:
         out["свинги"] = list(piv_p[max(0, j - 10):j])
         last = piv_p[max(0, j - 30):j]
-        sr = [x for k, x in enumerate(last) if any(abs(y / x - 1) <= 0.003 for q, y in enumerate(last) if q != k)]
+        sr = [x for k, x in enumerate(last) if any(abs(y / x - 1) <= tol for q, y in enumerate(last) if q != k)]
         out["поддержка/сопротивление (2+ касания)"] = sr
     return out
 
@@ -221,6 +224,7 @@ def signals(sym, tf, B, D, W, h1, M):
         if ll[j] == ll[j - 5:j + 6].min():
             piv.append((ht[j + 5], ll[j]))
     piv.sort()
+    atr_h = pd.Series((hh - ll) / h1.c.to_numpy()).rolling(24, min_periods=12).mean().to_numpy()
     piv_t = np.array([x[0] for x in piv], dtype=np.int64)
     piv_p = np.array([x[1] for x in piv])
     o, h, l, c = (B[x].to_numpy() for x in ("o", "h", "l", "c"))
@@ -257,8 +261,17 @@ def signals(sym, tf, B, D, W, h1, M):
             cand.append(("N", 1, "stop", h[i] * (1 + TICK)))
         if not cand:
             continue
-        lv = levels_at(int(t[i]), D, W, piv_t, piv_p)
-        touch = {k: any(l[i] * (1 - LVL_TOL) <= x <= h[i] * (1 + LVL_TOL) for x in v) for k, v in lv.items()}
+        ja = int(np.searchsorted(ht, t[i], side="right")) - 1
+        atr = atr_h[ja] if ja >= 0 and atr_h[ja] == atr_h[ja] else 0.01
+        flags = {}
+        for vn, tv in TOLS.items():
+            tol = tv if tv is not None else 0.5 * atr          # по ATR: допуск = ½ среднего диапазона часовой свечи
+            lv = levels_at(int(t[i]), D, W, piv_t, piv_p, tol)
+            tt = tol / 2
+            touch = {k: any(l[i] * (1 - tt) <= x <= h[i] * (1 + tt) for x in v) for k, v in lv.items()}
+            flags[f"уровень[{vn}]"] = any(touch.values())
+            flags.update({f"ур[{vn}]: {k}": v for k, v in touch.items()})
+        flags["уровень"] = flags["уровень[по ATR]"]
         for name, side, kind, entry in cand:
             stop = h[i] * 1.0005 if side < 0 else l[i] * 0.9995
             risk = abs(stop / entry - 1) * 100
@@ -282,7 +295,7 @@ def signals(sym, tf, B, D, W, h1, M):
             row = {"symbol": sym, "tf": tf, "t": int(t[i]), "сетап": name, "сторона": side,
                    "тренд": "по тренду" if trend == side else ("против" if trend == -side else "нет"),
                    "риск %": round(risk, 3), "сработал": fill is not None,
-                   "уровень": any(touch.values()), **{f"ур: {k}": v for k, v in touch.items()}}
+                   "ATR 1h %": round(atr * 100, 2), **flags}
             if fill is not None:
                 je = int(np.searchsorted(mt, mt[fill] + HOLD))
                 for rr in RRS:
@@ -308,8 +321,9 @@ def combine():
     A = pd.concat(pd.read_csv(f) for f in glob.glob(f"{OUT}/parts/*.csv.gz"))
     A = A[A["сработал"]].copy()
     A["год"] = pd.to_datetime(A.t, unit="ms").dt.year.astype(str)
-    lvl_cols = [c for c in A.columns if c.startswith("ур: ")]
-    for c in lvl_cols + ["уровень"]:
+    all_lvl = [c for c in A.columns if c.startswith("ур[") or c.startswith("уровень")]
+    lvl_cols = [c for c in A.columns if c.startswith("ур[по ATR]: ")]
+    for c in all_lvl:
         A[c] = A[c].fillna(False).astype(bool)
 
     def st(x):
@@ -349,7 +363,18 @@ def combine():
                 rows.append({"сетап": s, "тренд": f"[{nm}]", **st(y)})
             for c in lvl_cols:
                 y = x[x[c]]
-                rows.append({"сетап": s, "тренд": f"уровень: {c[4:]}", **st(y)})
+                rows.append({"сетап": s, "тренд": f"уровень: {c.split(': ', 1)[1]}", **st(y)})
+        vr = []
+        for s_ in ("R", "A", "I", "N"):
+            for vn in TOLS:
+                for yr in ("все", "2025", "2026"):
+                    x = A[(A.tf == tf) & (A["сетап"] == s_) & A[f"уровень[{vn}]"]]
+                    if yr != "все":
+                        x = x[x["год"] == yr]
+                    vr.append({"сетап": s_, "допуск уровня": vn, "год": yr, **st(x)})
+                y = A[(A.tf == tf) & (A["сетап"] == s_) & A[f"ур[{vn}]: поддержка/сопротивление (2+ касания)"]]
+                vr.append({"сетап": s_, "допуск уровня": f"{vn}: только поддержка/сопротивление", "год": "все", **st(y)})
+        out += [f"## {tf}: какой допуск уровня лучше (0,3% / 1% / по ATR)", "", pd.DataFrame(vr).to_markdown(index=False), ""]
         out += [f"## {tf}: на уровне — по тренду / против, лонг / шорт, тип уровня", "",
                 pd.DataFrame(rows).to_markdown(index=False), ""]
         rows = []
