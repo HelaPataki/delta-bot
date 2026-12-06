@@ -31,9 +31,12 @@ import supertrend as ST
 import tradfi
 import vp_break as VB
 
-OUT = "results/poc_long"
-VB.D0 = dt.date(2024, 12, 1)
-T0 = pd.Timestamp("2025-01-01").value // 10**6
+OUT = os.environ.get("OUT_DIR", "results/poc_long")
+FROM = os.environ.get("FROM", "2025-01-01")
+TO = os.environ.get("TO", "2027-01-01")
+VB.D0 = (pd.Timestamp(FROM) - pd.Timedelta(days=31)).date().replace(day=1)
+T0 = pd.Timestamp(FROM).value // 10**6
+T1 = pd.Timestamp(TO).value // 10**6
 M5, H4 = 300_000, 14_400_000
 FEE = 0.1
 HOLD = 10 * 288
@@ -64,7 +67,8 @@ def trade(h, l, c, i0, entry, stop, take):
 
 
 def coin(sym):
-    months = list(Hst.months(VB.D0, dt.datetime.now(dt.timezone.utc).date()))
+    end = min(dt.datetime.now(dt.timezone.utc).date(), (pd.Timestamp(TO) + pd.Timedelta(days=40)).date())
+    months = list(Hst.months(VB.D0, end))
     d1 = VB.monthly(sym, "1d", months)
     if d1 is None or d1["quote_volume"].max() < MIN_TURN:
         return []
@@ -90,7 +94,7 @@ def coin(sym):
     C["turn24"] = C.qv.rolling(6).sum()
     rng = (C.h - C.l).replace(0, np.nan)
     C["pocpos"] = (C.poc - C.l) / rng
-    sig = C[(C.t >= T0) & (C.c > C.o) & (C.pocpos <= 0.2) & (C.c > C.poc) & (C.vol > C.vavg20)
+    sig = C[(C.t >= T0) & (C.t < T1) & (C.c > C.o) & (C.pocpos <= 0.2) & (C.c > C.poc) & (C.vol > C.vavg20)
             & (C.turn24 >= MIN_TURN)]
     out = []
     for r in sig.itertuples(index=False):
@@ -182,7 +186,9 @@ def combine():
     A = pd.concat(pd.read_csv(f) for f in glob.glob(f"{OUT}/parts/p*.csv.gz")).reset_index(drop=True)
     A["год"] = pd.to_datetime(A.t, unit="ms").dt.year.astype(str)
     A["группа"] = np.where(A["оборот 24ч $"] >= 100e6, "≥ $100M", "$20–100M")
-    out = ["# Лонг: зелёная 4h-свеча, POC в нижних 20%, объём выше среднего (2025–2026)", "", __doc__.strip(), "",
+    global YEARS
+    YEARS = sorted(A["год"].unique())
+    out = [f"# Лонг: зелёная 4h-свеча, POC в нижних 20%, объём выше среднего ({FROM} … {TO})", "", __doc__.strip(), "",
            f"Сигналов (объём > ×1): {len(A)}, монет: {A.symbol.nunique()}.", "",
            "«ср. %» — средний итог сделки в % цены после комиссии (без плеча); «+%» — доля сделок в плюсе.",
            "Для «стоп за лоем» безубыточность без комиссии: 1R — 50% в плюсе, 2R — 33%, 3R — 25%.", ""]
@@ -192,7 +198,7 @@ def combine():
     rows = []
     for ma, mm in MA.items():
       for vm in (1, 2, 3, 5):
-        for yr in ("все", "2025", "2026"):
+        for yr in ["все"] + YEARS:
             for grp in ("все", "$20–100M", "≥ $100M"):
                 x = A[(A["объём ×"] > vm) & mm]
                 if yr != "все":
@@ -211,11 +217,22 @@ def combine():
     rows = []
     for ma in ("закрытие ниже VWMA50", "вся свеча ниже VWMA50"):
       for vm in (1, 3):
-        for yr, start in (("2025", "2025-01-01"), ("2026", "2026-01-01")):
+        for yr, start in ((y, f"{y}-01-01") for y in YEARS):
             for ex_ in EXITS:
                 x = A[(A["объём ×"] > vm) & (A["год"] == yr) & MA[ma]]
                 rows.append({"VWMA 50": ma, "объём >": f"×{vm}", "год": yr, "выход": ex_, **deposit(x, ex_, start)})
     out += ["## Депозит $100, 4 слота, x2", "", pd.DataFrame(rows).to_markdown(index=False), ""]
+    best = A[A["закрытие ниже VWMA50"].fillna(False).astype(bool) & (A["объём ×"] > 3)].copy()
+    best["кв"] = pd.to_datetime(best.t, unit="ms").dt.to_period("Q").astype(str)
+    rows = []
+    for ex_ in ("POC 4,3/17,2", "POC 4,3/8,6", "рынок 4,3/17,2"):
+        y = best.dropna(subset=[ex_])
+        for k, g in list(y.groupby("год")) + [("все", y)]:
+            rows.append({"выход": ex_, "год": k, "сделок": len(g), "ср. %": round(g[ex_].mean(), 2),
+                         "в плюсе %": round((g[ex_] > 0).mean() * 100)})
+    q = best.dropna(subset=["POC 4,3/17,2"]).groupby("кв")["POC 4,3/17,2"].agg(["size", "mean"]).round(2)
+    out += ["## Главный вариант: закрытие ниже VWMA 50, объём > ×3", "", pd.DataFrame(rows).to_markdown(index=False), "",
+            "### POC 4,3/17,2 по кварталам", "", q.T.to_markdown(), ""]
     os.makedirs(OUT, exist_ok=True)
     A.to_csv(f"{OUT}/poc_long_all.csv.gz", index=False)
     with open(f"{OUT}/poc_long_summary.md", "w") as f:
