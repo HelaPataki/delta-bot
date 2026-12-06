@@ -1,10 +1,19 @@
 {
- "last_T": 1796544000,
+ "last_T": 1796558400,
  "orders": [],
  "shorts": [
   {
    "sym": "CKBUSDT",
    "close_at": 1796587632
+  },
+  {
+   "sym": "1000XECUSDT",
+   "close_at": 1796645171,
+   "entry_t": 1796558532,
+   "entry": 0.0051,
+   "T": 1796558400,
+   "entry_bar": 1796558520,
+   "checked": 1796558580
   }
  ],
  "longs": []
