@@ -1,11 +1,6 @@
 {
- "last_T": 1796572800,
+ "last_T": 1796587200,
  "orders": [],
- "shorts": [
-  {
-   "sym": "CKBUSDT",
-   "close_at": 1796587632
-  }
- ],
+ "shorts": [],
  "longs": []
 }
