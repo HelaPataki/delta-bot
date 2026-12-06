@@ -51,6 +51,8 @@ ARCHIVE = "https://data.binance.vision"
 KYIV = ZoneInfo("Europe/Kyiv")
 H, H4 = 3600, 4 * 3600
 STATE_FILE, SIGNALS_FILE = "live_state.json", "live_signals.csv"
+RESULTS_FILE = "live_results.csv"
+FEE = 0.1                         # комиссия за круг, % цены (для ROI в журнале итогов)
 UNIVERSE_FILE = "live_universe.csv"
 MODE = os.environ.get("MODE", "live")
 CALLS_PER_MIN = 38
@@ -441,6 +443,62 @@ def rnd(x, n=2):
     return "" if x is None or (isinstance(x, float) and np.isnan(x)) else round(float(x), n)
 
 
+# ---------------- итоги сделок (по правилам бота) ----------------
+RES_COLS = ["стратегия", "монета", "свеча сигнала (Киев)", "вход (Киев)", "цена входа", "выход (Киев)", "цена выхода",
+            "причина", "итог % цены", "итог ROI % (x2, с комиссией)"]
+
+
+def results_log(p, side, reason, exit_t, exit_px):
+    pnl = side * (exit_px / p["entry"] - 1) * 100
+    row = {"стратегия": "шорт" if side < 0 else "лонг", "монета": p["sym"],
+           "свеча сигнала (Киев)": kyiv(p["T"], "%Y-%m-%d %H:%M") if p.get("T") else "",
+           "вход (Киев)": kyiv(p["entry_t"], "%Y-%m-%d %H:%M"), "цена входа": f"{p['entry']:.8g}",
+           "выход (Киев)": kyiv(exit_t, "%Y-%m-%d %H:%M"), "цена выхода": f"{exit_px:.8g}",
+           "причина": reason, "итог % цены": round(pnl, 2), "итог ROI % (x2, с комиссией)": round((pnl - FEE) * LEV, 2)}
+    new = not os.path.exists(RESULTS_FILE)
+    with open(RESULTS_FILE, "a", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=RES_COLS)
+        if new:
+            w.writeheader()
+        w.writerow(row)
+    mark = {"тейк": "✅", "стоп": "❌", "время": "⏱"}[reason]
+    tg(f"📒 Итог по правилам бота: {'🔴 ШОРТ' if side < 0 else '🟢 ЛОНГ'} {p['sym']}\n"
+       f"{mark} {reason}: {row['итог % цены']:+.2f}% цены ({row['итог ROI % (x2, с комиссией)']:+.1f}% ROI)\n"
+       f"Вход {row['цена входа']} → выход {row['цена выхода']}")
+
+
+def track(p, side, take, stop, now, uni_rev):
+    """Проверяет открытую по правилам бота сделку по минутным свечам с прошлой проверки.
+    Возвращает (причина, время, цена) когда сделка закончилась, иначе None. Стоп и тейк в одной минуте — стоп."""
+    cs = uni_rev.get(p["sym"])
+    if not cs or "entry_t" not in p:
+        return None
+    frm = p.get("checked") or p["entry_t"] - 60
+    to = min(now, p["close_at"])
+    if to <= frm:
+        return None
+    bars = history("ohlcv-history", [cs], "1min", frm, to).get(cs, [])
+    last = None
+    for b in bars:
+        if b["t"] < p["entry_t"] - 60:
+            continue
+        if p.get("entry") is None:
+            p["entry"] = float(b["o"])
+            p["entry_bar"] = b["t"]
+        e = p["entry"]
+        sp, tp = e * (1 - side * stop / 100), e * (1 + side * take / 100)
+        if (b["h"] >= sp) if side < 0 else (b["l"] <= sp):
+            return "стоп", b["t"], sp
+        if b["t"] != p.get("entry_bar") and ((b["l"] <= tp) if side < 0 else (b["h"] >= tp)):
+            return "тейк", b["t"], tp
+        last = b
+    if last is not None:
+        p["checked"] = last["t"] + 60
+        if p["close_at"] - last["t"] <= 600:
+            return "время", last["t"] + 60, float(last["c"])
+    return None
+
+
 # ---------------- напоминания ----------------
 def reminders(st, now, uni_rev):
     keep = []
@@ -459,7 +517,8 @@ def reminders(st, now, uni_rev):
             prev = b["c"]
         if t_fill:
             close_at = t_fill + LONG_HOLD_H * H
-            st["longs"].append({"sym": o["sym"], "close_at": close_at})
+            st["longs"].append({"sym": o["sym"], "close_at": close_at, "entry_t": t_fill, "entry": o["level"],
+                                "entry_bar": t_fill, "checked": t_fill, "T": o.get("T")})
             tg(f"🟢 {o['sym']}: ордер сработал в {kyiv(t_fill, '%H:%M')}\nДержим до {kyiv(close_at)} (бот напомнит)")
         elif bars:
             tg(f"⏰ {o['sym']}: ордер НЕ сработал\n👉 Отмени условный ордер")
@@ -469,17 +528,31 @@ def reminders(st, now, uni_rev):
 
     keep = []
     for s in st["shorts"]:
-        if s["close_at"] <= now + 1800:
+        res = _safe(lambda: track(s, -1, SHORT_TAKE, STOP, now, uni_rev))()
+        if s["close_at"] <= now + 1800 and not s.get("remind_sent") and not (res and res[0] != "время"):
             tg(f"⏰🔴 {s['sym']}: прошло 24 часа\n👉 Закрой ШОРТ по рынку, если ещё открыт")
-        else:
+            s["remind_sent"] = True
+        if res:
+            results_log(s, -1, *res)
+            continue
+        if "entry_t" not in s and s.get("remind_sent"):
+            continue                        # старая запись без данных для итога
+        if s["close_at"] > now - 6 * H:
             keep.append(s)
     st["shorts"] = keep
 
     keep = []
     for s in st["longs"]:
-        if s["close_at"] <= now + 2 * H:
+        res = _safe(lambda: track(s, 1, LONG_TAKE, STOP, now, uni_rev))()
+        if s["close_at"] <= now + 2 * H and not s.get("remind_sent") and not (res and res[0] != "время"):
             tg(f"⏰🟢 {s['sym']}: 10 дней истекают в {kyiv(s['close_at'], '%H:%M')}\n👉 Закрой ЛОНГ по рынку, если ещё открыт")
-        else:
+            s["remind_sent"] = True
+        if res:
+            results_log(s, 1, *res)
+            continue
+        if "entry_t" not in s and s.get("remind_sent"):
+            continue
+        if s["close_at"] > now - 6 * H:
             keep.append(s)
     st["longs"] = keep
 
@@ -801,9 +874,9 @@ def main():
 
     journal(rows)
     if pick_s:
-        st["shorts"].append({"sym": pick_s, "close_at": close_s})
+        st["shorts"].append({"sym": pick_s, "close_at": close_s, "entry_t": int(time.time()), "entry": None, "T": T})
     if pick_l:
-        st["orders"].append({"sym": pick_l, "level": levels[pick_l][0], "from": T + 60, "expires": T + H4})
+        st["orders"].append({"sym": pick_l, "level": levels[pick_l][0], "from": T + 60, "expires": T + H4, "T": T})
     reminders(st, time.time(), uni_rev)
     st["last_T"] = T
     save_state(st)
