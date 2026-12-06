@@ -5,7 +5,9 @@
   • свеча зелёная (close > open);
   • POC в нижних 20% свечи (POC — середина 5-минутки с наибольшим объёмом внутри 4h-свечи; у LuxAlgo — 1-минутка,
     поэтому POC может немного отличаться) и закрытие выше POC;
-  • объём свечи выше среднего за 20 прошлых 4h-свечей (варианты: ×1, ×2, ×3, ×5).
+  • объём свечи выше среднего за 20 прошлых 4h-свечей (варианты: ×1, ×2, ×3, ×5);
+  • свеча НИЖЕ скользящей средней 50, взвешенной по объёму (VWMA 50 по закрытиям 4h, как на графике):
+    основной вариант — закрытие ниже VWMA; строгий — вся свеча (хай) ниже; для сравнения — без этого условия.
 Монеты: оборот за 24 ч ≥ $20M (группы $20–100M и ≥ $100M).
 ВХОДЫ И ВЫХОДЫ (по 5m; стоп и тейк в одной свече — стоп; комиссия 0,1%; не дольше 10 дней):
   «рынок, стоп за лоем»  — вход по закрытию, стоп под лоем свечи, тейк 1R / 2R / 3R;
@@ -84,6 +86,7 @@ def coin(sym):
                       (h[j] + l[j]) / 2, b))
     C = pd.DataFrame([r for r in rows4 if r], columns=["t", "o", "h", "l", "c", "vol", "qv", "poc", "end"])
     C["vavg20"] = C.vol.rolling(20).mean().shift(1)
+    C["vwma50"] = (C.c * C.vol).rolling(50).sum() / C.vol.rolling(50).sum()
     C["turn24"] = C.qv.rolling(6).sum()
     rng = (C.h - C.l).replace(0, np.nan)
     C["pocpos"] = (C.poc - C.l) / rng
@@ -96,7 +99,8 @@ def coin(sym):
             continue
         e = r.c
         row = {"symbol": sym, "t": int(r.t + H4), "объём ×": r.vol / r.vavg20, "оборот 24ч $": r.turn24,
-               "POC в свече %": round(r.pocpos * 100, 1), "свеча %": round((r.c / r.o - 1) * 100, 2)}
+               "POC в свече %": round(r.pocpos * 100, 1), "свеча %": round((r.c / r.o - 1) * 100, 2),
+               "закрытие ниже VWMA50": bool(r.c < r.vwma50), "вся свеча ниже VWMA50": bool(r.h < r.vwma50)}
         stop = r.l * 0.9995
         risk = (1 - stop / e) * 100
         row["риск до лоя %"] = round(risk, 2)
@@ -182,16 +186,20 @@ def combine():
            f"Сигналов (объём > ×1): {len(A)}, монет: {A.symbol.nunique()}.", "",
            "«ср. %» — средний итог сделки в % цены после комиссии (без плеча); «+%» — доля сделок в плюсе.",
            "Для «стоп за лоем» безубыточность без комиссии: 1R — 50% в плюсе, 2R — 33%, 3R — 25%.", ""]
+    MA = {"закрытие ниже VWMA50": A["закрытие ниже VWMA50"].fillna(False).astype(bool),
+          "вся свеча ниже VWMA50": A["вся свеча ниже VWMA50"].fillna(False).astype(bool),
+          "без условия VWMA": A.index == A.index}
     rows = []
-    for vm in (1, 2, 3, 5):
+    for ma, mm in MA.items():
+      for vm in (1, 2, 3, 5):
         for yr in ("все", "2025", "2026"):
             for grp in ("все", "$20–100M", "≥ $100M"):
-                x = A[A["объём ×"] > vm]
+                x = A[(A["объём ×"] > vm) & mm]
                 if yr != "все":
                     x = x[x["год"] == yr]
                 if grp != "все":
                     x = x[x["группа"] == grp]
-                r = {"объём >": f"×{vm}", "год": yr, "монеты": grp, "n": len(x)}
+                r = {"VWMA 50": ma, "объём >": f"×{vm}", "год": yr, "монеты": grp, "n": len(x)}
                 for ex_ in EXITS:
                     v = x[ex_].dropna()
                     r[f"{ex_}: ср. %"] = round(v.mean(), 2) if len(v) else np.nan
@@ -201,11 +209,12 @@ def combine():
     out += ["## Средний итог сделки", "", T.to_markdown(index=False), ""]
     out += [f"Для сравнения — медианный риск до лоя свечи: {A['риск до лоя %'].median():.2f}%.", ""]
     rows = []
-    for vm in (1, 3):
+    for ma in ("закрытие ниже VWMA50", "вся свеча ниже VWMA50"):
+      for vm in (1, 3):
         for yr, start in (("2025", "2025-01-01"), ("2026", "2026-01-01")):
             for ex_ in EXITS:
-                x = A[(A["объём ×"] > vm) & (A["год"] == yr)]
-                rows.append({"объём >": f"×{vm}", "год": yr, "выход": ex_, **deposit(x, ex_, start)})
+                x = A[(A["объём ×"] > vm) & (A["год"] == yr) & MA[ma]]
+                rows.append({"VWMA 50": ma, "объём >": f"×{vm}", "год": yr, "выход": ex_, **deposit(x, ex_, start)})
     out += ["## Депозит $100, 4 слота, x2", "", pd.DataFrame(rows).to_markdown(index=False), ""]
     os.makedirs(OUT, exist_ok=True)
     A.to_csv(f"{OUT}/poc_long_all.csv.gz", index=False)
