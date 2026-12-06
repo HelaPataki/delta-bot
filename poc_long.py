@@ -228,6 +228,8 @@ def combine():
     for ex_ in ("POC 4,3/17,2", "POC 4,3/8,6", "рынок 4,3/17,2"):
         y = best.dropna(subset=[ex_])
         for k, g in list(y.groupby("год")) + [("все", y)]:
+            if not len(g):
+                continue
             rows.append({"выход": ex_, "год": k, "сделок": len(g), "ср. %": round(g[ex_].mean(), 2),
                          "в плюсе %": round((g[ex_] > 0).mean() * 100)})
     q = best.dropna(subset=["POC 4,3/17,2"]).groupby("кв")["POC 4,3/17,2"].agg(["size", "mean"]).round(2)
