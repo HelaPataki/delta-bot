@@ -1,4 +1,4 @@
-name: "Funding time - 0.618 or 0.786 on quiet downtrend coins (2022-2026)"
+name: "Funding time - price around funding payment (2023-2026)"
 
 on:
   workflow_dispatch:
@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - name: FibShort (part ${{ matrix.shard }})
+      - name: FundingTime (part ${{ matrix.shard }})
         env:
           SHARD: ${{ matrix.shard }}
           NSHARDS: "8"
