@@ -1,0 +1,40 @@
+name: "Server - deploy bots to Tokyo server"
+
+on:
+  push:
+    branches: [main]
+    paths: ["server/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: server-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, tokyo]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Код
+        run: |
+          mkdir -p /home/runner/delta-app /home/runner/delta-data
+          rm -rf /home/runner/delta-app/server
+          cp -a server /home/runner/delta-app/
+      - name: Python
+        run: |
+          [ -x /home/runner/venv/bin/python ] || python3 -m venv /home/runner/venv
+          /home/runner/venv/bin/pip install -q --upgrade pip
+          /home/runner/venv/bin/pip install -q -r server/requirements.txt
+      - name: Секреты
+        env:
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT: ${{ secrets.TG_CHAT }}
+        run: |
+          umask 077
+          printf 'TG_TOKEN=%s\nTG_CHAT=%s\n' "$TG_TOKEN" "$TG_CHAT" > /home/runner/delta.env
+      - name: Службы
+        run: sudo /usr/local/bin/delta-install-units

@@ -1,0 +1,34 @@
+name: "Server - save server statistics to repo"
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: server-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: [self-hosted, tokyo]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Статистика с сервера
+        run: |
+          mkdir -p server_data
+          cp /home/runner/delta-data/*.csv server_data/ 2>/dev/null || true
+          git config user.name "delta-bot"
+          git config user.email "delta-bot@users.noreply.github.com"
+          git add server_data
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "server: статистика"
+          for i in 1 2 3 4; do
+            if git pull --rebase -X theirs && git push; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 5))
+          done
