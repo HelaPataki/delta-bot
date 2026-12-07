@@ -128,9 +128,12 @@ def cycle(label="обычный замер"):
                      "мс туда-обратно": round((t1 - t0) * 1000), "мс до биржи (по её часам)": "",
                      "ответ": "ок" if c == 200 else f"{c} {str(j)[:120]}"})
         time.sleep(0.3)
+    rl = rules("DOGEUSDT")
+    pi = get("/fapi/v1/premiumIndex", {"symbol": "DOGEUSDT"}) or {}
+    tq = fmt(20 / float(pi.get("markPrice", 0.1)), rl[1] if rl else 1, up=True)   # ~$20, проверка без исполнения
     for _ in range(5):
         c, j, t0, t1 = signed("POST", "/fapi/v1/order/test", {"symbol": "DOGEUSDT", "side": "BUY", "type": "MARKET",
-                                                              "quantity": "100"})
+                                                              "quantity": tq})
         rows.append({"время (Киев)": kyiv(int(t0 * 1000), "%d.%m %H:%M:%S"), "что": "тестовый ордер", "монета": "DOGEUSDT",
                      "мс туда-обратно": round((t1 - t0) * 1000), "мс до биржи (по её часам)": "",
                      "ответ": "ок" if c == 200 else f"{c} {str(j)[:120]}"})
