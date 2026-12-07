@@ -1,0 +1,15 @@
+[Unit]
+Description=delta-bot: самообновление и отправка статистики (без GitHub Actions)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=runner
+WorkingDirectory=/home/runner
+ExecStart=/bin/bash /home/runner/delta-app/server/selfupdate.sh
+Restart=always
+RestartSec=60
+KillMode=process
+
+[Install]
+WantedBy=multi-user.target

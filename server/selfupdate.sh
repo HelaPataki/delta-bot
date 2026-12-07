@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Сервер сам себя обновляет и сам отправляет статистику — без GitHub Actions.
+#  - каждые 5 мин: забирает свежий код из публичного репозитория; если поменялись файлы ботов — ставит и перезапускает;
+#  - каждые 30 мин (и сразу после обновления): отправляет статистику и журналы ботов в репозиторий (ключ развёртывания).
+# Работает под пользователем runner как служба delta-update.
+set -uo pipefail
+SRC=/home/runner/delta-src
+APP=/home/runner/delta-app
+DATA=/home/runner/delta-data
+REPO_HTTPS=https://github.com/HelaPataki/delta-bot.git
+REPO_SSH=git@github.com:HelaPataki/delta-bot.git
+STATE="live_state.json live_signals.csv live_universe.csv live_results.csv l3_state.json l3_signals.csv l3_universe.json calendar_state.json calendar_signals.csv tradfi_auto.json"
+CODE_RE='^(server/|live\.py|live_l3\.py|calendar_live\.py|history\.py|liq_cap\.py|liq_map\.py|pump_life\.py|tradfi\.py|requirements\.txt|caps_manual\.json)'
+export GIT_SSH_COMMAND="ssh -i /home/runner/.ssh/delta_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+
+log() { echo "$(date -u '+%F %T') $*"; }
+
+deploy() {
+  cd "$SRC" || return 1
+  mkdir -p "$APP" "$DATA"
+  for f in $STATE; do [ -f "$f" ] && [ ! -f "$APP/$f" ] && cp "$f" "$APP/$f"; done
+  for f in *.py requirements.txt caps_manual.json; do [ -f "$f" ] && cp "$f" "$APP/$f"; done
+  rm -rf "$APP/server" && cp -a server "$APP/"
+  [ -x /home/runner/venv/bin/python ] || python3 -m venv /home/runner/venv
+  /home/runner/venv/bin/pip install -q -r requirements.txt -r server/requirements.txt || log "pip: ошибка"
+  sudo /usr/local/bin/delta-install-units >/dev/null && log "службы обновлены до $(git rev-parse --short HEAD)"
+}
+
+push_stats() {
+  [ -f /home/runner/.ssh/delta_deploy ] || return 0
+  cd "$SRC" || return 1
+  mkdir -p server_data
+  cp "$DATA"/*.csv "$DATA"/heartbeat.txt server_data/ 2>/dev/null || true
+  for f in $STATE; do [ -f "$APP/$f" ] && cp "$APP/$f" "$f"; done
+  git add server_data $STATE 2>/dev/null
+  git diff --cached --quiet && return 0
+  git -c user.name=delta-bot -c user.email=delta-bot@users.noreply.github.com commit -qm "server: статистика"
+  for i in 1 2 3 4; do
+    if git pull -q --rebase -X theirs "$REPO_SSH" main && git push -q "$REPO_SSH" HEAD:main; then log "статистика отправлена"; return 0; fi
+    git rebase --abort 2>/dev/null || true
+    sleep $((i * 5))
+  done
+  log "статистику отправить не удалось"
+}
+
+[ -d "$SRC/.git" ] || git clone -q "$REPO_HTTPS" "$SRC"
+cd "$SRC"
+if [ "${1:-}" = "--once" ]; then deploy; exit 0; fi
+last_push=0
+while true; do
+  cd "$SRC"
+  old=$(git rev-parse HEAD)
+  # локальные коммиты статистики не мешают: берём состояние GitHub как есть
+  if git fetch -q "$REPO_HTTPS" main 2>/dev/null; then
+    new=$(git rev-parse FETCH_HEAD)
+    if [ "$old" != "$new" ]; then
+      changed=$(git diff --name-only "$old" "$new" | grep -E "$CODE_RE" || true)
+      git reset -q --hard "$new"
+      if [ -n "$changed" ]; then deploy; push_stats; last_push=$(date +%s); fi
+    fi
+  fi
+  if [ $(( $(date +%s) - last_push )) -ge 1800 ]; then push_stats; last_push=$(date +%s); fi
+  sleep 300
+done
