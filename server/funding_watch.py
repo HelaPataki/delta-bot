@@ -7,7 +7,7 @@
 Через ~5,5 мин после выплаты скачивает ВСЕ сделки (aggTrades) этих монет от T−60 с до T+305 с и считает:
   итог входа через 0 / 0,1 / 0,25 / 0,5 / 1 / 2 / 3 / 5 с, выход через 5 мин, комиссия 0,1%, стоп 3%;
   сколько $ прошло в первые 5 с. Пишет в delta-data/funding_watch.csv.
-Сообщение в Telegram — по каждой ДНЕВНОЙ выплате (07:00–23:00 Киев) с кандидатами.
+Сообщение в Telegram — по каждой ДНЕВНОЙ выплате (07:00–23:00 Киев) с кандидатами; ночные — одним итогом в 09:00.
 Раз в сутки в 09:00 Киев — «сервер жив» + точность часов. Ничего не торгует.
 """
 
@@ -105,27 +105,43 @@ def save(rows):
             w.writerow(r)
 
 
-def report(T, rows, n_cand):
+def line(r):
+    def f(k):
+        v = r.get(k)
+        return f"{v:+.2f}%" if isinstance(v, (int, float)) else "—"
+    return (f"{'🔴 ШОРТ' if r['сторона'] == 'шорт' else '🟢 ЛОНГ'} {r['монета']} "
+            f"(ф. {r['фандинг на 8ч %']:+.2f}%/8ч): 0с {f('+0с стоп')} · 0,25с {f('+0.25с стоп')} · 1с {f('+1с стоп')}")
+
+
+def report(T, rows, n_cand, night):
     h = dt.datetime.fromtimestamp(T / 1000, KYIV).hour
-    if not rows or not (7 <= h < 23):
+    if rows and not (7 <= h < 23):            # ночью не будим — итог ночи придёт в 09:00
+        night += [dict(r, выплата=kyiv(T, "%H:%M")) for r in rows]
+        return
+    if not rows:
         return
     lines = [f"👁 НАБЛЮДЕНИЕ (без сделок) · выплата {kyiv(T, '%H:%M')}", f"Монет-кандидатов: {n_cand}"]
     best = sorted(rows, key=lambda r: -abs(r["фандинг на 8ч %"]))[:6]
     for r in best:
-        def f(k):
-            v = r.get(k)
-            return f"{v:+.2f}%" if isinstance(v, (int, float)) else "—"
-        lines.append(f"{'🔴 ШОРТ' if r['сторона'] == 'шорт' else '🟢 ЛОНГ'} {r['монета']} "
-                     f"(ф. {r['фандинг на 8ч %']:+.2f}%/8ч): 0,25с {f('+0.25с стоп')} · 1с {f('+1с стоп')} · 3с {f('+3с стоп')}")
+        lines.append(line(r))
     lines.append("Итог сделки на 5 мин, % цены, с комиссией и стопом 3%.")
     tg("\n".join(lines))
 
 
-def daily(stats):
+def daily(stats, night):
     st, off, rtt = server_time()
-    tg(f"🟢 Сервер жив ({kyiv(int(time.time() * 1000))}).\n"
-       f"За сутки: выплат с кандидатами {stats['pay']}, монет записано {stats['rows']}.\n"
-       f"Часы сервера: отклонение от Binance {off} мс, отклик Binance {rtt} мс.")
+    txt = (f"🟢 Сервер жив ({kyiv(int(time.time() * 1000))}).\n"
+           f"За сутки: выплат с кандидатами {stats['pay']}, монет записано {stats['rows']}.\n"
+           f"Часы сервера: отклонение от Binance {off} мс, отклик Binance {rtt} мс.")
+    if night:
+        txt += f"\n\n🌙 Ночные выплаты (23:00–07:00), {len(night)} монет:"
+        for r in sorted(night, key=lambda r: -abs(r["фандинг на 8ч %"]))[:12]:
+            txt += f"\n{r['выплата']} " + line(r)
+        v = [r.get("+0.25с стоп") for r in night if isinstance(r.get("+0.25с стоп"), (int, float))]
+        if v:
+            txt += f"\nВ среднем при входе через 0,25 с: {sum(v) / len(v):+.2f}% (в плюсе {sum(x > 0 for x in v)} из {len(v)})."
+        night.clear()
+    tg(txt)
     stats.update(pay=0, rows=0)
 
 
@@ -137,6 +153,7 @@ def main():
     stats = {"pay": 0, "rows": 0}
     last_day = None
     last_err = 0
+    night = []
     while True:
         try:
             now_ms = int(time.time() * 1000)
@@ -159,7 +176,7 @@ def main():
                     save(rows)
                     stats["pay"] += 1
                     stats["rows"] += len(rows)
-                report(T, rows, len(cands))
+                report(T, rows, len(cands), night)
                 done.add(T)
                 log("выплата", kyiv(T), "записано", len(rows))
             for T in list(planned):
@@ -170,7 +187,7 @@ def main():
             k = dt.datetime.now(KYIV)
             if k.hour == 9 and last_day != k.date():
                 last_day = k.date()
-                daily(stats)
+                daily(stats, night)
         except Exception:  # noqa: BLE001
             log(traceback.format_exc())
             if time.time() - last_err > 3600:

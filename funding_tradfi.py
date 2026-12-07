@@ -170,12 +170,23 @@ def combine():
     A = pd.concat(parts).reset_index(drop=True)
     ts = pd.to_datetime(A.t, unit="ms", utc=True).dt.tz_convert(Hst.KYIV)
     n_all = len(A)
+    hk = ts.dt.hour
+    nrows = []
+    for lbl, x in (("день 07–23", A[(hk >= 7) & (hk < 23)]), ("ночь 23–07", A[(hk < 7) | (hk >= 23)])):
+        for side, g in x[x.оборот >= 20e6].groupby("сторона"):
+            r = {"когда": lbl, "сторона": side, "сделок": len(g)}
+            for d in (0, 0.25, 1, 3):
+                r[f"+{d}с ср. %"] = round(g[f"+{d}с стоп"].mean(), 2)
+                r[f"+{d}с в плюсе"] = f"{(g[f'+{d}с стоп'] > 0).mean() * 100:.0f}%"
+            nrows.append(r)
+    A.to_csv(f"{OUT}/funding_tradfi_all_with_night.csv.gz", index=False)
     A = A[(ts.dt.hour >= 7) & (ts.dt.hour < 23)].reset_index(drop=True)
     ts = pd.to_datetime(A.t, unit="ms", utc=True).dt.tz_convert(Hst.KYIV)
     A["выходной"] = ts.dt.weekday >= 5
     A["месяц"] = ts.dt.strftime("%Y-%m")
     out = ["# Не-крипта (TradFi) после выплаты фандинга — посекундно", "", __doc__.strip(), "",
            f"Выплат с данными: {n_all}; без ночных: {len(A)}; монет: {A.symbol.nunique()}.", ""]
+    out += ["## День против ночи (оборот ≥ $20M, со стопом 3%)", "", pd.DataFrame(nrows).to_markdown(index=False), ""]
     ref = crypto_ref()
     big = A[A.оборот >= 20e6]
     summ = []

@@ -60,6 +60,6 @@ jobs:
         run: |
           git config user.name "delta-bot"
           git config user.email "delta-bot@users.noreply.github.com"
-          git add $DIR/funding_tradfi_summary.md $DIR/funding_tradfi_all.csv.gz
+          git add $DIR/funding_tradfi_summary.md $DIR/funding_tradfi_all.csv.gz $DIR/funding_tradfi_all_with_night.csv.gz
           git commit -m "Funding TradFi run" || echo "nothing to commit"
           for i in 1 2 3; do git pull --rebase && git push && break; sleep 10; done
