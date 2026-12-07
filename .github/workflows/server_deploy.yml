@@ -42,8 +42,11 @@ jobs:
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
           TG_CHAT: ${{ secrets.TG_CHAT }}
           COINALYZE_KEY: ${{ secrets.COINALYZE_KEY }}
+          BINANCE_API_KEY: ${{ secrets.BINANCE_API_KEY }}
+          BINANCE_API_SECRET: ${{ secrets.BINANCE_API_SECRET }}
         run: |
           umask 077
-          printf 'TG_TOKEN=%s\nTG_CHAT=%s\nCOINALYZE_KEY=%s\n' "$TG_TOKEN" "$TG_CHAT" "$COINALYZE_KEY" > /home/runner/delta.env
+          printf 'TG_TOKEN=%s\nTG_CHAT=%s\nCOINALYZE_KEY=%s\nBINANCE_API_KEY=%s\nBINANCE_API_SECRET=%s\n' "$TG_TOKEN" "$TG_CHAT" "$COINALYZE_KEY" "$BINANCE_API_KEY" "$BINANCE_API_SECRET" > /home/runner/delta.env
+          [ -n "$BINANCE_API_KEY" ] && echo "ключ Binance: есть" || echo "ключ Binance: НЕТ" 
       - name: Службы
         run: sudo /usr/local/bin/delta-install-units
