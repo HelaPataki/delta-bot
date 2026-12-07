@@ -1,14 +1,16 @@
 {
- "last_T": 1796630400,
- "orders": [
+ "last_T": 1796644800,
+ "orders": [],
+ "shorts": [],
+ "longs": [
   {
    "sym": "1000XECUSDT",
-   "level": 0.00484,
-   "from": 1796630460,
-   "expires": 1796644800,
+   "close_at": 1797496200,
+   "entry_t": 1796632200,
+   "entry": 0.00484,
+   "entry_bar": 1796632200,
+   "checked": 1796645700,
    "T": 1796630400
   }
- ],
- "shorts": [],
- "longs": []
+ ]
 }
