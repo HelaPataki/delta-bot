@@ -27,10 +27,12 @@ import history as Hst
 
 YEAR = os.environ.get("FS_YEAR")                # задан — все выплаты ≤ −1% за этот год, без выборки
 STOP = 3.0
-OUT = f"results/funding_sec_{YEAR}" if YEAR else "results/funding_sec"
+LONG = os.environ.get("FS_SIDE") == "long"     # зеркало: платят ЛОНГИ (фандинг ≥ +0,3%), после выплаты — ЛОНГ
+SIDE = 1 if LONG else -1
+OUT = "results/funding_sec_long" if LONG else (f"results/funding_sec_{YEAR}" if YEAR else "results/funding_sec")
 SEC = 1000
 DELAYS = (0, 1, 2, 3, 5, 10, 20, 30, 60)
-if YEAR:
+if YEAR or os.environ.get("FS_SIDE") == "long":
     DELAYS = (0, 0.1, 0.25, 0.5, 0.75, 1, 2, 3, 5)  # доли секунды — где окажется бот на сервере
 EXIT = 300
 FEE = 0.1
@@ -39,6 +41,12 @@ FEE = 0.1
 def events():
     A = pd.read_csv("results/funding_time/funding_time_all.csv.gz",
                     usecols=["symbol", "t", "фандинг на 8ч %", "интервал ч", "оборот 24ч $"])
+    if LONG:
+        E = A[(A["фандинг на 8ч %"] >= 0.3) & (A["интервал ч"] >= 4) & (A["оборот 24ч $"] >= 20e6)].copy()
+        E["год"] = pd.to_datetime(E.t, unit="ms").dt.year
+        E["сила"] = np.select([E["фандинг на 8ч %"] >= 1, E["фандинг на 8ч %"] >= 0.5], ["≥ +1%", "+0,5…1%"], "+0,3…0,5%")
+        E["день"] = pd.to_datetime(E.t, unit="ms").dt.date
+        return E.reset_index(drop=True)
     A = A[(A["фандинг на 8ч %"] <= -0.5) & (A["интервал ч"] >= 4) & (A["оборот 24ч $"] >= 20e6)].copy()
     A["год"] = pd.to_datetime(A.t, unit="ms").dt.year
     A["сила"] = np.where(A["фандинг на 8ч %"] <= -1, "≤ −1%", "−1…−0,5%")
@@ -111,8 +119,9 @@ def day_events(args):
                 continue
             e = p[j]
             row[f"цена +{d}с"] = e
-            row[f"вход +{d}с"] = (1 - ex / e) * 100 - FEE
-            hit = p[j:i_ex + 1].max() >= e * (1 + STOP / 100)   # стоп по сделкам до выхода
+            row[f"вход +{d}с"] = SIDE * (ex / e - 1) * 100 - FEE
+            seg = p[j:i_ex + 1]
+            hit = seg.max() >= e * (1 + STOP / 100) if SIDE < 0 else seg.min() <= e * (1 - STOP / 100)
             row[f"вход +{d}с стоп"] = -STOP - FEE if hit else row[f"вход +{d}с"]
         rows.append(row)
     return rows
@@ -206,7 +215,79 @@ def combine_year():
     print("\n".join(out))
 
 
+def combine_long():
+    global YEAR
+    A = pd.concat(pd.read_csv(f) for f in glob.glob(f"{OUT}/parts/p*.csv.gz")).reset_index(drop=True)
+    hk = pd.to_datetime(A.t, unit="ms", utc=True).dt.tz_convert(Hst.KYIV).dt.hour
+    A["ночь"] = (hk < 7) | (hk >= 23)
+    A["год"] = A["год"].astype(str)
+    out = ["# ЛОНГ сразу после выплаты плюсового фандинга (платят лонги) — посекундно, 2023–2026", "",
+           "Зеркало шорта после минусового фандинга. Все выплаты с фандингом ≥ +0,3% на 8 ч, интервал 4/8 ч, "
+           "оборот ≥ $20M, без выборки. Вход ЛОНГ по первой сделке через 0…5 с после выплаты, выход через 5 мин, "
+           "комиссия 0,1%, вариант со стопом 3% (ниже входа). Списание фандинга при раннем входе НЕ учтено.", "",
+           f"Выплат с данными: {len(A)}, монет: {A.symbol.nunique()}, из них ночных (23:00–07:00 Киев): {int(A['ночь'].sum())}.", "",
+           "Ячейка: средний итог % цены (без плеча) и доля сделок в плюсе.", ""]
+    order = ["+0,3…0,5%", "+0,5…1%", "≥ +1%"]
+    rows = []
+    for s_ in order:
+        for yr in sorted(A["год"].unique()) + ["все"]:
+            x = A[(A["сила"] == s_) & ((A["год"] == yr) if yr != "все" else True)]
+            if not len(x):
+                continue
+            r = {"фандинг": s_, "год": yr, "событий": len(x)}
+            for d in DELAYS:
+                r[f"+{d}с"] = cell(x[f"вход +{d}с"])
+            rows.append(r)
+    out += ["## 1. Через сколько секунд войти (без стопа)", "", pd.DataFrame(rows).to_markdown(index=False), ""]
+    rows = []
+    for s_ in order:
+        x = A[A["сила"] == s_]
+        if not len(x):
+            continue
+        base = x["цена −1с"]
+        r = {"фандинг": s_, "−60с": round(((x["цена −60с"] / base - 1) * 100).median(), 2)}
+        for d in DELAYS:
+            r[f"+{d}с"] = round(((x[f"цена +{d}с"] / base - 1) * 100).median(), 2)
+        r["+5 мин"] = round(((x["выход 5м"] / base - 1) * 100).median(), 2)
+        rows.append(r)
+    out += ["## 2. Путь цены (медиана, % выше цены последней сделки перед выплатой; плюс = цена выросла)", "",
+            pd.DataFrame(rows).to_markdown(index=False), ""]
+    rows = []
+    for d in DELAYS:
+        v, vs = A[f"вход +{d}с"].dropna(), A[f"вход +{d}с стоп"].dropna()
+        rows.append({"вход через": f"{d} с", "сделок": len(v), "ср. %": round(v.mean(), 2), "в плюсе": f"{(v > 0).mean() * 100:.0f}%",
+                     "худшая": round(v.min(), 2), "со стопом 3%: ср. %": round(vs.mean(), 2)})
+    out += ["## 3. Все выплаты ≥ +0,3% вместе", "", pd.DataFrame(rows).to_markdown(index=False), ""]
+    rows = []
+    D = A[~A["ночь"]].copy()
+    D["фандинг 8ч"] = -D["фандинг 8ч"]                    # в депозите сначала самый сильный фандинг
+    for yr in ("2025", "2026"):
+        y = D[D["год"] == yr]
+        for th, lab in ((0.3, "≥ +0,3%"), (0.5, "≥ +0,5%")):
+            z = y[-y["фандинг 8ч"] >= th]
+            for slots in (4, 1):
+                for d in (0.1, 0.25, 0.5, 1):
+                    YEAR = yr
+                    r0, _ = deposit(z, f"вход +{d}с стоп", slots, 0.0)
+                    r1, _ = deposit(z, f"вход +{d}с стоп", slots, 0.1)
+                    rows.append({"год": yr, "фандинг": lab, "слотов": slots, "вход": f"{d} с", "сделок": r0["сделок"],
+                                 "$100 → $": r0["$100 → $"], "% в день": r0["≈ % в день"], "просадка %": r0["макс. просадка %"],
+                                 "мес. в плюсе": r0["месяцев в плюсе"], "проск. 0,1%: $": r1["$100 → $"],
+                                 "проск. 0,1%: % в день": r1["≈ % в день"]})
+    YEAR = None
+    out += ["## 4. Депозит $100 (каждый год с нуля), без ночных, стоп 3%, x2, сложный процент", "",
+            "Только этот лонг, без других ботов. В одну выплату — сначала самый сильный фандинг.", "",
+            pd.DataFrame(rows).to_markdown(index=False), ""]
+    os.makedirs(OUT, exist_ok=True)
+    A.to_csv(f"{OUT}/funding_sec_all.csv.gz", index=False)
+    with open(f"{OUT}/funding_sec_summary.md", "w") as f:
+        f.write("\n".join(out))
+    print("\n".join(out))
+
+
 def combine():
+    if LONG:
+        return combine_long()
     if YEAR:
         return combine_year()
     A = pd.concat(pd.read_csv(f) for f in glob.glob(f"{OUT}/parts/p*.csv.gz")).reset_index(drop=True)
