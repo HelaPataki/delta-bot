@@ -27,7 +27,7 @@ KEY = os.environ.get("BINANCE_API_KEY", "")
 SECRET = os.environ.get("BINANCE_API_SECRET", "").encode()
 OUT = os.path.join(DATA, "latency.csv")
 COLS = ["время (Киев)", "что", "монета", "мс туда-обратно", "мс до биржи (по её часам)", "ответ"]
-MAX_NOTIONAL = 7.0           # жёсткий потолок ордера-замера, $
+MAX_NOTIONAL = 8.0           # жёсткий потолок ордера-замера, $
 OFFSET = 0                   # отклонение наших часов от Binance, мс
 
 
@@ -69,9 +69,10 @@ def rules(sym):
     return _rules.get(sym)
 
 
-def fmt(x, step):
+def fmt(x, step, up=False):
     d = max(0, -int(math.floor(math.log10(step)))) if step < 1 else 0
-    return f"{math.floor(x / step) * step:.{d}f}"
+    n = math.ceil(x / step - 1e-9) if up else math.floor(x / step + 1e-9)
+    return f"{n * step:.{d}f}"
 
 
 _dual = None
@@ -86,7 +87,8 @@ def far_order(sym, label):
         return None
     tick, step, min_not, down = rl
     price = float(pi["markPrice"]) * min(0.8, down + 0.03)     # как можно дальше от рынка, но в пределах правил биржи
-    qty = max(min_not * 1.1, 5.5) / price
+    price = float(fmt(price, tick))
+    qty = float(fmt(max(min_not * 1.25, 6.3) / price, step, up=True))   # с запасом и округлением вверх
     if qty * price > MAX_NOTIONAL or min_not * 1.1 > MAX_NOTIONAL:
         return {"время (Киев)": kyiv(int(time.time() * 1000), "%d.%m %H:%M:%S"), "что": label, "монета": sym,
                 "мс туда-обратно": "", "мс до биржи (по её часам)": "", "ответ": f"пропуск: мин. ордер ${min_not:.0f}"}
@@ -94,7 +96,7 @@ def far_order(sym, label):
         c, j, _, _ = signed("GET", "/fapi/v1/positionSide/dual")
         _dual = bool(j.get("dualSidePosition")) if c == 200 else False
     p = {"symbol": sym, "side": "BUY", "type": "LIMIT", "timeInForce": "GTX",
-         "price": fmt(price, tick), "quantity": fmt(qty, step), "newOrderRespType": "ACK"}
+         "price": fmt(price, tick), "quantity": fmt(qty, step, up=True), "newOrderRespType": "ACK"}
     if _dual:
         p["positionSide"] = "LONG"
     c, j, t0, t1 = signed("POST", "/fapi/v1/order", p)
