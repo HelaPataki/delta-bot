@@ -60,18 +60,27 @@ def coin(sym):
         return None
     first, last = mr
     info = {"symbol": sym, "база": Hst.base_asset(sym), "первый месяц": first.isoformat(), "конец": None}
-    months = sorted({(pd.Timestamp(last) - pd.DateOffset(months=k)).date().replace(day=1) for k in range(3)})
-    parts = []
-    for m in months:
-        f = PL.zip_csv(f"{Hst.ARCHIVE}/data/futures/um/monthly/klines/{sym}/1d/{sym}-1d-{m:%Y-%m}.zip")
+    # архив Binance продолжает класть «пустые» свечи (объём 0) после делистинга — ищем последний день С ТОРГАМИ,
+    # идя по месяцам назад от последнего файла
+    load = lambda m: PL.zip_csv(f"{Hst.ARCHIVE}/data/futures/um/monthly/klines/{sym}/1d/{sym}-1d-{m:%Y-%m}.zip")
+    parts, m, found = [], last, None
+    while m >= first and len(parts) < 90:
+        f = load(m)
         if f is not None:
+            f = f[pd.to_numeric(f.iloc[:, 0], errors="coerce").notna()].iloc[:, :12].astype(float)
             parts.append(f)
-    if not parts:
+            if found is None and (f.iloc[:, 7] > 0).any():
+                found = m
+            if found is not None and m <= (pd.Timestamp(found) - pd.DateOffset(months=2)).date():
+                break
+        m = (pd.Timestamp(m) - pd.DateOffset(months=1)).date()
+    if not parts or found is None:
         return info
     k = pd.concat(parts)
-    k = k[pd.to_numeric(k.iloc[:, 0], errors="coerce").notna()].iloc[:, :12].astype(float)
     k.columns = Hst.COLS
     k = k.drop_duplicates("open_time").sort_values("open_time").reset_index(drop=True)
+    live = np.where(k.quote_volume.to_numpy() > 0)[0]
+    k = k.iloc[:live[-1] + 1].reset_index(drop=True)          # обрезаем пустой «хвост» после делистинга
     d_last = pd.Timestamp(k.open_time.iloc[-1], unit="ms").date()
     info["конец"] = d_last.isoformat()
     if d_last >= END_CUT:
@@ -137,7 +146,8 @@ def combine():
                  & (A["первый месяц"] >= r["конец"] - pd.Timedelta(days=45))]
         why.append(f"миграция → {', '.join(same.symbol)}" if len(same) else "")
     D["исключён"] = why
-    X = D[D["исключён"] != ""]
+    X = D[D["исключён"] != ""].copy()
+    X["конец"] = X["конец"].dt.date
     D = D[D["исключён"] == ""].copy()
     D["год"] = D["конец"].dt.year.astype(str)
     out = ["# Шорт перед делистингом фьючерса Binance", "", __doc__.strip(), "",
