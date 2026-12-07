@@ -140,6 +140,8 @@ def main():
     while True:
         try:
             now_ms = int(time.time() * 1000)
+            with open(os.path.join(DATA, "heartbeat.txt"), "w") as hb:      # для GitHub: «сервер жив»
+                hb.write(str(int(time.time())))
             # 1) за 90 с до ближайшей выплаты — снимок кандидатов
             # выплаты бывают каждый час (у монет с часовым интервалом) — смотрим ближайший час
             T_next = ((now_ms // 3_600_000) + 1) * 3_600_000

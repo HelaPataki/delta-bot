@@ -1,0 +1,18 @@
+[Unit]
+Description=delta-bot: L3 (постоянно, проверки сразу после закрытия часа)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=runner
+WorkingDirectory=/home/runner/delta-app
+EnvironmentFile=/home/runner/delta.env
+Environment=MODE=live
+Environment=RUN_HOURS=100000
+Environment=PUSH_STATE=0
+ExecStart=/home/runner/venv/bin/python -u live_l3.py
+Restart=always
+RestartSec=300
+
+[Install]
+WantedBy=multi-user.target

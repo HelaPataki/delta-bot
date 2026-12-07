@@ -3,7 +3,8 @@ name: "Server - deploy bots to Tokyo server"
 on:
   push:
     branches: [main]
-    paths: ["server/**"]
+    paths: ["server/**", "live.py", "live_l3.py", "calendar_live.py", "history.py", "liq_cap.py", "liq_map.py",
+            "pump_life.py", "tradfi.py", "requirements.txt"]
   workflow_dispatch:
 
 permissions:
@@ -21,20 +22,28 @@ jobs:
       - uses: actions/checkout@v4
       - name: Код
         run: |
-          mkdir -p /home/runner/delta-app /home/runner/delta-data
-          rm -rf /home/runner/delta-app/server
-          cp -a server /home/runner/delta-app/
+          APP=/home/runner/delta-app
+          mkdir -p $APP /home/runner/delta-data
+          # состояние живых ботов: при первом запуске берём из репозитория, дальше сервер ведёт своё
+          STATE="live_state.json live_signals.csv live_universe.csv live_results.csv l3_state.json l3_signals.csv l3_universe.json calendar_state.json calendar_signals.csv tradfi_auto.json"
+          for f in $STATE; do
+            if [ -f "$f" ] && [ ! -f "$APP/$f" ]; then cp "$f" "$APP/$f"; fi
+          done
+          # код: все .py и служебные файлы, кроме состояния и результатов исследований
+          for f in *.py requirements.txt caps_manual.json; do cp "$f" "$APP/$f"; done
+          rm -rf $APP/server && cp -a server $APP/
       - name: Python
         run: |
           [ -x /home/runner/venv/bin/python ] || python3 -m venv /home/runner/venv
           /home/runner/venv/bin/pip install -q --upgrade pip
-          /home/runner/venv/bin/pip install -q -r server/requirements.txt
+          /home/runner/venv/bin/pip install -q -r requirements.txt -r server/requirements.txt
       - name: Секреты
         env:
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
           TG_CHAT: ${{ secrets.TG_CHAT }}
+          COINALYZE_KEY: ${{ secrets.COINALYZE_KEY }}
         run: |
           umask 077
-          printf 'TG_TOKEN=%s\nTG_CHAT=%s\n' "$TG_TOKEN" "$TG_CHAT" > /home/runner/delta.env
+          printf 'TG_TOKEN=%s\nTG_CHAT=%s\nCOINALYZE_KEY=%s\n' "$TG_TOKEN" "$TG_CHAT" "$COINALYZE_KEY" > /home/runner/delta.env
       - name: Службы
         run: sudo /usr/local/bin/delta-install-units

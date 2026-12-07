@@ -1,0 +1,19 @@
+[Unit]
+Description=delta-bot: Живой бот шорт/лонг (live.py) по расписанию
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=runner
+WorkingDirectory=/home/runner/delta-app/server
+EnvironmentFile=/home/runner/delta.env
+Environment=DELTA_DATA=/home/runner/delta-data
+Environment=MODE=live
+Environment=OBSERVE=0
+ExecStart=/home/runner/venv/bin/python -u scheduler.py --hours 1,5,9,13,17,21 --minute 45 -- live.py
+KillMode=process
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

@@ -26,18 +26,29 @@ jobs:
         with:
           # самая свежая версия ветки на момент старта (а не та, что была, когда запуск встал в очередь) — иначе повтор сигналов
           ref: ${{ github.ref_name }}
-      - uses: actions/setup-python@v5
+      - name: Server check (on the Tokyo server this bot runs itself)
+        id: srv
+        run: |
+          # тестовый ручной запуск — всегда; живой — только если сервер молчит больше 2,5 ч (тогда GitHub подстраховывает)
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.mode }}" = "test" ]; then echo "skip=0" >> "$GITHUB_OUTPUT"; exit 0; fi
+          hb=$(cat server_data/heartbeat.txt 2>/dev/null || echo 0)
+          age=$(( $(date +%s) - hb ))
+          if [ "$age" -lt 9000 ]; then echo "Сервер жив ($age с назад) — бот работает там, здесь пропускаю"; echo "skip=1" >> "$GITHUB_OUTPUT"; else echo "skip=0" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.srv.outputs.skip != '1'
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install requests numpy
-      - run: python live.py
+      - if: steps.srv.outputs.skip != '1'
+        run: pip install requests numpy
+      - if: steps.srv.outputs.skip != '1'
+        run: python live.py
         env:
           MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'live' }}
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
           TG_CHAT: ${{ secrets.TG_CHAT }}
           COINALYZE_KEY: ${{ secrets.COINALYZE_KEY }}
       - name: Save state
-        if: ${{ !cancelled() }}
+        if: ${{ steps.srv.outputs.skip != '1' && (!cancelled()) }}
         run: |
           git config user.name "delta-bot"
           git config user.email "delta-bot@users.noreply.github.com"

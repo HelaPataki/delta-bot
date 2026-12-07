@@ -1,0 +1,19 @@
+[Unit]
+Description=delta-bot: Calendar-бот (листинги и разлоки) по расписанию
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=runner
+WorkingDirectory=/home/runner/delta-app/server
+EnvironmentFile=/home/runner/delta.env
+Environment=DELTA_DATA=/home/runner/delta-data
+Environment=MODE=live
+Environment=OBSERVE=0
+ExecStart=/home/runner/venv/bin/python -u scheduler.py --minute 40 -- calendar_live.py
+KillMode=process
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target
