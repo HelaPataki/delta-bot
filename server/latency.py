@@ -192,8 +192,11 @@ def main():
     OFFSET = off or 0
     day_rows = cycle("при запуске")
     summary(day_rows, f"⏱ Замер скорости Binance (сервер Токио), {kyiv(int(time.time() * 1000))}")
-    k0 = dt.datetime.now(KYIV)
-    last_day = k0.date() if k0.hour >= 21 else k0.date() - dt.timedelta(days=1)   # итог в 21:00 уже сегодня
+    day_file = os.path.join(DATA, "latency_summary_day.txt")      # дата последнего вечернего итога (переживает перезапуск)
+    try:
+        last_day = dt.date.fromisoformat(open(day_file).read().strip())
+    except (OSError, ValueError):
+        last_day = None
     while True:
         try:
             now = time.time()
@@ -218,6 +221,8 @@ def main():
             k = dt.datetime.now(KYIV)
             if k.hour >= 21 and last_day != k.date():
                 last_day = k.date()
+                with open(day_file, "w") as f:
+                    f.write(k.date().isoformat())
                 day_rows += cycle("вечерний замер")
                 summary(day_rows, f"⏱ Скорость Binance за сутки ({k:%d.%m})")
                 day_rows = []
