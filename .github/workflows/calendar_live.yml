@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: calendar-${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'live' }}
@@ -22,6 +23,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 100
     steps:
+      - name: Ask Tokyo server to sync statistics (GitHub cron is unreliable)
+        if: github.event_name != 'workflow_dispatch' || inputs.mode != 'test'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run server_sync.yml -R "${{ github.repository }}" --ref main || true
       - uses: actions/checkout@v4
         with:
           # самая свежая версия ветки на момент старта (а не та, что была, когда запуск встал в очередь) — иначе повтор сигналов

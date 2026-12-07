@@ -192,7 +192,8 @@ def main():
     OFFSET = off or 0
     day_rows = cycle("при запуске")
     summary(day_rows, f"⏱ Замер скорости Binance (сервер Токио), {kyiv(int(time.time() * 1000))}")
-    last_day = dt.datetime.now(KYIV).date()
+    k0 = dt.datetime.now(KYIV)
+    last_day = k0.date() if k0.hour >= 21 else k0.date() - dt.timedelta(days=1)   # итог в 21:00 уже сегодня
     while True:
         try:
             now = time.time()
