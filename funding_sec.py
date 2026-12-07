@@ -8,7 +8,7 @@
 ВХОД (шорт по рынку) по цене ПЕРВОЙ СДЕЛКИ не раньше чем через 0 / 1 / 2 / 3 / 5 / 10 / 20 / 30 / 60 секунд после выплаты.
 ВЫХОД через 5 минут после выплаты (последняя сделка до этого момента). Комиссия 0,1%. Без стопа.
 ДОПОЛНИТЕЛЬНО: цена за 1 мин и за 1 с до выплаты; сколько $ проторговано в первые 5 и 60 секунд (хватит ли ликвидности).
-MODE=shard → MODE=combine. Живых ботов не трогает.
+MODE=shard → MODE=combine. FS_YEAR=2026 — все выплаты ≤ −1% за год без выборки + депозит. Живых ботов не трогает.
 """
 
 import datetime as dt
@@ -24,7 +24,8 @@ import pandas as pd
 
 import history as Hst
 
-OUT = "results/funding_sec"
+YEAR = os.environ.get("FS_YEAR")                # задан — все выплаты ≤ −1% за этот год, без выборки
+OUT = f"results/funding_sec_{YEAR}" if YEAR else "results/funding_sec"
 SEC = 1000
 DELAYS = (0, 1, 2, 3, 5, 10, 20, 30, 60)
 EXIT = 300
@@ -37,6 +38,10 @@ def events():
     A = A[(A["фандинг на 8ч %"] <= -0.5) & (A["интервал ч"] >= 4) & (A["оборот 24ч $"] >= 20e6)].copy()
     A["год"] = pd.to_datetime(A.t, unit="ms").dt.year
     A["сила"] = np.where(A["фандинг на 8ч %"] <= -1, "≤ −1%", "−1…−0,5%")
+    if YEAR:
+        E = A[(A["год"] == int(YEAR)) & (A["сила"] == "≤ −1%")].reset_index(drop=True)
+        E["день"] = pd.to_datetime(E.t, unit="ms").dt.date
+        return E
     parts = []
     for (yr, s), g in A.groupby(["год", "сила"]):
         n = 150 if s == "≤ −1%" else 60
@@ -127,7 +132,63 @@ def cell(v):
     return f"{v.mean():+.2f} ({(v > 0).mean() * 100:.0f}%)" if len(v) else ""
 
 
+def deposit(x, col, slots, slip=0.0):
+    """$100, сложный процент, позиция = депозит / slots × x2. В одну выплату — сначала самый сильный фандинг."""
+    x = x.dropna(subset=[col]).sort_values(["t", "фандинг 8ч"])
+    eq, peak, mdd, n, curve = 100.0, 100.0, 0.0, 0, []
+    for T, g in x.groupby("t", sort=True):
+        g = g.drop_duplicates("symbol").head(slots)
+        size = eq / slots * 2
+        eq += float((size * (g[col] - slip) / 100).sum())
+        n += len(g)
+        peak = max(peak, eq)
+        mdd = max(mdd, (1 - eq / peak) * 100)
+        curve.append((T, eq))
+    cv = pd.DataFrame(curve, columns=["t", "eq"])
+    cv["m"] = pd.to_datetime(cv.t, unit="ms").dt.to_period("M")
+    me = cv.groupby("m").eq.last()
+    mret = me / me.shift(1).fillna(100) * 100 - 100
+    days = max(1.0, (cv.t.max() - pd.Timestamp(f"{YEAR}-01-01").value // 10**6) / 864e5)
+    return {"сделок": n, "$100 → $": round(eq, 2), "≈ % в день": round(((eq / 100) ** (1 / days) - 1) * 100, 2),
+            "макс. просадка %": round(mdd, 1), "худший месяц %": round(mret.min(), 1),
+            "месяцев в плюсе": f"{(mret > 0).sum()} из {len(mret)}"}, mret
+
+
+def combine_year():
+    A = pd.concat(pd.read_csv(f) for f in glob.glob(f"{OUT}/parts/p*.csv.gz")).reset_index(drop=True)
+    out = [f"# Шорт после выплаты фандинга ≤ −1% — {YEAR} год, все выплаты, депозит", "", __doc__.strip(), "",
+           f"Режим FS_YEAR={YEAR}: все выплаты года с фандингом ≤ −1% на 8 ч, интервал 4/8 ч, оборот ≥ $20M "
+           "(без выборки). Списание фандинга при раннем входе НЕ учтено.", "",
+           f"Выплат с данными: {len(A)}, монет: {A.symbol.nunique()}.", ""]
+    rows = []
+    for d in (0, 1, 2, 3, 5):
+        v = A[f"вход +{d}с"].dropna()
+        rows.append({"вход через": f"{d} с", "сделок": len(v), "ср. %": round(v.mean(), 2),
+                     "медиана %": round(v.median(), 2), "в плюсе": f"{(v > 0).mean() * 100:.0f}%",
+                     "худшая 1% сделок": round(v.quantile(0.01), 2), "худшая": round(v.min(), 2)})
+    out += ["## Сделка: % цены, без плеча, с комиссией 0,1%, выход через 5 мин", "",
+            pd.DataFrame(rows).to_markdown(index=False), ""]
+    rows, months = [], {}
+    for slots in (4, 1):
+        for d in (0, 1, 2, 3):
+            for slip in (0.0, 0.1):
+                r, m = deposit(A, f"вход +{d}с", slots, slip)
+                rows.append({"слотов": slots, "вход через": f"{d} с", "проскальзывание": f"{slip}%", **r})
+                if slip == 0.0 and d in (1, 2):
+                    months[f"{slots} сл., +{d}с"] = m.round(1)
+    out += ["## Депозит $100, сложный процент, x2 (позиция = депозит / слоты × 2)", "",
+            "1 слот: в каждую выплату берём одну монету — с самым сильным фандингом. 4 слота — до 4 монет.", "",
+            pd.DataFrame(rows).to_markdown(index=False), "",
+            "## По месяцам, % к депозиту", "", pd.DataFrame(months).to_markdown(), ""]
+    A.to_csv(f"{OUT}/funding_sec_all.csv.gz", index=False)
+    with open(f"{OUT}/funding_sec_summary.md", "w") as f:
+        f.write("\n".join(out))
+    print("\n".join(out))
+
+
 def combine():
+    if YEAR:
+        return combine_year()
     A = pd.concat(pd.read_csv(f) for f in glob.glob(f"{OUT}/parts/p*.csv.gz")).reset_index(drop=True)
     A["год"] = A["год"].astype(str)
     out = ["# Шорт после выплаты минусового фандинга — посекундно", "", __doc__.strip(), "",
