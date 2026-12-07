@@ -156,10 +156,14 @@ def deposit(x, col, slots, slip=0.0):
 
 def combine_year():
     A = pd.concat(pd.read_csv(f) for f in glob.glob(f"{OUT}/parts/p*.csv.gz")).reset_index(drop=True)
+    hk = pd.to_datetime(A.t, unit="ms", utc=True).dt.tz_convert(Hst.KYIV).dt.hour
+    n_all = len(A)
+    A = A[(hk >= 7) & (hk < 23)].reset_index(drop=True)      # ночь 23:00–07:00 по Киеву не торгуем
     out = [f"# Шорт после выплаты фандинга ≤ −1% — {YEAR} год, все выплаты, депозит", "", __doc__.strip(), "",
            f"Режим FS_YEAR={YEAR}: все выплаты года с фандингом ≤ −1% на 8 ч, интервал 4/8 ч, оборот ≥ $20M "
            "(без выборки). Списание фандинга при раннем входе НЕ учтено.", "",
-           f"Выплат с данными: {len(A)}, монет: {A.symbol.nunique()}.", ""]
+           f"Выплат с данными: {n_all}; без ночных (23:00–07:00 по Киеву, 07:00 — берём): {len(A)}, "
+           f"монет: {A.symbol.nunique()}.", ""]
     rows = []
     for d in (0, 1, 2, 3, 5):
         v = A[f"вход +{d}с"].dropna()
