@@ -100,10 +100,13 @@ def coin(sym):
             fund_against = -side * fsum                              # против платящих — получаем фандинг
             row[f"против {d}д"] = raw + fund_against - FEE
             row[f"за {d}д"] = -raw - fund_against - FEE
-            adv_against = (h[seg].max() / e - 1) * 100 if side < 0 else (1 - l[seg].min() / e) * 100
-            adv_with = (1 - l[seg].min() / e) * 100 if side < 0 else (h[seg].max() / e - 1) * 100
-            row[f"против {d}д стоп"] = (-STOP - FEE + fund_against) if adv_against >= STOP else row[f"против {d}д"]
-            row[f"за {d}д стоп"] = (-STOP - FEE - fund_against) if adv_with >= STOP else row[f"за {d}д"]
+            # стоп: фандинг считаем только до момента стопа
+            hs, ls_ = h[seg], l[seg]
+            hit_a = np.where(hs >= e * (1 + STOP / 100))[0] if side < 0 else np.where(ls_ <= e * (1 - STOP / 100))[0]
+            hit_w = np.where(ls_ <= e * (1 - STOP / 100))[0] if side < 0 else np.where(hs >= e * (1 + STOP / 100))[0]
+            fund_upto = lambda k: -side * frate[a:np.searchsorted(ft, int(t[i + k]) + H, side="right")].sum()
+            row[f"против {d}д стоп"] = (-STOP - FEE + fund_upto(hit_a[0])) if len(hit_a) else row[f"против {d}д"]
+            row[f"за {d}д стоп"] = (-STOP - FEE - fund_upto(hit_w[0])) if len(hit_w) else row[f"за {d}д"]
         rows.append(row)
     return rows
 
@@ -180,6 +183,48 @@ def combine():
             r[tr] = cell(x[tr])
         rows.append(r)
     out += ["## 4. По силе фандинга в момент смены", "", pd.DataFrame(rows).to_markdown(index=False), ""]
+    S["вход"] = pd.to_datetime(S.t, unit="ms")
+    P = S[S["кто платит"] == "шорты"]
+    rows = []
+    for d in HOLDS:
+        for st in ("", " стоп"):
+            v = P[f"против {d}д{st}"].dropna()
+            rows.append({"лонг (платят шорты)": f"{d}д{' стоп 15%' if st else ''}", "сделок": len(v),
+                         "среднее %": round(v.mean(), 2), "медиана %": round(v.median(), 2), "в плюсе": f"{(v > 0).mean() * 100:.0f}%",
+                         "доля прибыли от 10 лучших": f"{v.nlargest(10).sum() / v.sum() * 100:.0f}%" if v.sum() > 0 else "—"})
+    out += ["## 5. Лонг после сокращения интервала (платят шорты): среднее против медианы", "",
+            pd.DataFrame(rows).to_markdown(index=False), ""]
+
+    def sim(x, col, d, slots, lev):
+        x = x.dropna(subset=[col]).sort_values("вход")
+        eq, peak, mdd, op, n = 100.0, 100.0, 0.0, [], 0
+        for _, e in x.iterrows():
+            for o in sorted(op):
+                if o[0] <= e["вход"]:
+                    eq += o[1]
+                    op.remove(o)
+                    peak = max(peak, eq)
+                    mdd = max(mdd, 1 - eq / peak)
+            if len(op) >= slots or any(o[2] == e.symbol for o in op):
+                continue
+            op.append((e["вход"] + pd.Timedelta(days=d), eq / slots * lev * max(e[col], -100 / lev) / 100, e.symbol))
+            n += 1
+        for o in sorted(op):
+            eq += o[1]
+            peak = max(peak, eq)
+            mdd = max(mdd, 1 - eq / peak)
+        return n, round(eq), round(mdd * 100)
+
+    rows = []
+    for yr in ("2025", "2026"):
+        for d in (3, 7):
+            for st in ("", " стоп"):
+                for lev in (1, 2):
+                    n, eq, m = sim(P[P["год"] == yr], f"против {d}д{st}", d, 4, lev)
+                    rows.append({"год": yr, "держим": f"{d}д", "стоп": "15%" if st else "нет", "плечо": f"x{lev}",
+                                 "сделок": n, "$100 → $": eq, "просадка %": m})
+    out += ["## 6. Депозит: только этот лонг, $100, 4 слота, сложный процент (каждый год с нуля)", "",
+            pd.DataFrame(rows).to_markdown(index=False), ""]
     os.makedirs(OUT, exist_ok=True)
     A.to_csv(f"{OUT}/funding_interval_all.csv.gz", index=False)
     with open(f"{OUT}/funding_interval_summary.md", "w") as f:
