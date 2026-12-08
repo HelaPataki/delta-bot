@@ -3,15 +3,15 @@
 свои файлы calendar_state.json / calendar_signals.csv). Правила — как в истории (cycle_grid / cycle_trades):
 
 ЛИСТИНГ  — шорт на 30-й день после запуска фьючерса на Binance (время листинга = первая часовая свеча в архиве
-           Binance, как в тесте). Вход в тот же час, но если он попадает на ночь (23:00–07:00 по Киеву) — в 07:00
+           Binance, как в тесте). Вход ровно в час листинга, в том числе ночью (с 08.12.2026 — торгует бот; раньше ночь → 07:00)
            по Киеву того же дня. Только если оборот за 24 ч перед входом ≥ $50M. Стоп +30%, тейк −15%;
            после −8% стоп переносится на вход; закрыть по рынку через 14 дней.
 РАЗБЛОКИРОВКА — инсайдеры (команда, инвесторы, советники, private/seed…) разблокируют за день ≥ 3% от уже
-           разблокированного (данные DefiLlama). Шорт в 07:00 по Киеву за 5 дней до даты, стоп +15%, тейк −10%,
-           закрыть по рынку в 07:00 через день после даты.
+           разблокированного (данные DefiLlama). Шорт в 00:00 UTC (02:00/03:00 Киев) за 5 дней до даты, стоп +15%, тейк −10%,
+           закрыть по рынку в 00:00 UTC через день после даты (с 08.12.2026; раньше — 07:00 Киев).
 Плечо x2, на сделку — один из 4 общих слотов.
 
-Сообщения: в 20:00 — что будет в ближайшие сутки (листинги — с текущим оборотом, разблокировки — «завтра в 07:00»)
+Сообщения: в 20:00 — что будет в ближайшие сутки (листинги — с текущим оборотом, разблокировки — «в 00:00 UTC»)
 и предупреждения о разблокировках за 7–8 дней (сверить дату на Tokenomist); за 5 минут до входа в листинг —
 напоминание; во время входа — сигнал (или «отмена», если оборот мал); дальше — «перенеси стоп на вход»,
 «тейк / стоп сработал», «закрой по времени». Если DefiLlama сдвинула дату разблокировки — отдельное сообщение.
@@ -37,11 +37,12 @@ import requests
 
 import live as L          # Telegram, Coinalyze с учётом лимита, общие мелочи
 from tradfi import TRADFI
+import trade_queue as TQ
 
 # ---------------- правила ----------------
 LEV = 2
 LIST_DAYS, LIST_TURN, LIST_STOP, LIST_TAKE, LIST_BE, LIST_HOLD_D = 30, 50e6, 30.0, 15.0, 8.0, 14
-NIGHT_FROM, NIGHT_TO, MORNING = 23, 7, 7          # ночь по Киеву: [23:00, 07:00) → вход в 07:00
+NIGHT_FROM, NIGHT_TO, MORNING = 23, 7, 7          # ночь по Киеву: [23:00, 07:00) — только пометка в тексте
 UNL_MIN, UNL_DEDUP_MIN, UNL_DEDUP_D = 3.0, 1.0, 14
 UNL_BEFORE, UNL_AFTER, UNL_STOP, UNL_TAKE, UNL_HOUR = 5, 1, 15.0, 10.0, 7
 HEADSUP_D = 8                                       # предупреждать о разблокировке, когда до неё ≤ 8 дней
@@ -162,12 +163,15 @@ def first_candle(sym):
 
 
 def listing_entry(listed):
-    """Время входа: листинг + 30 дней; если ночь по Киеву — 07:00 того же дня (как «смешанный» вариант в тесте)."""
+    """Время входа: листинг + 30 дней, ровно в тот час (ночью тоже — входит бот). Флаг night — только для текста."""
     base = listed + LIST_DAYS * DAY
     local = dt.datetime.fromtimestamp(base, KYIV)
-    if local.hour >= NIGHT_FROM or local.hour < NIGHT_TO:
-        return kyiv_at(local.date(), MORNING), True
-    return base, False
+    return base, bool(local.hour >= NIGHT_FROM or local.hour < NIGHT_TO)
+
+
+def utc_midnight(day):
+    """00:00 UTC даты day → unix-секунды (вход/выход разблокировки)."""
+    return int(dt.datetime(day.year, day.month, day.day, tzinfo=dt.timezone.utc).timestamp())
 
 
 AUTO_FILE = "tradfi_auto.json"
@@ -330,7 +334,7 @@ def update_unlocks(st, mk):
     for sym, items in found.items():
         for d, size, proto in items:
             pid = f"U:{sym}:{d.isoformat()}"
-            entry = kyiv_at(d - dt.timedelta(days=UNL_BEFORE), UNL_HOUR)
+            entry = utc_midnight(d - dt.timedelta(days=UNL_BEFORE))
             if pid in st["done"] or any(p["id"] == pid for p in st["planned"]) or entry < now - 2 * H:
                 continue
             st["planned"].append({"id": pid, "kind": "разблокировка", "sym": sym, "entry": entry,
@@ -400,11 +404,15 @@ def do_entry(st, p, mk, now):
             return
         p["turnover"] = turn
     else:
-        p["exit"] = kyiv_at(dt.date.fromisoformat(p["date"]) + dt.timedelta(days=UNL_AFTER), UNL_HOUR)
+        p["exit"] = utc_midnight(dt.date.fromisoformat(p["date"]) + dt.timedelta(days=UNL_AFTER))
     price = price_now(cs) if cs else None
     tg(entry_text(p, price, late))
     if p["kind"] == "листинг":
         p["exit"] = p["entry"] + LIST_HOLD_D * DAY
+    if MODE == "live":
+        lst = p["kind"] == "листинг"
+        TQ.emit(p["kind"], p["sym"], "SELL", sl_pct=LIST_STOP if lst else UNL_STOP, tp_pct=LIST_TAKE if lst else UNL_TAKE,
+                be_pct=LIST_BE if lst else None, close_at=int(p["exit"]), candle=int(p["entry"]))
     p.update({"price": price, "opened": now, "be": False, "be_sent": False})
     st["open"].append(p)
     journal("вход", p, price or "", note=late or (f"оборот ${p.get('turnover', 0) / 1e6:.0f}M" if p["kind"] == "листинг"
@@ -478,7 +486,7 @@ def digest(st, mk, now):
                 continue
             turn, _ = turnover_24h(cs, int(time.time())) if cs else (0, 0)
             ok = "✅" if turn >= LIST_TURN else "⚠️ пока мало"
-            note = " (листинг ночью → утром)" if p.get("night") else ""
+            note = " (ночью — войдёт бот)" if p.get("night") else ""
             lines.append(f"🔴 {when} — шорт ЛИСТИНГА {p['sym']}{note}\n   оборот сейчас ${turn / 1e6:.0f}M {ok} "
                          f"(нужно от ${LIST_TURN / 1e6:.0f}M, проверю в момент входа)")
         else:
@@ -521,6 +529,11 @@ def save_state(st):
 def main():
     st = load_state()
     st["planned"] = [p for p in st["planned"] if p["sym"] not in TRADFI]
+    for p in st["planned"]:                          # 08.12.2026: точное время входа (без переноса на 07:00)
+        if p["kind"] == "листинг" and p.get("listed"):
+            p["entry"], p["night"] = listing_entry(p["listed"])
+        elif p["kind"] == "разблокировка" and p.get("date"):
+            p["entry"] = utc_midnight(dt.date.fromisoformat(p["date"]) - dt.timedelta(days=UNL_BEFORE))
     mk = markets()
     st["_mk"] = mk
     now = time.time()

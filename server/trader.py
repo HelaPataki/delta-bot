@@ -1,0 +1,456 @@
+"""
+ТОРГУЮЩИЙ БОТ — исполняет сигналы основной стратегии на тестовом аккаунте Binance. 08.12.2026.
+
+Откуда сигналы: live.py (шорт фандинг/OI, дельта-лонг), live_l3.py (L3), calendar_live.py (листинг, разблокировка)
+  пишут их в delta-data/trade_queue.jsonl (trade_queue.emit). Бот читает очередь и торгует по правилам (docs/trading_bot_plan.md):
+  • 4 общих слота, на сделку ¼ от (депозит − резерв $10 под проверку фандинга); свободно меньше — сколько есть; плечо x2, изолированная маржа;
+  • сигналы, пришедшие почти одновременно (90 с), — по приоритету PRIO; слот под листинг/разблокировку в ближайшие 12 ч
+    держится свободным для остальных стратегий (правило Анастасии от 30.11);
+  • вход: по рынку; дельта-лонг — когда цена коснётся уровня POC + 5 тиков (бот следит сам, 4 ч, потом отмена);
+  • стоп и тейк — условные ордера на бирже (Algo API), т.е. работают даже если сервер выключится;
+    дельта-лонг — подвижный стоп биржи: после +17,2% откат 12,9% от максимума; листинг — стоп на вход после −8%;
+  • выход по времени — сам, по рынку.
+Режим — файл server/trader_mode.txt в репозитории (меняется коммитом, сервер подтянет сам): paper (по умолчанию: ничего не торгует, пишет «открыл бы»), live, off.
+Пауза новых входов — файл delta-data/STOP_TRADING (открытые сделки сопровождаются). Отключить совсем — удалить ключ на Binance.
+"""
+
+import csv
+import json
+import math
+import os
+import time
+import traceback
+
+import latency as L
+from common import DATA, get, kyiv, log, server_time, tg
+
+APP = os.environ.get("DELTA_APP") or os.path.expanduser("~/delta-app")
+QUEUE = os.path.join(DATA, "trade_queue.jsonl")
+STATE = os.path.join(DATA, "trader_state.json")
+MODE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "trader_mode.txt")   # в репозитории: server/trader_mode.txt
+STOPFILE = os.path.join(DATA, "STOP_TRADING")
+JOURNAL = os.path.join(DATA, "trader_trades.csv")
+LEV, SLOTS, RESERVE = 2, 4, 10.0
+HARD_MAX_NOTIONAL = float(os.environ.get("TRADER_MAX_NOTIONAL", 1000))     # жёсткий потолок одной позиции, $
+BATCH_S = 90
+CAL_RESERVE_H = 12
+# приоритет, если сигналов больше, чем слотов (меньше — важнее). По среднему итогу сделки на истории.
+PRIO = {"листинг": 0, "разблокировка": 1, "L3": 2, "лонг": 3, "шорт": 4}
+CAL = ("листинг", "разблокировка")
+COLS = ["открыта (Киев)", "закрыта (Киев)", "режим", "стратегия", "монета", "сторона", "вход", "выход", "сумма $",
+        "причина", "итог % цены", "итог $", "комиссия $", "фандинг $"]
+
+
+# ---------------- состояние ----------------
+def mode():
+    try:
+        m = open(MODE_FILE).read().strip().lower()
+    except OSError:
+        m = "paper"
+    return m if m in ("paper", "live", "off") else "paper"
+
+
+def load():
+    try:
+        st = json.load(open(STATE))
+    except (OSError, ValueError):
+        st = {}
+    st.setdefault("offset", os.path.getsize(QUEUE) if os.path.exists(QUEUE) else 0)
+    st.setdefault("pos", [])
+    st.setdefault("touch", [])
+    st.setdefault("pending", [])
+    st.setdefault("seen", [])
+    return st
+
+
+def save(st):
+    tmp = STATE + ".tmp"
+    json.dump(st, open(tmp, "w"), ensure_ascii=False)
+    os.replace(tmp, STATE)
+
+
+def read_queue(st):
+    if not os.path.exists(QUEUE):
+        return []
+    out = []
+    with open(QUEUE) as f:
+        f.seek(st["offset"])
+        for line in f:
+            if not line.endswith("\n"):
+                break
+            st["offset"] += len(line.encode())
+            try:
+                out.append(json.loads(line))
+            except ValueError:
+                pass
+    return out
+
+
+def journal(row):
+    new = not os.path.exists(JOURNAL)
+    with open(JOURNAL, "a", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=COLS)
+        if new:
+            w.writeheader()
+        w.writerow(row)
+
+
+# ---------------- биржа ----------------
+def price(sym):
+    j = get("/fapi/v1/ticker/price", {"symbol": sym}, tries=3)
+    return float(j["price"]) if j else None
+
+
+def account():
+    c, j, _, _ = L.signed("GET", "/fapi/v2/account")
+    if c != 200:
+        return None
+    return float(j["totalMarginBalance"]), float(j["availableBalance"])
+
+
+def positions():
+    c, j, _, _ = L.signed("GET", "/fapi/v2/positionRisk")
+    if c != 200:
+        return None
+    out = {}
+    for p in j:
+        a = float(p.get("positionAmt", 0))
+        if a:
+            out[p["symbol"]] = out.get(p["symbol"], 0) + a
+    return out
+
+
+def dual():
+    if L._dual is None:
+        c, j, _, _ = L.signed("GET", "/fapi/v1/positionSide/dual")
+        L._dual = bool(j.get("dualSidePosition")) if c == 200 else False
+    return L._dual
+
+
+def pos_side(side):
+    return "LONG" if side == "BUY" else "SHORT"
+
+
+def opp(side):
+    return "SELL" if side == "BUY" else "BUY"
+
+
+def market(sym, side, qty, close_side=None):
+    """side — направление ордера; close_side — сторона позиции, которую закрываем (для reduceOnly / hedge)."""
+    p = {"symbol": sym, "side": side, "type": "MARKET", "quantity": qty, "newOrderRespType": "RESULT"}
+    if dual():
+        p["positionSide"] = pos_side(close_side or side)
+    elif close_side:
+        p["reduceOnly"] = "true"
+    return L.signed("POST", "/fapi/v1/order", p)
+
+
+def algo(sym, pside, otype, trigger=None, qty=None, activate=None, callback=None):
+    """Условный ордер на закрытие позиции pside (BUY=лонг / SELL=шорт)."""
+    tick = L.rules(sym)[0]
+    p = {"algoType": "CONDITIONAL", "symbol": sym, "side": opp(pside), "type": otype, "workingType": "CONTRACT_PRICE"}
+    if dual():
+        p["positionSide"] = pos_side(pside)
+    if otype == "TRAILING_STOP_MARKET":
+        p.update({"quantity": qty, "activatePrice": L.fmt(activate, tick), "callbackRate": f"{callback:.1f}"})
+        if not dual():
+            p["reduceOnly"] = "true"
+    else:
+        p.update({"triggerPrice": L.fmt(trigger, tick), "closePosition": "true"})
+    c, j, _, _ = L.signed("POST", "/fapi/v1/algoOrder", p)
+    return (j.get("algoId") if c == 200 else None), (c, j)
+
+
+def cancel_algos(sym):
+    L.signed("DELETE", "/fapi/v1/algoOpenOrders", {"symbol": sym})
+
+
+def cancel_algo(aid):
+    if aid:
+        L.signed("DELETE", "/fapi/v1/algoOrder", {"algoId": aid})
+
+
+def income(sym, a):
+    c, j, _, _ = L.signed("GET", "/fapi/v1/income", {"symbol": sym, "startTime": int(a), "limit": 1000})
+    out = {"REALIZED_PNL": 0.0, "COMMISSION": 0.0, "FUNDING_FEE": 0.0}
+    if c == 200:
+        for x in j:
+            if x.get("incomeType") in out:
+                out[x["incomeType"]] += float(x["income"])
+    return out
+
+
+# ---------------- решения ----------------
+def cal_reserved(now):
+    """Сколько слотов держать под листинг/разблокировку, входящие в ближайшие 12 ч."""
+    try:
+        cs = json.load(open(os.path.join(APP, "calendar_state.json")))
+    except (OSError, ValueError):
+        return 0
+    return sum(1 for p in cs.get("planned", []) if now < p.get("entry", 0) <= now + CAL_RESERVE_H * 3600)
+
+
+def size_for(st, sym, md):
+    """(залог $, сумма позиции $) или (None, причина)."""
+    if md == "paper":
+        eq = st.get("paper_eq", 110.0)
+        used = sum(p["margin"] for p in st["pos"])
+        avail = eq - used
+    else:
+        a = account()
+        if not a:
+            return None, "биржа не ответила (баланс)"
+        eq, avail = a
+    base = max(0.0, eq - RESERVE)
+    margin = min(base / SLOTS, avail - RESERVE - 0.3)
+    rl = L.rules(sym)
+    if not rl:
+        return None, "нет правил монеты"
+    if margin * LEV < max(rl[2] * 1.05, 5.5):
+        return None, f"мало свободных денег (залог ${max(margin, 0):.2f})"
+    notional = min(margin * LEV, HARD_MAX_NOTIONAL)
+    return (notional / LEV, notional), None
+
+
+def decide(st, batch, md):
+    now = time.time()
+    batch.sort(key=lambda s: (PRIO.get(s["strat"], 9), s["t"]))
+    for s in batch:
+        busy = {p["sym"] for p in st["pos"]} | {o["sym"] for o in st["touch"]}
+        n_open = len(st["pos"])
+        res = cal_reserved(now) if s["strat"] not in CAL else 0
+        head = f"{'🔴 ШОРТ' if s['side'] == 'SELL' else '🟢 ЛОНГ'} {s['strat']} · {s['sym']}"
+        if os.path.exists(STOPFILE):
+            tg(f"🤖⏸ {head}: пауза (STOP_TRADING) — не вхожу")
+            continue
+        if s["sym"] in busy:
+            tg(f"🤖⚪️ {head}: по монете уже есть сделка бота — пропуск")
+            continue
+        if n_open + res >= SLOTS:
+            why = f"заняты все {SLOTS} слота" if n_open >= SLOTS else f"занято {n_open}, ещё {res} держу под календарь (12 ч)"
+            tg(f"🤖⚪️ {head}: {why} — пропуск")
+            continue
+        if s["entry"] == "touch":
+            st["touch"].append({**s, "prev": price(s["sym"])})
+            tg(f"🤖⏳ {head}: жду касания {s['level']:g} до {kyiv(int(s['expires'] * 1000), '%H:%M')}"
+               + (" (БУМАГА)" if md == "paper" else ""))
+            continue
+        open_pos(st, s, md)
+
+
+def open_pos(st, s, md):
+    sym, side = s["sym"], s["side"]
+    head = f"{'🔴 ШОРТ' if side == 'SELL' else '🟢 ЛОНГ'} {s['strat']} · {sym}"
+    tag = " (БУМАГА — без сделки)" if md == "paper" else ""
+    if md == "live":
+        ex = positions()
+        if ex is None:
+            tg(f"🤖⚠️ {head}: биржа не ответила (позиции) — не вхожу")
+            return
+        if ex.get(sym):
+            tg(f"🤖⚪️ {head}: на бирже уже есть позиция по монете (не моя) — пропуск")
+            return
+    sz, why = size_for(st, sym, md)
+    if sz is None:
+        tg(f"🤖⚪️ {head}: {why} — пропуск")
+        return
+    margin, notional = sz
+    tick, step = L.rules(sym)[0], L.rules(sym)[1]
+    px = price(sym)
+    if not px:
+        tg(f"🤖⚠️ {head}: нет цены — не вхожу")
+        return
+    qty = L.fmt(notional / px, step)
+    if float(qty) <= 0:
+        tg(f"🤖⚪️ {head}: слишком маленький объём — пропуск")
+        return
+    entry = px
+    opened = time.time()
+    sl_id = tp_id = None
+    if md == "live":
+        L.signed("POST", "/fapi/v1/marginType", {"symbol": sym, "marginType": "ISOLATED"})
+        L.signed("POST", "/fapi/v1/leverage", {"symbol": sym, "leverage": LEV})
+        c, j, _, _ = market(sym, side, qty)
+        if c != 200:
+            tg(f"🤖⚠️ {head}: биржа не открыла сделку: {c} {str(j)[:200]}")
+            return
+        entry = float(j.get("avgPrice") or 0) or px
+        qty = j.get("executedQty") or qty
+    sgn = 1 if side == "BUY" else -1
+    sl_px = entry * (1 - sgn * s["sl_pct"] / 100)
+    tp_px = entry * (1 + sgn * s["tp_pct"] / 100) if s.get("tp_pct") else None
+    if md == "live":
+        sl_id, info = algo(sym, side, "STOP_MARKET", trigger=sl_px)
+        if not sl_id:
+            market(sym, opp(side), qty, close_side=side)
+            tg(f"🚨 {head}: биржа не приняла СТОП ({str(info)[:200]}) — позицию сразу закрыл, чтобы не висела без стопа")
+            return
+        if s.get("trail"):
+            tp_id, info = algo(sym, side, "TRAILING_STOP_MARKET", qty=qty,
+                               activate=entry * (1 + sgn * s["trail"]["activate_pct"] / 100), callback=s["trail"]["callback"])
+        elif tp_px:
+            tp_id, info = algo(sym, side, "TAKE_PROFIT_MARKET", trigger=tp_px)
+        if not tp_id:
+            tg(f"⚠️ {head}: биржа не приняла тейк/подвижный стоп ({str(info)[:150]}) — стоп стоит, тейк буду ловить сам")
+    close_at = min([x for x in (s.get("close_at"), opened + s["hold_h"] * 3600 if s.get("hold_h") else None) if x])
+    p = {"id": s["id"], "strat": s["strat"], "sym": sym, "side": side, "qty": qty, "entry": entry, "margin": margin,
+         "notional": float(qty) * entry, "opened": opened, "close_at": close_at, "sl": sl_px, "tp": tp_px,
+         "trail": s.get("trail"), "be_pct": s.get("be_pct"), "be_done": False, "sl_id": sl_id, "tp_id": tp_id,
+         "max_fav": 0.0, "mode": md}
+    st["pos"].append(p)
+    tp_txt = (f"подвижный стоп: после {s['trail']['activate_pct']:+.1f}% — откат {s['trail']['callback']:g}%"
+              if s.get("trail") else f"тейк {L.fmt(tp_px, tick)} ({-sgn * -s['tp_pct']:+.2f}%)")
+    tg(f"🤖✅ ОТКРЫЛ {head}{tag}\nВход {L.fmt(entry, tick)} · сумма ${p['notional']:.2f} (залог ${margin:.2f}, x{LEV})\n"
+       f"Стоп {L.fmt(sl_px, tick)} ({-s['sl_pct'] * sgn:+.1f}%) · {tp_txt}\n"
+       + (f"Безубыток после {sgn * s['be_pct']:+g}%\n" if s.get("be_pct") else "")
+       + f"Закрыть по времени: {kyiv(int(close_at * 1000))}\nСлотов занято: {len(st['pos'])} из {SLOTS}")
+
+
+def finish(st, p, reason, exit_px=None):
+    tick = L.rules(p["sym"])[0]
+    sgn = 1 if p["side"] == "BUY" else -1
+    usd = fee = fund = 0.0
+    if p["mode"] == "live":
+        time.sleep(2)
+        inc = income(p["sym"], p["opened"] * 1000 - 5000)
+        usd, fee, fund = inc["REALIZED_PNL"] + inc["COMMISSION"] + inc["FUNDING_FEE"], inc["COMMISSION"], inc["FUNDING_FEE"]
+        if not exit_px:
+            exit_px = price(p["sym"])
+    if exit_px and p["mode"] == "paper":
+        usd = p["notional"] * sgn * (exit_px / p["entry"] - 1) - p["notional"] * 0.001
+        st["paper_eq"] = st.get("paper_eq", 110.0) + usd
+    pct = sgn * (exit_px / p["entry"] - 1) * 100 if exit_px else None
+    st["pos"] = [x for x in st["pos"] if x["id"] != p["id"]]
+    journal({"открыта (Киев)": kyiv(int(p["opened"] * 1000), "%d.%m.%Y %H:%M"),
+             "закрыта (Киев)": kyiv(int(time.time() * 1000), "%d.%m.%Y %H:%M"), "режим": p["mode"],
+             "стратегия": p["strat"], "монета": p["sym"], "сторона": "шорт" if sgn < 0 else "лонг",
+             "вход": p["entry"], "выход": exit_px or "", "сумма $": round(p["notional"], 2), "причина": reason,
+             "итог % цены": round(pct, 2) if pct is not None else "", "итог $": round(usd, 4),
+             "комиссия $": round(fee, 4), "фандинг $": round(fund, 4)})
+    icon = {"стоп": "🛑", "тейк": "🎯", "подвижный стоп": "🎯", "время": "⏰", "безубыток": "⚪️"}.get(reason, "🤖")
+    tg(f"{icon} ЗАКРЫТО ({reason}) · {'🔴 ШОРТ' if sgn < 0 else '🟢 ЛОНГ'} {p['strat']} · {p['sym']}"
+       + (" (БУМАГА)" if p["mode"] == "paper" else "") + "\n"
+       f"Вход {L.fmt(p['entry'], tick)} → выход {L.fmt(exit_px, tick) if exit_px else '?'}"
+       + (f" · {pct:+.2f}% цены" if pct is not None else "") + f"\nИтог: {usd:+.2f}$"
+       + (f" (комиссия {fee:+.2f}$, фандинг {fund:+.2f}$)" if p["mode"] == "live" else "")
+       + f"\nСлотов занято: {len(st['pos'])} из {SLOTS}")
+
+
+def manage(st, md_now):
+    now = time.time()
+    # касания уровня (дельта-лонг)
+    keep = []
+    for o in st["touch"]:
+        px = price(o["sym"])
+        hit = px is not None and o.get("prev") is not None and min(px, o["prev"]) <= o["level"] <= max(px, o["prev"])
+        if hit:
+            n_open = len(st["pos"])
+            if n_open + cal_reserved(now) >= SLOTS:
+                tg(f"🤖⚪️ 🟢 ЛОНГ {o['strat']} · {o['sym']}: уровень задет, но слоты заняты — отмена")
+            else:
+                open_pos(st, o, md_now)
+            continue
+        if now > o["expires"]:
+            tg(f"🤖⏰ 🟢 ЛОНГ {o['strat']} · {o['sym']}: уровень {o['level']:g} за 4 ч не задет — отмена, слот свободен")
+            continue
+        o["prev"] = px if px is not None else o.get("prev")
+        keep.append(o)
+    st["touch"] = keep
+    if not st["pos"]:
+        return
+    live_pos = positions() if any(p["mode"] == "live" for p in st["pos"]) else {}
+    for p in list(st["pos"]):
+        sgn = 1 if p["side"] == "BUY" else -1
+        px = price(p["sym"])
+        if p["mode"] == "live":
+            if live_pos is None:
+                return
+            if not live_pos.get(p["sym"]):                      # закрылась на бирже (стоп / тейк / подвижный стоп)
+                cancel_algos(p["sym"])
+                fav = sgn * ((px or p["entry"]) / p["entry"] - 1) * 100
+                reason = ("безубыток" if p["be_done"] and abs(fav) < 1 else
+                          "тейк" if fav > 0 and p.get("tp") else "подвижный стоп" if fav > 0 else "стоп")
+                finish(st, p, reason)
+                continue
+        if px is None:
+            continue
+        fav = sgn * (px / p["entry"] - 1) * 100
+        p["max_fav"] = max(p.get("max_fav", 0.0), fav)
+        if now >= p["close_at"]:
+            if p["mode"] == "live":
+                cancel_algos(p["sym"])
+                c, j, _, _ = market(p["sym"], opp(p["side"]), p["qty"], close_side=p["side"])
+                if c != 200:
+                    tg(f"🚨 {p['sym']}: не смог закрыть по времени: {str(j)[:200]} — закрой вручную!")
+                    continue
+                finish(st, p, "время", float(j.get("avgPrice") or 0) or px)
+            else:
+                finish(st, p, "время", px)
+            continue
+        if p["mode"] == "paper":                              # бумага: стоп/тейк/подвижный стоп считаем сами
+            stop = p["sl"]
+            if p.get("trail") and p["max_fav"] >= p["trail"]["activate_pct"]:
+                peak = p["entry"] * (1 + sgn * p["max_fav"] / 100)
+                stop = peak * (1 - sgn * p["trail"]["callback"] / 100)
+            if (sgn > 0 and px <= stop) or (sgn < 0 and px >= stop):
+                finish(st, p, "подвижный стоп" if p.get("trail") and p["max_fav"] >= p["trail"]["activate_pct"]
+                       else "безубыток" if p["be_done"] else "стоп", px)
+                continue
+            if p.get("tp") and ((sgn > 0 and px >= p["tp"]) or (sgn < 0 and px <= p["tp"])):
+                finish(st, p, "тейк", px)
+                continue
+        if p.get("be_pct") and not p["be_done"] and fav >= p["be_pct"]:      # листинг: стоп на вход
+            if p["mode"] == "live":
+                new_id, info = algo(p["sym"], p["side"], "STOP_MARKET", trigger=p["entry"])
+                if new_id:
+                    cancel_algo(p["sl_id"])
+                    p["sl_id"] = new_id
+                else:
+                    tg(f"⚠️ {p['sym']}: не смог перенести стоп на вход ({str(info)[:150]})")
+                    continue
+            p["sl"], p["be_done"] = p["entry"], True
+            tg(f"🔁 {p['strat']} · {p['sym']}: цена ушла на {fav:+.1f}% — стоп перенесён на вход"
+               + (" (БУМАГА)" if p["mode"] == "paper" else ""))
+
+
+def main():
+    if not L.KEY or not L.SECRET:
+        log("нет ключа Binance — торгующий бот не запускается")
+        while True:
+            time.sleep(3600)
+    _, off, _ = server_time()
+    L.OFFSET = off or 0
+    st = load()
+    md = mode()
+    tg(f"🤖 Торгующий бот запущен. Режим: {'БУМАГА (без сделок)' if md == 'paper' else 'ТОРГОВЛЯ' if md == 'live' else 'выключен'}.\n"
+       f"Открытых сделок бота: {len(st['pos'])}, ждут касания уровня: {len(st['touch'])}.")
+    last_manage = 0
+    while True:
+        try:
+            md = mode()
+            new = read_queue(st)
+            for s in new:
+                if s["id"] in st["seen"]:
+                    continue
+                st["seen"] = (st["seen"] + [s["id"]])[-300:]
+                st["pending"].append(s)
+            if st["pending"] and md != "off":
+                first = min(x["t"] for x in st["pending"])
+                if time.time() - first >= BATCH_S or any(x["strat"] in CAL for x in st["pending"]):
+                    batch, st["pending"] = st["pending"], []
+                    decide(st, batch, md)
+            elif md == "off":
+                st["pending"] = []
+            if time.time() - last_manage >= (5 if st["touch"] else 15):
+                manage(st, md)
+                last_manage = time.time()
+            save(st)
+        except Exception:  # noqa: BLE001
+            log(traceback.format_exc())
+            tg("⚠️ Торгующий бот: ошибка\n" + traceback.format_exc()[-600:])
+            time.sleep(30)
+        time.sleep(2)
+
+
+if __name__ == "__main__":
+    main()

@@ -34,6 +34,8 @@ import numpy as np
 import pandas as pd
 import requests
 
+import trade_queue as TQ
+
 import history as Hst
 import liq_cap as LC
 import liq_map as LM
@@ -566,6 +568,9 @@ def send_signals(st, coins, hits, source):
             st["sent"] = (st["sent"] + [key])[-500:]
             if taken:
                 st["open"].append({"sym": s, "cz": coins[s]["cz"], "t": int(r["t"]), "px": px, "tp": tp, "sl": sl, "take": take})
+                if MODE == "live":
+                    TQ.emit("L3", s, "BUY", sl_pct=STOP, tp_pct=take, close_at=int(r["t"] / 1000) + HOLD_H * 3600,
+                            candle=int(r["t"] / 1000), note=source)
                 busy.add(s)
             journal({"время (Киев)": kyiv(r["t"]), "событие": "сигнал" if taken else "пропуск", "монета": s,
                      "цена": fmt_price(px), "тейк": fmt_price(tp), "стоп": fmt_price(sl),
