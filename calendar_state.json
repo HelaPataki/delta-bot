@@ -777,7 +777,7 @@
    "id": "U:GUNUSDT:2026-12-31",
    "kind": "разблокировка",
    "sym": "GUNUSDT",
-   "entry": 1798261200,
+   "entry": 1798243200,
    "date": "2026-12-31",
    "size": 4.5,
    "protocol": "gunz"
@@ -786,7 +786,7 @@
    "id": "U:LISTAUSDT:2026-12-21",
    "kind": "разблокировка",
    "sym": "LISTAUSDT",
-   "entry": 1797397200,
+   "entry": 1797379200,
    "date": "2026-12-21",
    "size": 3.7,
    "protocol": "lista-dao"
@@ -795,7 +795,7 @@
    "id": "U:ZROUSDT:2026-12-21",
    "kind": "разблокировка",
    "sym": "ZROUSDT",
-   "entry": 1797397200,
+   "entry": 1797379200,
    "date": "2026-12-21",
    "size": 3.4,
    "protocol": "layerzero"
@@ -804,7 +804,7 @@
    "id": "U:STABLEUSDT:2027-01-08",
    "kind": "разблокировка",
    "sym": "STABLEUSDT",
-   "entry": 1798952400,
+   "entry": 1798934400,
    "date": "2027-01-08",
    "size": 4.8,
    "protocol": "stable"
@@ -813,7 +813,7 @@
    "id": "U:HUSDT:2026-12-24",
    "kind": "разблокировка",
    "sym": "HUSDT",
-   "entry": 1797656400,
+   "entry": 1797638400,
    "date": "2026-12-24",
    "size": 4.1,
    "protocol": "humanity"
@@ -822,7 +822,7 @@
    "id": "U:MAVUSDT:2027-01-01",
    "kind": "разблокировка",
    "sym": "MAVUSDT",
-   "entry": 1798347600,
+   "entry": 1798329600,
    "date": "2027-01-01",
    "size": 3.2,
    "protocol": "maverick-protocol"
@@ -831,7 +831,7 @@
    "id": "U:CARVUSDT:2027-01-11",
    "kind": "разблокировка",
    "sym": "CARVUSDT",
-   "entry": 1799211600,
+   "entry": 1799193600,
    "date": "2027-01-11",
    "size": 4.9,
    "protocol": "carv"
@@ -840,7 +840,7 @@
    "id": "U:EIGENUSDT:2027-01-01",
    "kind": "разблокировка",
    "sym": "EIGENUSDT",
-   "entry": 1798347600,
+   "entry": 1798329600,
    "date": "2027-01-01",
    "size": 3.8,
    "protocol": "eigencloud"
@@ -849,7 +849,7 @@
    "id": "U:SIGNUSDT:2027-01-15",
    "kind": "разблокировка",
    "sym": "SIGNUSDT",
-   "entry": 1799557200,
+   "entry": 1799539200,
    "date": "2027-01-15",
    "size": 21.1,
    "protocol": "sign"
@@ -858,7 +858,7 @@
    "id": "U:RESOLVUSDT:2026-12-28",
    "kind": "разблокировка",
    "sym": "RESOLVUSDT",
-   "entry": 1798002000,
+   "entry": 1797984000,
    "date": "2026-12-28",
    "size": 3.2,
    "protocol": "resolv"
@@ -867,7 +867,7 @@
    "id": "U:ONDOUSDT:2027-01-18",
    "kind": "разблокировка",
    "sym": "ONDOUSDT",
-   "entry": 1799816400,
+   "entry": 1799798400,
    "date": "2027-01-18",
    "size": 5.3,
    "protocol": "ondo-finance"
@@ -876,7 +876,7 @@
    "id": "U:ZROUSDT:2027-01-20",
    "kind": "разблокировка",
    "sym": "ZROUSDT",
-   "entry": 1799989200,
+   "entry": 1799971200,
    "date": "2027-01-20",
    "size": 3.3,
    "protocol": "layerzero"
@@ -885,7 +885,7 @@
    "id": "U:APRUSDT:2027-01-23",
    "kind": "разблокировка",
    "sym": "APRUSDT",
-   "entry": 1800248400,
+   "entry": 1800230400,
    "date": "2027-01-23",
    "size": 5.0,
    "protocol": "apriori"
@@ -894,7 +894,7 @@
    "id": "U:HUSDT:2027-01-24",
    "kind": "разблокировка",
    "sym": "HUSDT",
-   "entry": 1800334800,
+   "entry": 1800316800,
    "date": "2027-01-24",
    "size": 3.9,
    "protocol": "humanity"
@@ -903,7 +903,7 @@
    "id": "U:RESOLVUSDT:2027-01-27",
    "kind": "разблокировка",
    "sym": "RESOLVUSDT",
-   "entry": 1800594000,
+   "entry": 1800576000,
    "date": "2027-01-27",
    "size": 3.0,
    "protocol": "resolv"
@@ -912,7 +912,7 @@
    "id": "U:GUNUSDT:2027-01-30",
    "kind": "разблокировка",
    "sym": "GUNUSDT",
-   "entry": 1800853200,
+   "entry": 1800835200,
    "date": "2027-01-30",
    "size": 4.2,
    "protocol": "gunz"
@@ -921,7 +921,7 @@
    "id": "U:EIGENUSDT:2027-01-31",
    "kind": "разблокировка",
    "sym": "EIGENUSDT",
-   "entry": 1800939600,
+   "entry": 1800921600,
    "date": "2027-01-31",
    "size": 3.6,
    "protocol": "eigencloud"
@@ -930,7 +930,7 @@
    "id": "L:MEDIATEKUSDT:1796263200",
    "kind": "листинг",
    "sym": "MEDIATEKUSDT",
-   "entry": 1798866000,
+   "entry": 1798855200,
    "listed": 1796263200,
    "night": true
   },
@@ -938,7 +938,7 @@
    "id": "L:FOXCONNUSDT:1796263200",
    "kind": "листинг",
    "sym": "FOXCONNUSDT",
-   "entry": 1798866000,
+   "entry": 1798855200,
    "listed": 1796263200,
    "night": true
   },
@@ -946,7 +946,7 @@
    "id": "L:ASEUSDT:1796263200",
    "kind": "листинг",
    "sym": "ASEUSDT",
-   "entry": 1798866000,
+   "entry": 1798855200,
    "listed": 1796263200,
    "night": true
   }
@@ -966,7 +966,7 @@
   "U:GUNUSDT:2026-11-30",
   "U:EIGENUSDT:2026-12-01"
  ],
- "last_daily": "2026-12-07",
+ "last_daily": "2026-12-08",
  "last_digest": "2026-12-07",
  "reminded": [
   "L:PREDICTUSDT:1792915200"
