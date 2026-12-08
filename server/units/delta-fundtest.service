@@ -1,0 +1,16 @@
+[Unit]
+Description=delta-bot: ПРОВЕРКА СПИСАНИЯ ФАНДИНГА (маленькие сделки ~$10)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=runner
+WorkingDirectory=/home/runner/delta-app/server
+EnvironmentFile=/home/runner/delta.env
+Environment=DELTA_DATA=/home/runner/delta-data
+ExecStart=/home/runner/venv/bin/python -u funding_test.py
+Restart=always
+RestartSec=60
+
+[Install]
+WantedBy=multi-user.target
