@@ -72,7 +72,13 @@ def kyiv(ts, fmt="%d.%m, %H:%M"):
 
 
 # ---------------- Telegram ----------------
+SILENT = os.environ.get("LIVE_SILENT") == "1"   # на сервере с 08.12: сигналы шорт/лонг ищет server/bsignals.py (Binance)
+
+
 def tg(text):
+    if SILENT:
+        log("(тихо) " + text.split("\n")[0][:120])
+        return True
     if not TOKEN:
         print("---- TELEGRAM ----\n" + text + "\n------------------")
         return True
@@ -787,7 +793,7 @@ def send(T, rows, shorts, longs, levels, test, extra=False):
             "🔁 ДОП. ПРОВЕРКА — сигнал найден позже" if extra else "",
             f"⏱ Свеча закрылась в {kyiv(T, '%H:%M')} — всё равно входи сейчас" if late else "") if x)
         tg(short_text(pick_s, [x for x in shorts if x != pick_s], T, test, close_at, note))
-        if not test:
+        if not test and not SILENT:
             TQ.emit("шорт", pick_s, "SELL", sl_pct=STOP, tp_pct=SHORT_TAKE, hold_h=SHORT_HOLD_H, candle=T)
     if pick_l:
         lvl, tick = levels[pick_l]
@@ -795,7 +801,7 @@ def send(T, rows, shorts, longs, levels, test, extra=False):
             "🔁 ДОП. ПРОВЕРКА — сигнал найден позже" if extra else "",
             f"⏱ Свеча закрылась в {kyiv(T, '%H:%M')} — ордер ставь как обычно" if late else "") if x)
         tg(long_text(pick_l, lvl, tick, [x for x in longs if x != pick_l], T, test, note))
-        if not test:   # подвижный стоп вместо тейка (trail_test 08.12.2026): после +17,2% — 12,9% от максимума
+        if not test and not SILENT:   # подвижный стоп вместо тейка (trail_test 08.12.2026): после +17,2% — 12,9% от максимума
             TQ.emit("лонг", pick_l, "BUY", entry="touch", level=lvl, expires=T + H4, sl_pct=STOP,
                     trail={"activate_pct": LONG_TAKE, "callback": 12.9}, hold_h=LONG_HOLD_H, candle=T)
     return pick_s, close_at, pick_l

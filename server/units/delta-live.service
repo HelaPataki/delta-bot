@@ -10,6 +10,7 @@ EnvironmentFile=/home/runner/delta.env
 Environment=DELTA_DATA=/home/runner/delta-data
 Environment=MODE=live
 Environment=OBSERVE=0
+Environment=LIVE_SILENT=1
 ExecStart=/home/runner/venv/bin/python -u scheduler.py --hours 1,5,9,13,17,21 --minute 45 -- live.py
 KillMode=process
 Restart=always

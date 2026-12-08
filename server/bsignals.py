@@ -4,8 +4,8 @@
 Те же правила и те же функции, что у live.py (candle_feats, short_feats, is_short, poc_info, is_long), но данные — прямо
 с Binance (свечи, taker buy, выплаченный фандинг, открытый интерес 5 мин), без лимитов Coinalyze: проверка всех монет
 сразу после закрытия 4h-свечи, сигнал через ~1 мин.
-Сейчас — ТЕНЬ: ничего не отправляет и не торгует, только пишет delta-data/bsignals.csv. Сверяем с live_signals.csv;
-когда совпадает — переключаем (BSIG_LIVE=1: сообщения в Telegram и очередь торгующего бота вместо live.py).
+С 08.12 21:30 — ОСНОВНОЙ поиск: сообщения в Telegram (те же тексты, что у live.py) и очередь торгующего бота.
+live.py на сервере работает тихо (LIVE_SILENT=1) — только журнал live_signals.csv для сверки.
 """
 
 import csv
@@ -16,10 +16,13 @@ import time
 import traceback
 from concurrent.futures import ThreadPoolExecutor
 
+import random
+
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import live as LV                                  # noqa: E402  правила и признаки — один в один с живым ботом
+import trade_queue as TQ                           # noqa: E402
 from common import DATA, get, kyiv, log          # noqa: E402
 
 OUT = os.path.join(DATA, "bsignals.csv")
@@ -37,9 +40,11 @@ def kl(sym, interval, start_s, limit):
 _uni = {"t": 0, "syms": [], "hours": {}}
 
 
-def universe():
-    if time.time() - _uni["t"] < 12 * H and _uni["syms"]:
-        return _uni["syms"]
+def universe(refresh=False):
+    """Монеты Binance с капитализацией $10–400M (CoinGecko). Обновляется раз в 6 ч, ЗАРАНЕЕ — не в момент проверки."""
+    if not refresh or (time.time() - _uni["t"] < 6 * H and _uni["syms"]):
+        if _uni["syms"]:
+            return _uni["syms"]
     info = get("/fapi/v1/exchangeInfo") or {}
     caps = LV.coingecko_mcaps()
     syms = []
@@ -53,7 +58,11 @@ def universe():
         if LV.MCAP_MIN <= cap <= LV.MCAP_MAX:
             syms.append(b)
     hours = {x["symbol"]: float(x.get("fundingIntervalHours") or 8) for x in (get("/fapi/v1/fundingInfo") or [])}
-    _uni.update(t=time.time(), syms=syms, hours=hours)
+    if _uni["syms"] and len(syms) < 0.5 * len(_uni["syms"]):          # CoinGecko сбоил — оставляем прошлый список
+        log(f"bsignals: список монет подозрительно мал ({len(syms)}), оставляю прошлый ({len(_uni['syms'])})")
+        _uni["t"] = time.time() - 5 * H
+        return _uni["syms"]
+    _uni.update(t=time.time(), syms=syms, hours=hours or _uni["hours"])
     log(f"bsignals: монет в работе {len(syms)}")
     return syms
 
@@ -95,7 +104,7 @@ def scan(T, snap):
             rows.append({"сторона": "лонг", "монета": s, "цена закрытия": c["close"], "объём x": LV.rnd(c["vol_ratio"]),
                          "дельта %": LV.rnd(c["delta_pct"]), "POC позиция %": LV.rnd(p["poc_pos"], 1),
                          "цена ордера": LV.fmt_price(lvl, p["tick"]), "оборот $": LV.rnd(c["turnover"], 0),
-                         "цена 24ч %": LV.rnd(c["px24"])})
+                         "цена 24ч %": LV.rnd(c["px24"]), "_lvl": lvl, "_tick": p["tick"]})
     # шорт: фандинг всех монет, OI — только у тех, где фандинг вообще минусовой
     cand = [s for s, f in feats.items() if f and f["turnover"] >= LV.MIN_TURNOVER]
     with ThreadPoolExecutor(6) as ex:
@@ -114,30 +123,52 @@ def scan(T, snap):
     took = round(time.time() - T)
     new = not os.path.exists(OUT)
     with open(OUT, "a", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=COLS)
+        w = csv.DictWriter(f, fieldnames=COLS, extrasaction="ignore")
         if new:
             w.writeheader()
         if not rows:
             w.writerow({"свеча (Киев)": kyiv(T * 1000), "найдено через, с": took, "сторона": "—"})
         for r in rows:
             w.writerow({"свеча (Киев)": kyiv(T * 1000), "найдено через, с": took, **r})
+    send(T, rows)
     log(f"bsignals {kyiv(T * 1000)}: монет {len(syms)}, лонг-кандидатов {len(pre)}, шорт с минусовым фандингом {len(neg)}, "
         f"сигналы {[(r['сторона'], r['монета']) for r in rows]}, {time.time() - t0:.0f} с")
     return rows
 
 
+def send(T, rows):
+    """Как live.send: по одной монете на сторону (как в тестах), сообщение + очередь торгующего бота."""
+    shorts = [r["монета"] for r in rows if r["сторона"] == "шорт"]
+    longs = [r for r in rows if r["сторона"] == "лонг"]
+    if shorts:
+        pick = random.choice(shorts)
+        close_at = int(time.time()) + (LV.SHORT_HOLD_H * 60 + 2) * 60
+        LV.tg(LV.short_text(pick, [x for x in shorts if x != pick], T, False, close_at, "⚡ Binance, сразу после закрытия свечи"))
+        TQ.emit("шорт", pick, "SELL", sl_pct=LV.STOP, tp_pct=LV.SHORT_TAKE, hold_h=LV.SHORT_HOLD_H, candle=T)
+    if longs:
+        r = random.choice(longs)
+        tick = float(r["_tick"])
+        lvl = float(r["_lvl"])
+        LV.tg(LV.long_text(r["монета"], lvl, tick, [x["монета"] for x in longs if x is not r], T, False,
+                           "⚡ Binance, сразу после закрытия свечи"))
+        TQ.emit("лонг", r["монета"], "BUY", entry="touch", level=lvl, expires=T + H4, sl_pct=LV.STOP,
+                trail={"activate_pct": LV.LONG_TAKE, "callback": 12.9}, hold_h=LV.LONG_HOLD_H, candle=T)
+
+
 def main():
-    universe()
+    universe(refresh=True)
     while True:
         try:
             now = time.time()
             T = (int(now // H4) + 1) * H4
+            if T - now > 900:
+                universe(refresh=True)
             if T - now > 90:
                 time.sleep(min(600, T - now - 85))
                 continue
             snap = {x["symbol"]: float(x["lastFundingRate"]) for x in (get("/fapi/v1/premiumIndex") or [])
                     if x.get("lastFundingRate") not in (None, "")}
-            while time.time() < T + 20:
+            while time.time() < T + 8:
                 time.sleep(1)
             scan(T, snap)
         except Exception:  # noqa: BLE001
@@ -148,6 +179,7 @@ def main():
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "once":             # проверка прошлой свечи (для отладки)
         T = int(time.time() // H4) * H4
+        send.__code__ = (lambda T, rows: None).__code__          # отладка: без сообщений и сделок
         print(scan(T, {}))
     else:
         main()
