@@ -3,7 +3,8 @@
 
 Вопрос: если шорт открыт через доли секунды ПОСЛЕ выплаты, спишет ли Binance с него фандинг?
   • Сделка 1 — КОНТРОЛЬ: шорт за 3 с ДО выплаты. Фандинг обязан списаться — так убеждаемся, что умеем его увидеть.
-  • Сделки 2…MAX — шорт через 0,05 с ПОСЛЕ выплаты (по часам Binance).
+  • Сделка 2 — шорт через 0,05 с ПОСЛЕ выплаты: фандинг СПИСАЛИ (08.12, NMR, вход +60 мс).
+  • Этап 2 (до 6 сделок): вход через 3 с ПОСЛЕ выплаты. Лонг, если есть фандинг ≥ +0,3% на 8 ч (в приоритете), иначе шорт ≤ −0,5%.
   Монета: самый отрицательный фандинг среди тех, что платят в этот час (≤ −0,5% на 8 ч, оборот ≥ $20M, интервал 4/8 ч).
   Держим 5 мин, при движении против нас на 3% — закрываем сразу. Только днём 07:00–23:00 по Киеву.
   Через 1 мин и через 15 мин после закрытия смотрим историю начислений Binance (FUNDING_FEE, REALIZED_PNL, COMMISSION).
@@ -23,7 +24,10 @@ from common import DATA, KYIV, get, kyiv, log, server_time, tg
 NOTIONAL = float(os.environ.get("FT_NOTIONAL", 10))      # $ на сделку
 HARD_MAX = 15.0                                          # жёсткий потолок, $
 LEVERAGE = 2
-MAX_TESTS = int(os.environ.get("FT_MAX_TESTS", 2))   # 08.12: остановлено — фандинг списали и при входе через 60 мс
+MAX_TESTS = int(os.environ.get("FT_MAX_TESTS", 2))   # этап 1 (08.12): фандинг списали и при входе через 60 мс
+MAX3 = int(os.environ.get("FT_MAX3", 6))              # этап 2: вход через 3 с после выплаты (лонг или шорт)
+DELAY3 = 3.0
+TH8_LONG = 0.3
 TH8 = -0.5                                               # фандинг на 8 ч, %
 MIN_TURN = 20e6
 HOLD_S, STOP_PCT = 300, 3.0
@@ -60,8 +64,12 @@ def candidate(T):
             continue
         h = info.get(s, 8)
         r8 = rate * 8 / h
-        if h in (4, 8) and r8 <= TH8 and turn.get(s, 0) >= MIN_TURN and (best is None or r8 < best[2]):
-            best = (s, rate, r8)
+        if h not in (4, 8) or turn.get(s, 0) < MIN_TURN:
+            continue
+        if r8 >= TH8_LONG and (best is None or best[3] == "SHORT" or r8 > best[2]):
+            best = (s, rate, r8, "LONG")                 # лонг — в приоритете
+        elif r8 <= TH8 and (best is None or (best[3] == "SHORT" and r8 < best[2])):
+            best = (s, rate, r8, "SHORT")
     return best
 
 
@@ -72,10 +80,10 @@ def position_amt(sym):
     return sum(float(p.get("positionAmt", 0)) for p in j)
 
 
-def order(sym, side, qty, close=False):
+def order(sym, side, qty, close=False, pos="SHORT"):
     p = {"symbol": sym, "side": side, "type": "MARKET", "quantity": qty, "newOrderRespType": "RESULT"}
     if L._dual:
-        p["positionSide"] = "SHORT"
+        p["positionSide"] = pos
     elif close:
         p["reduceOnly"] = "true"
     return L.signed("POST", "/fapi/v1/order", p)
@@ -94,8 +102,10 @@ def income(sym, a, b):
     return out, n_fund, c
 
 
-def run_test(T, cand, control):
-    sym, rate, r8 = cand
+def run_test(T, cand, control, phase2=False):
+    sym, rate, r8, pos = cand
+    o_in, o_out = ("BUY", "SELL") if pos == "LONG" else ("SELL", "BUY")
+    sgn = 1 if pos == "LONG" else -1
     rl = L.rules(sym)
     pi = get("/fapi/v1/premiumIndex", {"symbol": sym})
     if not rl or not pi:
@@ -115,20 +125,20 @@ def run_test(T, cand, control):
     L.signed("POST", "/fapi/v1/leverage", {"symbol": sym, "leverage": LEVERAGE})
     _, off, _ = server_time()
     L.OFFSET = off or L.OFFSET
-    delay = -3.0 if control else 0.05
+    delay = -3.0 if control else (DELAY3 if phase2 else 0.05)
     target = T / 1000 + delay - L.OFFSET / 1000
     while time.time() < target - 0.5:
         time.sleep(0.2)
     while time.time() < target:
         pass
     st = state()
-    st["open"] = {"sym": sym, "qty": qty_s}            # если сервер перезапустится посреди сделки — закроем при старте
+    st["open"] = {"sym": sym, "qty": qty_s, "pos": pos}            # если сервер перезапустится посреди сделки — закроем при старте
     save_state(st)
-    c, j, t0, t1 = order(sym, "SELL", qty_s)
+    c, j, t0, t1 = order(sym, o_in, qty_s, pos=pos)
     if c != 200:
         st.pop("open", None)
         save_state(st)
-        tg(f"⚠️ Проверка фандинга: биржа не открыла шорт {sym}: {c} {str(j)[:200]}")
+        tg(f"⚠️ Проверка фандинга: биржа не открыла {pos} {sym}: {c} {str(j)[:200]}")
         return None
     entry = float(j.get("avgPrice") or 0) or mark
     t_ex = int(j.get("updateTime") or 0)
@@ -138,12 +148,12 @@ def run_test(T, cand, control):
     while time.time() < end:
         time.sleep(1)
         p = get("/fapi/v1/premiumIndex", {"symbol": sym}, tries=2)
-        if p and float(p["markPrice"]) >= entry * (1 + STOP_PCT / 100):
+        if p and sgn * (float(p["markPrice"]) / entry - 1) * 100 <= -STOP_PCT:
             how = "по стопу 3%"
             break
     exit_px = None
     for _ in range(5):
-        c2, j2, _, _ = order(sym, "BUY", qty_s, close=True)
+        c2, j2, _, _ = order(sym, o_out, qty_s, close=True, pos=pos)
         if c2 == 200:
             exit_px = float(j2.get("avgPrice") or 0) or None
             break
@@ -160,7 +170,7 @@ def run_test(T, cand, control):
         save_state(st)
     if left:
         tg(f"🚨 Проверка фандинга: позиция {sym} НЕ закрылась ({left}). Закрой вручную в приложении Binance!")
-    return {"sym": sym, "rate": rate, "control": control, "entry": entry, "exit": exit_px, "qty": float(qty_s),
+    return {"sym": sym, "rate": rate, "control": control, "pos": pos, "phase2": phase2, "entry": entry, "exit": exit_px, "qty": float(qty_s),
             "t_ex": t_ex, "lag": round((t1 - t0) * 1000), "how": how, "t_open": int(t0 * 1000 + L.OFFSET)}
 
 
@@ -170,7 +180,8 @@ def report(T, r, final):
     fund = inc["FUNDING_FEE"]
     charged = "да" if n_fund else "нет"
     row = {"выплата (Киев)": kyiv(T), "монета": r["sym"],
-           "вариант": "контроль: вход за 3 с ДО" if r["control"] else "вход через 0,05 с ПОСЛЕ",
+           "вариант": ("контроль: вход за 3 с ДО" if r["control"] else
+                       f"{'ЛОНГ' if r.get('pos') == 'LONG' else 'ШОРТ'} через {'3' if r.get('phase2') else '0,05'} с ПОСЛЕ"),
            "фандинг за выплату %": round(r["rate"], 4),
            "вход: мс от выплаты (Binance)": (r["t_ex"] - T) if r["t_ex"] else "",
            "цена входа": r["entry"], "цена выхода": r["exit"], "кол-во": r["qty"],
@@ -210,15 +221,18 @@ def main():
         c, j, _, _ = L.signed("GET", "/fapi/v1/positionSide/dual")
         L._dual = bool(j.get("dualSidePosition")) if c == 200 else False
         amt = position_amt(o["sym"])
-        if amt and amt < 0:
-            c2, j2, _, _ = order(o["sym"], "BUY", L.fmt(abs(amt), L.rules(o["sym"])[1]), close=True)
-            tg(f"🧪 После перезапуска закрыл оставшийся шорт {o['sym']}: {'ок' if c2 == 200 else str(j2)[:150]}")
+        if amt:
+            pos = "LONG" if amt > 0 else "SHORT"
+            c2, j2, _, _ = order(o["sym"], "SELL" if amt > 0 else "BUY", L.fmt(abs(amt), L.rules(o["sym"])[1]),
+                                 close=True, pos=pos)
+            tg(f"🧪 После перезапуска закрыл оставшуюся позицию {o['sym']}: {'ок' if c2 == 200 else str(j2)[:150]}")
         st.pop("open", None)
         save_state(st)
     while True:
         try:
             st = state()
-            if st["done"] >= MAX_TESTS:
+            phase2 = st["done"] >= MAX_TESTS
+            if phase2 and st.get("done3", 0) >= MAX3:
                 time.sleep(3600)
                 continue
             now = time.time()
@@ -231,26 +245,32 @@ def main():
                 time.sleep(T - now + 5)
                 continue
             cand = candidate(T * 1000)
+            if cand and not phase2 and cand[3] != "SHORT":
+                cand = None
             if not cand:
                 log("проверка фандинга: нет подходящей монеты к", kyiv(T * 1000))
                 time.sleep(T - now + 5)
                 continue
-            control = st["done"] == 0
-            if control:
-                tg(f"🧪 Через ~1,5 мин первая проверка (контроль): шорт {cand[0]} на ~${NOTIONAL:.0f} за 3 с ДО выплаты "
-                   f"{kyiv(T * 1000, '%H:%M')}, фандинг {cand[1]:+.3f}%. Тут фандинг должен списаться.")
-            r = run_test(T * 1000, cand, control)
+            control = not phase2 and st["done"] == 0
+            if phase2:
+                tg(f"🧪 Через ~1,5 мин проверка {st.get('done3', 0) + 1}/{MAX3}: "
+                   f"{'ЛОНГ' if cand[3] == 'LONG' else 'ШОРТ'} {cand[0]} на ~${NOTIONAL:.0f} через 3 с ПОСЛЕ выплаты "
+                   f"{kyiv(T * 1000, '%H:%M')}, фандинг {cand[1]:+.3f}%.")
+            r = run_test(T * 1000, cand, control, phase2)
             if not r:
                 time.sleep(max(5, T - time.time() + 5))
                 continue
-            st["done"] += 1
+            if phase2:
+                st["done3"] = st.get("done3", 0) + 1
+            else:
+                st["done"] += 1
             save_state(st)
             time.sleep(60)
             report(T * 1000, r, final=False)
             time.sleep(14 * 60)
             report(T * 1000, r, final=True)
-            if st["done"] >= MAX_TESTS:
-                tg(f"🧪 Проверки фандинга закончены ({MAX_TESTS}). Дальше сделок нет — ждём решения.")
+            if phase2 and st["done3"] >= MAX3:
+                tg(f"🧪 Проверки «через 3 с» закончены ({MAX3}). Дальше сделок нет — ждём решения.")
         except Exception:  # noqa: BLE001
             log(traceback.format_exc())
             tg("⚠️ Ошибка в проверке фандинга:\n" + traceback.format_exc()[-500:])
