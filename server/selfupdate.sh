@@ -10,7 +10,7 @@ DATA=/home/runner/delta-data
 REPO_HTTPS=https://github.com/HelaPataki/delta-bot.git
 REPO_SSH=git@github.com:HelaPataki/delta-bot.git
 STATE="live_state.json live_signals.csv live_universe.csv live_results.csv l3_state.json l3_signals.csv l3_universe.json calendar_state.json calendar_signals.csv tradfi_auto.json"
-CODE_RE='^(server/|live\.py|live_l3\.py|calendar_live\.py|history\.py|liq_cap\.py|liq_map\.py|pump_life\.py|tradfi\.py|requirements\.txt|caps_manual\.json)'
+CODE_RE='^(server/|live\.py|live_l3\.py|calendar_live\.py|history\.py|liq_cap\.py|liq_map\.py|pump_life\.py|tradfi\.py|trade_queue\.py|requirements\.txt|caps_manual\.json)'
 export GIT_SSH_COMMAND="ssh -i /home/runner/.ssh/delta_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
 
 log() { echo "$(date -u '+%F %T') $*"; }
