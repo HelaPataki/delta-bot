@@ -23,7 +23,7 @@ from common import DATA, KYIV, get, kyiv, log, server_time, tg
 NOTIONAL = float(os.environ.get("FT_NOTIONAL", 10))      # $ на сделку
 HARD_MAX = 15.0                                          # жёсткий потолок, $
 LEVERAGE = 2
-MAX_TESTS = int(os.environ.get("FT_MAX_TESTS", 6))
+MAX_TESTS = int(os.environ.get("FT_MAX_TESTS", 2))   # 08.12: остановлено — фандинг списали и при входе через 60 мс
 TH8 = -0.5                                               # фандинг на 8 ч, %
 MIN_TURN = 20e6
 HOLD_S, STOP_PCT = 300, 3.0
@@ -148,7 +148,12 @@ def run_test(T, cand, control):
             exit_px = float(j2.get("avgPrice") or 0) or None
             break
         time.sleep(2)
-    left = position_amt(sym)
+    left = None
+    for _ in range(5):                                   # биржа отдаёт позицию с задержкой — перепроверяем
+        time.sleep(1)
+        left = position_amt(sym)
+        if not left:
+            break
     if not left:
         st = state()
         st.pop("open", None)
