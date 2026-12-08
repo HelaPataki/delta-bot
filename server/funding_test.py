@@ -121,8 +121,13 @@ def run_test(T, cand, control):
         time.sleep(0.2)
     while time.time() < target:
         pass
+    st = state()
+    st["open"] = {"sym": sym, "qty": qty_s}            # если сервер перезапустится посреди сделки — закроем при старте
+    save_state(st)
     c, j, t0, t1 = order(sym, "SELL", qty_s)
     if c != 200:
+        st.pop("open", None)
+        save_state(st)
         tg(f"⚠️ Проверка фандинга: биржа не открыла шорт {sym}: {c} {str(j)[:200]}")
         return None
     entry = float(j.get("avgPrice") or 0) or mark
@@ -144,6 +149,10 @@ def run_test(T, cand, control):
             break
         time.sleep(2)
     left = position_amt(sym)
+    if not left:
+        st = state()
+        st.pop("open", None)
+        save_state(st)
     if left:
         tg(f"🚨 Проверка фандинга: позиция {sym} НЕ закрылась ({left}). Закрой вручную в приложении Binance!")
     return {"sym": sym, "rate": rate, "control": control, "entry": entry, "exit": exit_px, "qty": float(qty_s),
@@ -191,6 +200,16 @@ def main():
     L.OFFSET = off or 0
     st = state()
     log("проверка фандинга: уже сделано", st["done"], "из", MAX_TESTS)
+    if st.get("open"):                                  # сделка осталась открытой после перезапуска — закрыть
+        o = st["open"]
+        c, j, _, _ = L.signed("GET", "/fapi/v1/positionSide/dual")
+        L._dual = bool(j.get("dualSidePosition")) if c == 200 else False
+        amt = position_amt(o["sym"])
+        if amt and amt < 0:
+            c2, j2, _, _ = order(o["sym"], "BUY", L.fmt(abs(amt), L.rules(o["sym"])[1]), close=True)
+            tg(f"🧪 После перезапуска закрыл оставшийся шорт {o['sym']}: {'ок' if c2 == 200 else str(j2)[:150]}")
+        st.pop("open", None)
+        save_state(st)
     while True:
         try:
             st = state()

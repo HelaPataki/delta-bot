@@ -129,18 +129,41 @@ def report(T, rows, n_cand, night):
 
 
 def daily(stats, night):
+    """Итог в 09:00: берём из файла (переживает перезапуски сервера), а не из памяти."""
     st, off, rtt = server_time()
-    txt = (f"🟢 Сервер жив ({kyiv(int(time.time() * 1000))}).\n"
-           f"За сутки: выплат с кандидатами {stats['pay']}, монет записано {stats['rows']}.\n"
+    now = int(time.time() * 1000)
+    rows = []
+    try:
+        with open(OUT) as f:
+            for r in csv.DictReader(f):
+                try:
+                    t = int(r["t"])
+                except (KeyError, ValueError):
+                    continue
+                if now - 24 * 3_600_000 <= t <= now:
+                    for k in list(r):
+                        if k.startswith("+") or k.startswith("фандинг"):
+                            try:
+                                r[k] = float(r[k])
+                            except (TypeError, ValueError):
+                                pass
+                    r["_t"] = t
+                    rows.append(r)
+    except OSError:
+        pass
+    pays = len({r["_t"] for r in rows})
+    txt = (f"🟢 Сервер жив ({kyiv(now)}).\n"
+           f"За сутки: выплат с кандидатами {pays}, монет записано {len(rows)}.\n"
            f"Часы сервера: отклонение от Binance {off} мс, отклик Binance {rtt} мс.")
-    if night:
-        txt += f"\n\n🌙 Ночные выплаты (23:00–07:00), {len(night)} монет:"
-        for r in sorted(night, key=lambda r: -abs(r["фандинг на 8ч %"]))[:12]:
-            txt += f"\n{r['выплата']} " + line(r)
-        v = [r.get("+0.25с стоп") for r in night if isinstance(r.get("+0.25с стоп"), (int, float))]
+    nt = [r for r in rows if not (7 <= dt.datetime.fromtimestamp(r["_t"] / 1000, KYIV).hour < 23)]
+    if nt:
+        txt += f"\n\n🌙 Ночные выплаты (23:00–07:00), {len(nt)} монет:"
+        for r in sorted(nt, key=lambda r: -abs(r["фандинг на 8ч %"]))[:12]:
+            txt += f"\n{kyiv(r['_t'], '%H:%M')} " + line(r)
+        v = [r.get("+0.25с стоп") for r in nt if isinstance(r.get("+0.25с стоп"), float)]
         if v:
             txt += f"\nВ среднем при входе через 0,25 с: {sum(v) / len(v):+.2f}% (в плюсе {sum(x > 0 for x in v)} из {len(v)})."
-        night.clear()
+    night.clear()
     tg(txt)
     stats.update(pay=0, rows=0)
 

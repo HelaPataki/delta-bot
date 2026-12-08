@@ -53,7 +53,9 @@ while true; do
   # локальные коммиты статистики не мешают: берём состояние GitHub как есть
   if git fetch -q "$REPO_HTTPS" main 2>/dev/null; then
     new=$(git rev-parse FETCH_HEAD)
-    if [ "$old" != "$new" ]; then
+    m=$((10#$(date +%M)))
+    # с :55 до :25 идут сделки/замеры у выплаты — перезапуск отложим
+    if [ "$old" != "$new" ] && [ $m -ge 25 ] && [ $m -lt 55 ]; then
       changed=$(git diff --name-only "$old" "$new" | grep -E "$CODE_RE" || true)
       git reset -q --hard "$new"
       if [ -n "$changed" ]; then deploy; push_stats; last_push=$(date +%s); fi
