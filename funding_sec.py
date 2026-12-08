@@ -37,6 +37,10 @@ SEC = 1000
 DELAYS = (0, 1, 2, 3, 5, 10, 20, 30, 60)
 if YEAR or os.environ.get("FS_SIDE") == "long":
     DELAYS = (0, 0.1, 0.25, 0.5, 0.75, 1, 2, 3, 5)  # доли секунды — где окажется бот на сервере
+if os.environ.get("FS_DELAYS"):                  # свой набор задержек, напр. "0,3,15,20,30,60"
+    DELAYS = tuple(float(x) if "." in x else int(x) for x in os.environ["FS_DELAYS"].split(","))
+if os.environ.get("FS_OUT"):
+    OUT = os.environ["FS_OUT"]
 EXIT = 300
 FEE = 0.1
 
@@ -284,7 +288,7 @@ def combine_long():
         for th, lab in ((0.3, "≥ +0,3%"), (0.5, "≥ +0,5%")):
             z = y[-y["фандинг 8ч"] >= th]
             for slots in (4, 1):
-                for d in (0.1, 0.25, 0.5, 1):
+                for d in [x for x in (0.1, 0.25, 0.5, 1, 15, 20, 30, 60) if x in DELAYS]:
                     YEAR = yr
                     r0, _ = deposit(z, f"вход +{d}с стоп", slots, 0.0)
                     r1, _ = deposit(z, f"вход +{d}с стоп", slots, 0.1)
