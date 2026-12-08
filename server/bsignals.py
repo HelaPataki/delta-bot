@@ -1,0 +1,153 @@
+"""
+ПОИСК СИГНАЛОВ ПО ДАННЫМ BINANCE (теневой режим) — шорт «фандинг + OI» и дельта-лонг. 08.12.2026.
+
+Те же правила и те же функции, что у live.py (candle_feats, short_feats, is_short, poc_info, is_long), но данные — прямо
+с Binance (свечи, taker buy, выплаченный фандинг, открытый интерес 5 мин), без лимитов Coinalyze: проверка всех монет
+сразу после закрытия 4h-свечи, сигнал через ~1 мин.
+Сейчас — ТЕНЬ: ничего не отправляет и не торгует, только пишет delta-data/bsignals.csv. Сверяем с live_signals.csv;
+когда совпадает — переключаем (BSIG_LIVE=1: сообщения в Telegram и очередь торгующего бота вместо live.py).
+"""
+
+import csv
+import datetime as dt
+import os
+import sys
+import time
+import traceback
+from concurrent.futures import ThreadPoolExecutor
+
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import live as LV                                  # noqa: E402  правила и признаки — один в один с живым ботом
+from common import DATA, get, kyiv, log          # noqa: E402
+
+OUT = os.path.join(DATA, "bsignals.csv")
+H, H4 = 3600, 4 * 3600
+COLS = ["свеча (Киев)", "найдено через, с", "сторона", "монета", "цена закрытия", "фандинг 24ч %", "OI 24ч %",
+        "цена 24ч %", "оборот $", "объём x", "дельта %", "POC позиция %", "цена ордера"]
+
+
+def kl(sym, interval, start_s, limit):
+    j = get("/fapi/v1/klines", {"symbol": sym, "interval": interval, "startTime": int(start_s * 1000), "limit": limit}, tries=3)
+    return [{"t": int(x[0]) // 1000, "o": float(x[1]), "h": float(x[2]), "l": float(x[3]), "c": float(x[4]),
+             "v": float(x[5]), "bv": float(x[9])} for x in (j or [])]
+
+
+_uni = {"t": 0, "syms": [], "hours": {}}
+
+
+def universe():
+    if time.time() - _uni["t"] < 12 * H and _uni["syms"]:
+        return _uni["syms"]
+    info = get("/fapi/v1/exchangeInfo") or {}
+    caps = LV.coingecko_mcaps()
+    syms = []
+    for s in info.get("symbols", []):
+        b = s["symbol"]
+        if s.get("contractType") != "PERPETUAL" or s.get("quoteAsset") != "USDT" or s.get("status") != "TRADING":
+            continue
+        if b in LV.TRADFI:
+            continue
+        cap = caps.get(LV.base_asset(b), 0)
+        if LV.MCAP_MIN <= cap <= LV.MCAP_MAX:
+            syms.append(b)
+    hours = {x["symbol"]: float(x.get("fundingIntervalHours") or 8) for x in (get("/fapi/v1/fundingInfo") or [])}
+    _uni.update(t=time.time(), syms=syms, hours=hours)
+    log(f"bsignals: монет в работе {len(syms)}")
+    return syms
+
+
+def fund_bars(sym, T, snap):
+    """Бары «прогнозной ставки» в формате live.fund24: выплата в момент s → бар t = s − 1 ч, c = ставка в %."""
+    j = get("/fapi/v1/fundingRate", {"symbol": sym, "startTime": int((T - 40 * H) * 1000), "limit": 100}, tries=3) or []
+    bars = {}
+    for x in j:
+        s = int(x["fundingTime"]) // 1000 // 60 * 60
+        bars[s - H] = {"t": s - H, "c": float(x["fundingRate"]) * 100}
+    if T - H not in bars and sym in snap:                  # выплата ровно на закрытии ещё не в истории — берём прогноз
+        bars[T - H] = {"t": T - H, "c": snap[sym] * 100}
+    return sorted(bars.values(), key=lambda b: b["t"])
+
+
+def oi_bars(sym, T):
+    j = get("/futures/data/openInterestHist", {"symbol": sym, "period": "5m", "limit": 400,
+                                               "endTime": int((T + 60) * 1000)}, tries=3) or []
+    return sorted(({"t": int(x["timestamp"]) // 1000 - 300, "c": float(x["sumOpenInterest"])} for x in j),
+                  key=lambda b: b["t"])
+
+
+def scan(T, snap):
+    t0 = time.time()
+    syms = universe()
+    with ThreadPoolExecutor(8) as ex:
+        bars = dict(zip(syms, ex.map(lambda s: kl(s, "4h", T - 20 * H4, 21), syms)))
+    feats = {s: LV.candle_feats(b, T) for s, b in bars.items()}
+    rows = []
+    # дельта-лонг
+    pre = [s for s, f in feats.items() if f and f["vol_ratio"] >= 5 and f["delta_pct"] <= -17 and f["turnover"] >= LV.MIN_TURNOVER]
+    for s in pre:
+        mb = kl(s, "1m", T - H4, 240)
+        p = LV.poc_info(mb, T)
+        if LV.is_long(feats[s], p):
+            lvl = round((p["poc"] + LV.TICKS * p["tick"]) / p["tick"]) * p["tick"]
+            c = feats[s]
+            rows.append({"сторона": "лонг", "монета": s, "цена закрытия": c["close"], "объём x": LV.rnd(c["vol_ratio"]),
+                         "дельта %": LV.rnd(c["delta_pct"]), "POC позиция %": LV.rnd(p["poc_pos"], 1),
+                         "цена ордера": LV.fmt_price(lvl, p["tick"]), "оборот $": LV.rnd(c["turnover"], 0),
+                         "цена 24ч %": LV.rnd(c["px24"])})
+    # шорт: фандинг всех монет, OI — только у тех, где фандинг вообще минусовой
+    cand = [s for s, f in feats.items() if f and f["turnover"] >= LV.MIN_TURNOVER]
+    with ThreadPoolExecutor(6) as ex:
+        fb = dict(zip(cand, ex.map(lambda s: fund_bars(s, T, snap), cand)))
+    hrs = _uni["hours"]
+    neg = [s for s in cand if LV.fund24(fb[s], T, hrs.get(s, 8)) <= -0.2 or LV.fund24(fb[s], T - H4, hrs.get(s, 8)) <= -0.03]
+    with ThreadPoolExecutor(4) as ex:
+        ob = dict(zip(neg, ex.map(lambda s: oi_bars(s, T), neg)))
+    for s in neg:
+        sf = LV.short_feats(fb[s], ob[s], T, hrs.get(s, 8))
+        c = feats[s]
+        if LV.is_short(c, sf):
+            rows.append({"сторона": "шорт", "монета": s, "цена закрытия": c["close"], "фандинг 24ч %": LV.rnd(sf["fund24"], 3),
+                         "OI 24ч %": LV.rnd(sf["oi_chg24"], 1), "цена 24ч %": LV.rnd(c["px24"]),
+                         "оборот $": LV.rnd(c["turnover"], 0), "объём x": LV.rnd(c["vol_ratio"]), "дельта %": LV.rnd(c["delta_pct"])})
+    took = round(time.time() - T)
+    new = not os.path.exists(OUT)
+    with open(OUT, "a", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=COLS)
+        if new:
+            w.writeheader()
+        if not rows:
+            w.writerow({"свеча (Киев)": kyiv(T * 1000), "найдено через, с": took, "сторона": "—"})
+        for r in rows:
+            w.writerow({"свеча (Киев)": kyiv(T * 1000), "найдено через, с": took, **r})
+    log(f"bsignals {kyiv(T * 1000)}: монет {len(syms)}, лонг-кандидатов {len(pre)}, шорт с минусовым фандингом {len(neg)}, "
+        f"сигналы {[(r['сторона'], r['монета']) for r in rows]}, {time.time() - t0:.0f} с")
+    return rows
+
+
+def main():
+    universe()
+    while True:
+        try:
+            now = time.time()
+            T = (int(now // H4) + 1) * H4
+            if T - now > 90:
+                time.sleep(min(600, T - now - 85))
+                continue
+            snap = {x["symbol"]: float(x["lastFundingRate"]) for x in (get("/fapi/v1/premiumIndex") or [])
+                    if x.get("lastFundingRate") not in (None, "")}
+            while time.time() < T + 20:
+                time.sleep(1)
+            scan(T, snap)
+        except Exception:  # noqa: BLE001
+            log(traceback.format_exc())
+            time.sleep(120)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "once":             # проверка прошлой свечи (для отладки)
+        T = int(time.time() // H4) * H4
+        print(scan(T, {}))
+    else:
+        main()
