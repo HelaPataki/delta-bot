@@ -23,6 +23,7 @@ deploy() {
   rm -rf "$APP/server" && cp -a server "$APP/"
   [ -x /home/runner/venv/bin/python ] || python3 -m venv /home/runner/venv
   /home/runner/venv/bin/pip install -q -r requirements.txt -r server/requirements.txt || log "pip: ошибка"
+  git log -1 --format='%h %ad %s' --date=format:'%d.%m %H:%M' > "$DATA/version.txt"
   sudo /usr/local/bin/delta-install-units >/dev/null && log "службы обновлены до $(git rev-parse --short HEAD)"
 }
 
@@ -30,7 +31,7 @@ push_stats() {
   [ -f /home/runner/.ssh/delta_deploy ] || return 0
   cd "$SRC" || return 1
   mkdir -p server_data
-  cp "$DATA"/*.csv "$DATA"/heartbeat.txt server_data/ 2>/dev/null || true
+  cp "$DATA"/*.csv "$DATA"/heartbeat.txt "$DATA"/version.txt "$DATA"/funding_test_state.json server_data/ 2>/dev/null || true
   for f in $STATE; do [ -f "$APP/$f" ] && cp "$APP/$f" "$f"; done
   git add server_data $STATE 2>/dev/null
   git diff --cached --quiet && return 0
