@@ -413,8 +413,14 @@ def bn_check(st):
             hits += [(s, r) for r in fresh_hits(ser, 2)]
             seen_log(s, ser, 2)
     n = send_signals(st, coins, hits, "Binance")
-    log(f"проверка Binance: монет {len(coins)}, с данными {sum(1 for v in res.values() if v)}, сигналов {n}, "
-        f"{time.time() - t0:.0f} с")
+    msg = (f"проверка Binance: монет {len(coins)}, посчитано карт {sum(1 for v in res.values() if v)}, сигналов {n}, "
+           f"{time.time() - t0:.0f} с")
+    log(msg)
+    try:
+        with open(os.path.join(os.path.dirname(CACHE_DIR), "l3_status.csv"), "a") as f:
+            f.write(f"{dt.datetime.now(KYIV):%d.%m %H:%M:%S},{msg}\n")
+    except OSError:
+        pass
     persist(st, "l3: state (Binance)")
 
 
