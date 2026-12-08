@@ -22,7 +22,8 @@ import time
 import traceback
 
 import latency as L
-from common import DATA, get, kyiv, log, server_time, tg
+import common
+from common import DATA, get, kyiv, log, server_time
 
 APP = os.environ.get("DELTA_APP") or os.path.expanduser("~/delta-app")
 QUEUE = os.path.join(DATA, "trade_queue.jsonl")
@@ -30,6 +31,7 @@ STATE = os.path.join(DATA, "trader_state.json")
 MODE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "trader_mode.txt")   # в репозитории: server/trader_mode.txt
 STOPFILE = os.path.join(DATA, "STOP_TRADING")
 JOURNAL = os.path.join(DATA, "trader_trades.csv")
+EVENTS = os.path.join(DATA, "trader_events.csv")        # каждое сообщение и каждый полученный сигнал — для сверки
 LEV, SLOTS, RESERVE = 2, 4, 10.0
 HARD_MAX_NOTIONAL = float(os.environ.get("TRADER_MAX_NOTIONAL", 1000))     # жёсткий потолок одной позиции, $
 BATCH_S = 90
@@ -43,6 +45,28 @@ def prio(s):
 CAL = ("листинг", "разблокировка")
 COLS = ["открыта (Киев)", "закрыта (Киев)", "режим", "стратегия", "монета", "сторона", "вход", "выход", "сумма $",
         "причина", "итог % цены", "итог $", "комиссия $", "фандинг $"]
+
+
+# ---------------- журнал событий ----------------
+def event(what, sig_id="", text=""):
+    new = not os.path.exists(EVENTS)
+    with open(EVENTS, "a", newline="") as f:
+        w = csv.writer(f)
+        if new:
+            w.writerow(["время (Киев)", "событие", "сигнал", "текст"])
+        w.writerow([kyiv(int(time.time() * 1000), "%d.%m.%Y %H:%M:%S"), what, sig_id, text.replace("\n", " | ")[:400]])
+
+
+CUR = {"id": ""}          # сигнал, по которому сейчас принимается решение
+
+
+def tg(text):
+    first = text.split("\n")[0]
+    what = ("открыл" if "ОТКРЫЛ" in first else "закрыто" if "ЗАКРЫТО" in first else "пропуск" if "🤖⚪" in first
+            else "жду уровня" if "🤖⏳" in first else "отмена по времени" if "🤖⏰" in first else "пауза" if "⏸" in first
+            else "ошибка" if ("🚨" in first or "⚠" in first) else "сообщение")
+    event(what, CUR["id"], text)
+    return common.tg(text)
 
 
 # ---------------- состояние ----------------
@@ -220,6 +244,7 @@ def decide(st, batch, md):
     now = time.time()
     batch.sort(key=lambda s: (prio(s), s["t"]))
     for s in batch:
+        CUR["id"] = s["id"]
         busy = {p["sym"] for p in st["pos"]} | {o["sym"] for o in st["touch"]}
         n_open = len(st["pos"])
         res = cal_reserved(now) if s["strat"] not in CAL else 0
@@ -345,6 +370,7 @@ def manage(st, md_now):
     # касания уровня (дельта-лонг)
     keep = []
     for o in st["touch"]:
+        CUR["id"] = o["id"]
         px = price(o["sym"])
         hit = px is not None and o.get("prev") is not None and min(px, o["prev"]) <= o["level"] <= max(px, o["prev"])
         if hit:
@@ -364,6 +390,7 @@ def manage(st, md_now):
         return
     live_pos = positions() if any(p["mode"] == "live" for p in st["pos"]) else {}
     for p in list(st["pos"]):
+        CUR["id"] = p["id"]
         sgn = 1 if p["side"] == "BUY" else -1
         px = price(p["sym"])
         if p["mode"] == "live":
@@ -417,6 +444,45 @@ def manage(st, md_now):
                + (" (БУМАГА)" if p["mode"] == "paper" else ""))
 
 
+def daily(st, md):
+    """09:00 Киев: сверка за сутки — каждый сигнал получил решение? баланс, открытые сделки."""
+    now = time.time()
+    rows = []
+    try:
+        with open(EVENTS) as f:
+            for r in csv.DictReader(f):
+                rows.append(r)
+    except OSError:
+        pass
+    import datetime as dt
+    day_ago = dt.datetime.fromtimestamp(now - 86400, common.KYIV)
+    def ts(r):
+        try:
+            return dt.datetime.strptime(r["время (Киев)"], "%d.%m.%Y %H:%M:%S").replace(tzinfo=common.KYIV)
+        except ValueError:
+            return day_ago
+    rows = [r for r in rows if ts(r) > day_ago]
+    got = {r["сигнал"] for r in rows if r["событие"] == "сигнал получен"}
+    decided = {r["сигнал"] for r in rows if r["событие"] not in ("сигнал получен", "сообщение") and r["сигнал"]}
+    lost = got - decided - {x["id"] for x in st["pending"]}
+    cnt = {}
+    for r in rows:
+        cnt[r["событие"]] = cnt.get(r["событие"], 0) + 1
+    bal = account() if md == "live" else None
+    txt = [f"🤖📋 Торгующий бот за сутки ({'ТОРГОВЛЯ' if md == 'live' else 'БУМАГА' if md == 'paper' else 'выключен'})",
+           f"Сигналов получено: {len(got)} · открыто: {cnt.get('открыл', 0)} · пропущено: {cnt.get('пропуск', 0)} · "
+           f"закрыто сделок: {cnt.get('закрыто', 0)}",
+           f"Открытых сделок сейчас: {len(st['pos'])} из {SLOTS}" + (f", ждут уровня: {len(st['touch'])}" if st["touch"] else "")]
+    for p in st["pos"]:
+        txt.append(f"  • {p['strat']} {p['sym']} с {kyiv(int(p['opened'] * 1000), '%d.%m %H:%M')}, до {kyiv(int(p['close_at'] * 1000), '%d.%m %H:%M')}")
+    if bal:
+        txt.append(f"Баланс фьючерсов: ${bal[0]:.2f} (свободно ${bal[1]:.2f})")
+    if cnt.get("ошибка"):
+        txt.append(f"⚠️ Ошибок/предупреждений: {cnt['ошибка']} — см. сообщения выше")
+    txt.append("✅ Каждый сигнал получил решение." if not lost else f"🚨 Без решения остались: {', '.join(sorted(lost))}")
+    common.tg("\n".join(txt))
+
+
 def main():
     if not L.KEY or not L.SECRET:
         log("нет ключа Binance — торгующий бот не запускается")
@@ -429,6 +495,8 @@ def main():
     tg(f"🤖 Торгующий бот запущен. Режим: {'БУМАГА (без сделок)' if md == 'paper' else 'ТОРГОВЛЯ' if md == 'live' else 'выключен'}.\n"
        f"Открытых сделок бота: {len(st['pos'])}, ждут касания уровня: {len(st['touch'])}.")
     last_manage = 0
+    import datetime as dt
+    last_daily = st.get("last_daily") or dt.datetime.now(common.KYIV).date().isoformat()   # первый отчёт — завтра в 09:00
     while True:
         try:
             md = mode()
@@ -438,6 +506,7 @@ def main():
                     continue
                 st["seen"] = (st["seen"] + [s["id"]])[-300:]
                 st["pending"].append(s)
+                event("сигнал получен", s["id"], f"{s['strat']} {s['sym']} {s['side']} вход {s['entry']}")
             if st["pending"] and md != "off":
                 first = min(x["t"] for x in st["pending"])
                 if time.time() - first >= BATCH_S or any(x["strat"] in CAL for x in st["pending"]):
@@ -448,6 +517,10 @@ def main():
             if time.time() - last_manage >= (5 if st["touch"] else 15):
                 manage(st, md)
                 last_manage = time.time()
+            k = dt.datetime.now(common.KYIV)
+            if k.hour >= 9 and last_daily != k.date().isoformat():
+                last_daily = st["last_daily"] = k.date().isoformat()
+                daily(st, md)
             save(st)
         except Exception:  # noqa: BLE001
             log(traceback.format_exc())
