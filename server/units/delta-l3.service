@@ -10,6 +10,7 @@ EnvironmentFile=/home/runner/delta.env
 Environment=MODE=live
 Environment=RUN_HOURS=100000
 Environment=PUSH_STATE=0
+Environment=L3_SOURCE=binance
 ExecStart=/home/runner/venv/bin/python -u live_l3.py
 Restart=always
 RestartSec=300

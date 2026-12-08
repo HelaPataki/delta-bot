@@ -197,6 +197,25 @@ def universe():
         return u["coins"]
     caps = LC.caps_with_fallback()
     coins = {}
+    if BN:
+        info = bget("/fapi/v1/exchangeInfo") or {}
+        for x in info.get("symbols", []):
+            b = x["symbol"]
+            if x.get("contractType") != "PERPETUAL" or x.get("quoteAsset") != "USDT" or x.get("status") != "TRADING":
+                continue
+            if b in TRADFI or b in LC.STOCKS:
+                continue
+            cap = caps.get(Hst.base_asset(b), 0)
+            if CAP_MIN <= cap <= CAP_MAX:
+                coins[b] = {"cz": f"{b}_PERP.A", "cap": cap}
+        old = load_json(UNI_FILE, {}).get("coins", {})
+        if old and len(coins) < 0.5 * len(old):
+            log(f"монет подозрительно мало ({len(coins)}) — оставляю прошлый список ({len(old)})")
+            return old
+        log(f"монет с капой ${CAP_MIN / 1e6:g}M–${CAP_MAX / 1e9:g}B (Binance): {len(coins)}")
+        with open(UNI_FILE, "w") as f:
+            json.dump({"date": today, "coins": coins}, f, indent=0)
+        return coins
     for m in cz("/future-markets"):
         s = m.get("symbol", "")
         if not s.endswith(".A") or not m.get("is_perpetual") or m.get("quote_asset") != "USDT":
@@ -279,6 +298,124 @@ def load_coin(sym, czsym, cz_ohlcv, cz_oi, cz_ls):
         met = pd.concat([met, pd.DataFrame(rows)], ignore_index=True)
     met = met.sort_values("t").reset_index(drop=True)
     return k, met
+
+
+# ---------------- данные Binance напрямую (сервер, с 08.12.2026) ----------------
+BN = os.environ.get("L3_SOURCE") == "binance"
+FAPI = "https://fapi.binance.com"
+CACHE_DIR = os.path.join(os.environ.get("DELTA_DATA") or os.path.expanduser("~/delta-data"), "l3_cache")
+_bn_sess = requests.Session()
+
+
+def bget(path, params=None):
+    for i in range(4):
+        try:
+            r = _bn_sess.get(FAPI + path, params=params, timeout=20)
+            if r.status_code == 200:
+                return r.json()
+            if r.status_code in (418, 429):
+                time.sleep(30 * (i + 1))
+                continue
+            if r.status_code == 400:
+                return None
+        except requests.RequestException:
+            pass
+        time.sleep(2 * (i + 1))
+    return None
+
+
+def bn_klines(sym, start_ms):
+    rows = []
+    while True:
+        j = bget("/fapi/v1/klines", {"symbol": sym, "interval": "1h", "startTime": int(start_ms), "limit": 1500})
+        if not j:
+            break
+        rows += [[float(x[0]), float(x[1]), float(x[2]), float(x[3]), float(x[4]), float(x[5]), float(x[7])] for x in j]
+        if len(j) < 1500:
+            break
+        start_ms = float(j[-1][0]) + H
+    return pd.DataFrame(rows, columns=["open_time", "open", "high", "low", "close", "volume", "quote_volume"])
+
+
+def bn_hist(path, field, sym, start_ms):
+    """5-мин ряд (openInterestHist / globalLongShortAccountRatio) с start_ms, только точки ровно на часах."""
+    out, t0 = [], int(start_ms)
+    for _ in range(12):
+        j = bget(path, {"symbol": sym, "period": "5m", "startTime": t0, "limit": 500})
+        if not j:
+            break
+        out += [(float(x["timestamp"]), float(x[field])) for x in j if int(x["timestamp"]) % H == 0]
+        if len(j) < 500:
+            break
+        t0 = int(j[-1]["timestamp"]) + 1
+    return out
+
+
+def bn_coin(sym):
+    """1h-свечи и метрики (OI, L/S всех аккаунтов — по часам): кэш на диске + хвост из API Binance."""
+    os.makedirs(CACHE_DIR, exist_ok=True)
+    path = os.path.join(CACHE_DIR, f"{sym}.pkl")
+    now_ms = time.time() * 1000
+    k = met = None
+    if os.path.exists(path):
+        try:
+            k, met = pd.read_pickle(path)
+        except Exception:  # noqa: BLE001
+            k = met = None
+    if met is not None and len(met) and now_ms - met.t.max() > 25 * 24 * H:     # API даёт метрики только за 30 дней
+        k = met = None
+    if met is None:
+        day = dt.datetime.now(dt.timezone.utc).date()
+        start = day - dt.timedelta(days=DAYS_BACK)
+        m = PL.metrics(sym, {start + dt.timedelta(days=i) for i in range(DAYS_BACK)})
+        met = (m[m.t % H == 0][["t", "oi", "glob"]].copy() if m is not None and len(m)
+               else pd.DataFrame(columns=["t", "oi", "glob"]))
+        k = bn_klines(sym, now_ms - DAYS_BACK * 24 * H)
+    else:
+        last = k.open_time.max() if len(k) else now_ms - DAYS_BACK * 24 * H
+        k = pd.concat([k, bn_klines(sym, last + H)], ignore_index=True)
+    mlast = met.t.max() if len(met) else now_ms - 29 * 24 * H
+    oi = bn_hist("/futures/data/openInterestHist", "sumOpenInterest", sym, mlast + 1)
+    ls = bn_hist("/futures/data/globalLongShortAccountRatio", "longShortRatio", sym, mlast + 1)
+    if oi or ls:
+        add = pd.merge(pd.DataFrame(oi, columns=["t", "oi"]), pd.DataFrame(ls, columns=["t", "glob"]), on="t", how="outer")
+        met = pd.concat([met, add], ignore_index=True)
+    cut = now_ms - (DAYS_BACK + 2) * 24 * H
+    k = k[k.open_time >= cut].drop_duplicates("open_time").sort_values("open_time").reset_index(drop=True)
+    met = met[met.t >= cut].drop_duplicates("t", keep="last").sort_values("t").reset_index(drop=True)
+    pd.to_pickle((k, met), path)
+    k = k[k.open_time + H <= now_ms].reset_index(drop=True)                     # только закрытые свечи
+    return k, met
+
+
+def bn_check(st):
+    """Все монеты сразу после закрытия часа, данные Binance. Сигналы за последние 2 часа (повторов нет — st['sent'])."""
+    t0 = time.time()
+    coins = universe()
+    follow(st, coins)
+
+    def work(s):
+        try:
+            k, met = bn_coin(s)
+            g = met.glob.dropna() if len(met) else []
+            if len(g) and float(g.iloc[-1]) >= SCAN_LS:          # толпа не в шортах — карту не считаем (как раньше)
+                return s, []
+            return s, condition_series(k, met, coins[s]["cap"])
+        except Exception as e:  # noqa: BLE001
+            log(s, "ошибка:", repr(e))
+            return s, []
+
+    with ThreadPoolExecutor(4) as ex:
+        res = dict(ex.map(work, sorted(coins)))
+    hits = []
+    for s, ser in res.items():
+        if ser:
+            hits += [(s, r) for r in fresh_hits(ser, 2)]
+            seen_log(s, ser, 2)
+    n = send_signals(st, coins, hits, "Binance")
+    log(f"проверка Binance: монет {len(coins)}, с данными {sum(1 for v in res.values() if v)}, сигналов {n}, "
+        f"{time.time() - t0:.0f} с")
+    persist(st, "l3: state (Binance)")
 
 
 def condition_series(k, met, cap, hours=28):
@@ -680,6 +817,14 @@ def main():
         return
     started = time.time()
     run_for = float(os.environ.get("RUN_HOURS", "5.0")) * 3600
+    if BN:
+        bn_check(st)                                           # при старте: заполнить кэш и проверить последние часы
+        while time.time() - started < run_for:
+            close = (int(time.time() // 3600) + 1) * 3600
+            sleep_until(close + 75)                            # свеча закрыта, точки OI и L/S на закрытии появились
+            bn_check(st)
+        persist(st)
+        return
     coins, short, _, _ = full_check(st)                      # при старте: страховка и короткий список
     last_close = None
     while time.time() - started < run_for:
