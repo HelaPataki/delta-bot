@@ -17,7 +17,8 @@ import pandas as pd
 
 import funding_sec as FS
 
-OUT = "results/funding_long_stop"
+SHORT = os.environ.get("FLS_SIDE") == "short"     # шорт после сильного минусового фандинга (≤ −3% на 8 ч), 2026 с ночью
+OUT = "results/funding_short_stop" if SHORT else "results/funding_long_stop"
 SEC = 1000
 ENTRIES = (2, 3)
 EXITS = (5, 10, 15, 30)
@@ -26,6 +27,14 @@ FEE, SLIP = 0.1, 0.1
 
 
 def events():
+    if SHORT:
+        A = pd.read_csv("results/funding_sec_2026_night/funding_sec_all.csv.gz", usecols=["symbol", "t", "год", "фандинг 8ч"])
+        A = A[A["фандинг 8ч"] <= -3].copy()
+        A["сила"] = "≤ −3%"
+        hk = pd.to_datetime(A.t, unit="ms", utc=True).dt.tz_convert("Europe/Kyiv").dt.hour
+        A["ночь"] = (hk >= 23) | (hk < 7)
+        A["день"] = pd.to_datetime(A.t, unit="ms").dt.date
+        return A
     A = pd.read_csv("results/funding_sec_long/funding_sec_all.csv.gz", usecols=["symbol", "t", "год", "сила", "фандинг 8ч", "ночь"])
     A["день"] = pd.to_datetime(A.t, unit="ms").dt.date
     return A
@@ -51,13 +60,14 @@ def day_events(args):
             if j >= len(t):
                 continue
             ep = p[j]
-            run_min = np.minimum.accumulate(p[j:])
+            pp = (2 * ep - p) if SHORT else p             # шорт: зеркалим цену относительно входа
+            run_min = np.minimum.accumulate(pp[j:])
             tt = t[j:]
             for x in EXITS:
                 k = int(np.searchsorted(tt, T + x * 60 * SEC)) - 1
                 if k < 0:
                     continue
-                fin = (p[j + k] / ep - 1) * 100
+                fin = (pp[j + k] / ep - 1) * 100
                 worst = (run_min[k] / ep - 1) * 100
                 for s in STOPS:
                     key = f"вход {e}с, {x} мин, " + ("без стопа" if s is None else f"стоп {s}%")
@@ -84,10 +94,12 @@ def shard():
 
 def combine():
     A = pd.concat(pd.read_csv(f) for f in glob.glob(f"{OUT}/parts/p*.csv.gz")).reset_index(drop=True)
-    out = ["# Лонг после плюсового фандинга: стоп и время удержания", "", __doc__.strip(), "",
+    out = ["# " + ("Шорт после фандинга ≤ −3%" if SHORT else "Лонг после плюсового фандинга") + ": стоп и время удержания", "", __doc__.strip(), "",
            f"Выплат: {len(A)}.", "Ячейка: средний итог % цены на сделку (без плеча), в скобках — доля в плюсе.", ""]
     groups = [("+0,3…0,5%", A[A["сила"] == "+0,3…0,5%"]), ("+0,5…1%", A[A["сила"] == "+0,5…1%"]),
               ("≥ +1%", A[A["сила"] == "≥ +1%"]), ("все ≥ +0,5%", A[A["сила"] != "+0,3…0,5%"]), ("все", A)]
+    if SHORT:
+        groups = [("≤ −3% (шорт)", A), ("≤ −3%, только день 07–23", A[~A["ночь"].astype(bool)])]
     for e in ENTRIES:
         for name, x in groups:
             rows = []
@@ -109,8 +121,8 @@ def combine():
                     f"стоп 2% {y['вход 3с, 5 мин, стоп 2%'].mean():+.2f}%, стоп 3% {y['вход 3с, 5 мин, стоп 3%'].mean():+.2f}% "
                     f"({len(y)} сделок)."]
     os.makedirs(OUT, exist_ok=True)
-    A.to_csv(f"{OUT}/funding_long_stop_all.csv.gz", index=False)
-    with open(f"{OUT}/funding_long_stop_summary.md", "w") as f:
+    A.to_csv(f"{OUT}/{os.path.basename(OUT)}_all.csv.gz", index=False)
+    with open(f"{OUT}/{os.path.basename(OUT)}_summary.md", "w") as f:
         f.write("\n".join(out))
     print("\n".join(out))
 
