@@ -260,17 +260,72 @@ def decide(st, batch, md):
             tg(f"🤖⚪️ {head}: {why} — пропуск")
             continue
         if s["entry"] == "touch":
-            st["touch"].append({**s, "prev": price(s["sym"])})
+            o = {**s, "prev": price(s["sym"])}
+            if md == "live" and not place_limit(o, head):
+                continue
+            st["touch"].append(o)
             tg(f"🤖⏳ {head}: жду касания {s['level']:g} до {kyiv(int(s['expires'] * 1000), '%H:%M')}"
+               + (" — заявка уже стоит на бирже, вход сработает мгновенно" if o.get("oid") else "")
                + (" (БУМАГА)" if md == "paper" else ""))
             continue
         open_pos(st, s, md)
 
 
-def open_pos(st, s, md):
+def place_limit(o, head):
+    """Дельта-лонг: если цена выше уровня — сразу ставим на бирже лимитную покупку по уровню (вход в момент касания,
+    без задержки опроса). Если цена уже ниже уровня — следим сами, как раньше. False — входить не надо (причина отправлена)."""
+    sym = o["sym"]
+    px = o.get("prev")
+    if not px or px <= o["level"]:
+        return True
+    ex = positions()
+    if ex is None or ex.get(sym):
+        tg(f"🤖⚪️ {head}: " + ("биржа не ответила (позиции)" if ex is None else "на бирже уже есть позиция по монете (не моя)")
+           + " — пропуск")
+        return False
+    sz, why = size_for(None, sym, "live")
+    if sz is None:
+        tg(f"🤖⚪️ {head}: {why} — пропуск")
+        return False
+    margin, notional = sz
+    tick, step = L.rules(sym)[0], L.rules(sym)[1]
+    qty = L.fmt(notional / o["level"], step)
+    if float(qty) <= 0:
+        tg(f"🤖⚪️ {head}: слишком маленький объём — пропуск")
+        return False
+    L.signed("POST", "/fapi/v1/marginType", {"symbol": sym, "marginType": "ISOLATED"})
+    L.signed("POST", "/fapi/v1/leverage", {"symbol": sym, "leverage": LEV})
+    p = {"symbol": sym, "side": "BUY", "type": "LIMIT", "timeInForce": "GTC", "quantity": qty,
+         "price": L.fmt(o["level"], tick), "newOrderRespType": "ACK"}
+    if dual():
+        p["positionSide"] = pos_side("BUY")
+    c, j, _, _ = L.signed("POST", "/fapi/v1/order", p)
+    if c == 200 and j.get("orderId"):
+        o.update(oid=j["orderId"], margin=margin)
+    else:
+        log("лимитная заявка не встала, слежу сам:", c, str(j)[:200])
+    return True
+
+
+def order_state(sym, oid):
+    c, j, _, _ = L.signed("GET", "/fapi/v1/order", {"symbol": sym, "orderId": oid})
+    return j if c == 200 else None
+
+
+def cancel_limit(o):
+    """Снять заявку; вернуть (исполнено кол-во, средняя цена) с учётом того, что могло исполниться в последний момент."""
+    L.signed("DELETE", "/fapi/v1/order", {"symbol": o["sym"], "orderId": o["oid"]})
+    j = order_state(o["sym"], o["oid"]) or {}
+    return float(j.get("executedQty") or 0), float(j.get("avgPrice") or 0), j.get("executedQty")
+
+
+def open_pos(st, s, md, filled=None):
+    """filled = (цена, кол-во, залог) — позиция уже открыта лимитной заявкой, осталось поставить стоп/тейк."""
     sym, side = s["sym"], s["side"]
     head = f"{'🔴 ШОРТ' if side == 'SELL' else '🟢 ЛОНГ'} {s['strat']} · {sym}"
     tag = " (БУМАГА — без сделки)" if md == "paper" else ""
+    if filled:
+        return protect(st, s, md, head, tag, filled[0], filled[1], filled[2], time.time())
     if md == "live":
         ex = positions()
         if ex is None:
@@ -305,6 +360,13 @@ def open_pos(st, s, md):
             return
         entry = float(j.get("avgPrice") or 0) or px
         qty = j.get("executedQty") or qty
+    return protect(st, s, md, head, tag, entry, qty, margin, opened)
+
+
+def protect(st, s, md, head, tag, entry, qty, margin, opened):
+    sym, side = s["sym"], s["side"]
+    tick = L.rules(sym)[0]
+    sl_id = tp_id = None
     sgn = 1 if side == "BUY" else -1
     sl_px = entry * (1 - sgn * s["sl_pct"] / 100)
     tp_px = entry * (1 + sgn * s["tp_pct"] / 100) if s.get("tp_pct") else None
@@ -333,6 +395,10 @@ def open_pos(st, s, md):
        f"Стоп {L.fmt(sl_px, tick)} ({-s['sl_pct'] * sgn:+.1f}%) · {tp_txt}\n"
        + (f"Безубыток после {sgn * s['be_pct']:+g}%\n" if s.get("be_pct") else "")
        + f"Закрыть по времени: {kyiv(int(close_at * 1000))}\nСлотов занято: {len(st['pos'])} из {SLOTS}")
+    if len(st["pos"]) + cal_reserved(time.time()) >= SLOTS:          # слоты кончились — заявки на уровне снять
+        for o in st["touch"]:
+            if o.get("oid"):
+                o["slots_full"] = True
 
 
 def finish(st, p, reason, exit_px=None):
@@ -371,6 +437,29 @@ def manage(st, md_now):
     keep = []
     for o in st["touch"]:
         CUR["id"] = o["id"]
+        if o.get("oid"):                                    # заявка стоит на бирже
+            head = f"🟢 ЛОНГ {o['strat']} · {o['sym']}"
+            j = order_state(o["sym"], o["oid"])
+            if j is None:
+                keep.append(o)
+                continue
+            if j.get("status") == "FILLED":
+                open_pos(st, o, md_now, filled=(float(j["avgPrice"]), j["executedQty"], o["margin"]))
+                continue
+            if j.get("status") in ("CANCELED", "EXPIRED", "REJECTED") and not float(j.get("executedQty") or 0):
+                tg(f"🤖⚠️ {head}: биржа сняла заявку ({j.get('status')}) — отмена, слот свободен")
+                continue
+            if o.get("slots_full") or now > o["expires"]:
+                q, ap, q_s = cancel_limit(o)
+                if q > 0:                                    # успела исполниться (частично) — защищаем то, что есть
+                    open_pos(st, o, md_now, filled=(ap, q_s, o["margin"] * q / max(float(j.get("origQty") or q), q)))
+                elif o.get("slots_full"):
+                    tg(f"🤖⚪️ {head}: все слоты заняты — заявку на уровне {o['level']:g} снял")
+                else:
+                    tg(f"🤖⏰ {head}: уровень {o['level']:g} за 4 ч не задет — заявку снял, слот свободен")
+                continue
+            keep.append(o)
+            continue
         px = price(o["sym"])
         hit = px is not None and o.get("prev") is not None and min(px, o["prev"]) <= o["level"] <= max(px, o["prev"])
         if hit:
@@ -492,7 +581,8 @@ def main():
     L.OFFSET = off or 0
     st = load()
     md = mode()
-    tg(f"🤖 Торгующий бот запущен. Режим: {'БУМАГА (без сделок)' if md == 'paper' else 'ТОРГОВЛЯ' if md == 'live' else 'выключен'}.\n"
+    say = log if common.restarted_cleanly("trader") else tg     # после обновления кода — молча
+    say(f"🤖 Торгующий бот запущен. Режим: {'БУМАГА (без сделок)' if md == 'paper' else 'ТОРГОВЛЯ' if md == 'live' else 'выключен'}.\n"
        f"Открытых сделок бота: {len(st['pos'])}, ждут касания уровня: {len(st['touch'])}.")
     last_manage = 0
     import datetime as dt
@@ -514,7 +604,7 @@ def main():
                     decide(st, batch, md)
             elif md == "off":
                 st["pending"] = []
-            if time.time() - last_manage >= (5 if st["touch"] else 15):
+            if time.time() - last_manage >= (2 if any(o.get("oid") for o in st["touch"]) else 5 if st["touch"] else 15):
                 manage(st, md)
                 last_manage = time.time()
             k = dt.datetime.now(common.KYIV)

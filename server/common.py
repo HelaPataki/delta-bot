@@ -1,6 +1,8 @@
 """Общее для серверных ботов delta-bot (Vultr Tokyo): Telegram, Binance REST, время, пути."""
 import datetime as dt
 import os
+import signal
+import sys
 import time
 from zoneinfo import ZoneInfo
 
@@ -70,3 +72,20 @@ def server_time():
         return None, None, None
     st = j["serverTime"]
     return st, round(st - (t0 + t1) / 2 * 1000), round((t1 - t0) * 1000)
+
+
+def restarted_cleanly(name):
+    """Сообщение «запущен» нужно только после сбоя или перезагрузки сервера, а не после каждого обновления кода.
+    Ставит обработчик штатной остановки (systemd шлёт SIGTERM при обновлении) и говорит, была ли прошлая остановка штатной."""
+    flag = os.path.join(DATA, f".clean_stop_{name}")
+    clean = os.path.exists(flag)
+    if clean:
+        os.remove(flag)
+
+    def stop(*_):
+        try:
+            open(flag, "w").close()
+        finally:
+            sys.exit(0)
+    signal.signal(signal.SIGTERM, stop)
+    return clean

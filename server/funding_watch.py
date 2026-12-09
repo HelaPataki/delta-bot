@@ -18,7 +18,7 @@ import os
 import time
 import traceback
 
-from common import DATA, KYIV, get, kyiv, log, server_time, tg
+from common import DATA, KYIV, get, kyiv, log, restarted_cleanly, server_time, tg
 
 FEE, STOP = 0.1, 3.0
 DELAYS = (0, 0.1, 0.25, 0.5, 1, 2, 3, 5)
@@ -179,7 +179,8 @@ PARTS = [("Торгующий бот", os.path.join(DATA, "trader_state.json"), 
          ("L3", os.path.join(DATA, "l3_status.csv"), 80 * 60),
          ("Календарь (листинг, разблокировка)", os.path.join(APP, "calendar_state.json"), 2 * 3600 + 10 * 60),
          ("Замер скорости Binance", os.path.join(DATA, "latency.csv"), 80 * 60),
-         ("Сбор стакана и ликвидаций", os.path.join(DATA, "book_state.json"), 15 * 60)]
+         ("Сбор стакана и ликвидаций", os.path.join(DATA, "book_state.json"), 15 * 60),
+         ("Ежемесячная самопроверка", os.path.join(DATA, "selfcheck_alive.txt"), 40 * 60)]
 
 
 def book_line():
@@ -218,7 +219,8 @@ def watchdog(alarm):
 
 def main():
     st, off, rtt = server_time()
-    tg(f"🚀 Сервер delta-bot запущен (Токио). Режим: наблюдение за фандингом, без сделок.\n"
+    say = log if restarted_cleanly("watch") else tg              # после обновления кода — молча
+    say(f"🚀 Сервер delta-bot запущен (Токио). Режим: наблюдение за фандингом, без сделок.\n"
        f"Отклик Binance: {rtt} мс, отклонение часов: {off} мс.")
     planned, done = {}, set()
     stats = {"pay": 0, "rows": 0}

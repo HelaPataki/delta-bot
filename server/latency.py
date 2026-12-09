@@ -21,7 +21,7 @@ import time
 import traceback
 from urllib.parse import urlencode
 
-from common import DATA, FAPI, KYIV, S, get, kyiv, log, server_time, tg
+from common import DATA, FAPI, KYIV, S, get, kyiv, log, restarted_cleanly, server_time, tg
 
 KEY = os.environ.get("BINANCE_API_KEY", "")
 SECRET = os.environ.get("BINANCE_API_SECRET", "").encode()
@@ -191,7 +191,8 @@ def main():
     st, off, rtt = server_time()                       # второй раз — по уже открытому соединению
     OFFSET = off or 0
     day_rows = cycle("при запуске")
-    summary(day_rows, f"⏱ Замер скорости Binance (сервер Токио), {kyiv(int(time.time() * 1000))}")
+    if not restarted_cleanly("latency"):                       # после обновления кода — без сообщения
+        summary(day_rows, f"⏱ Замер скорости Binance (сервер Токио), {kyiv(int(time.time() * 1000))}")
     day_file = os.path.join(DATA, "latency_summary_day.txt")      # дата последнего вечернего итога (переживает перезапуск)
     try:
         last_day = dt.date.fromisoformat(open(day_file).read().strip())

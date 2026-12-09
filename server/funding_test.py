@@ -321,8 +321,7 @@ def main():
             if T - now > 100:
                 time.sleep(min(60, T - now - 95))
                 continue
-            h = dt.datetime.fromtimestamp(T, KYIV).hour
-            if not (7 <= h < 23) or os.path.exists(STOPFILE):
+            if os.path.exists(STOPFILE):                   # ночью тоже проверяем (09.12: ночные случаи ловим)
                 time.sleep(T - now + 5)
                 continue
             cand = candidate(T * 1000)
