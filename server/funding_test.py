@@ -127,6 +127,7 @@ def run_test(T, cand, control, phase2=False, delay_s=None):
     if position_amt(sym):
         log("пропуск: по монете уже есть позиция", sym)
         return None
+    L.signed("POST", "/fapi/v1/marginType", {"symbol": sym, "marginType": "ISOLATED"})   # как у торгующего бота
     L.signed("POST", "/fapi/v1/leverage", {"symbol": sym, "leverage": LEVERAGE})
     _, off, _ = server_time()
     L.OFFSET = off or L.OFFSET
