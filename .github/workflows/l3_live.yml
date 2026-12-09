@@ -42,6 +42,18 @@ jobs:
           hb=$(cat server_data/heartbeat.txt 2>/dev/null || echo 0)
           age=$(( $(date +%s) - hb ))
           if [ "$age" -lt 9000 ]; then echo "Сервер жив ($age с назад) — бот работает там, здесь пропускаю"; echo "skip=1" >> "$GITHUB_OUTPUT"; else echo "skip=0" >> "$GITHUB_OUTPUT"; fi
+          # тревога в Telegram, если сервер замолчал (этот бот запускается каждый час — одно сообщение на этап)
+          msg=""
+          if [ "$age" -ge 5400 ] && [ "$age" -lt 9000 ]; then
+            msg="⚠️ Сервер в Токио молчит $((age / 60)) мин. Торгующий бот и сигналы — на нём. Открытые сделки защищены стопами на бирже. Проверь сервер в Vultr (Running?) и напиши Claude."
+          elif [ "$age" -ge 9000 ] && [ "$age" -lt 12600 ]; then
+            msg="🚨 Сервер молчит больше 2,5 ч. Сигналы теперь идут с GitHub (как раньше), но АВТОТОРГОВЛИ НЕТ и выхода по времени тоже. Открой Vultr → сервер → Restart, и напиши Claude."
+          elif [ "$age" -ge 12600 ] && [ $(( age % 21600 )) -lt 3600 ]; then
+            msg="🚨 Сервер всё ещё молчит ($((age / 3600)) ч). Автоторговли нет, сигналы с GitHub."
+          fi
+          if [ -n "$msg" ] && [ -n "${{ secrets.TG_TOKEN }}" ]; then
+            curl -s -o /dev/null --data-urlencode "chat_id=${{ secrets.TG_CHAT }}" --data-urlencode "text=$msg" "https://api.telegram.org/bot${{ secrets.TG_TOKEN }}/sendMessage" || true
+          fi
       - if: steps.srv.outputs.skip != '1'
         uses: actions/setup-python@v5
         with:

@@ -155,6 +155,8 @@ def daily(stats, night):
     txt = (f"🟢 Сервер жив ({kyiv(now)}).\n"
            f"За сутки: выплат с кандидатами {pays}, монет записано {len(rows)}.\n"
            f"Часы сервера: отклонение от Binance {off} мс, отклик Binance {rtt} мс.")
+    bad = [f"{n} (молчит {m:.0f} мин)" for n, m, b in parts_status() if b]
+    txt += "\n" + ("Все части сервера работают ✅" if not bad else "⚠️ Не отвечают: " + "; ".join(bad))
     nt = [r for r in rows if not (7 <= dt.datetime.fromtimestamp(r["_t"] / 1000, KYIV).hour < 23)]
     if nt:
         txt += f"\n\n🌙 Ночные выплаты (23:00–07:00), {len(nt)} монет:"
@@ -168,6 +170,39 @@ def daily(stats, night):
     stats.update(pay=0, rows=0)
 
 
+APP = os.path.expanduser("~/delta-app")
+# сторож: файл, который часть сервера обновляет при каждой работе, и сколько он может молчать
+PARTS = [("Торгующий бот", os.path.join(DATA, "trader_state.json"), 10 * 60),
+         ("Поиск шорта и дельта-лонга (Binance)", os.path.join(DATA, "bsignals.csv"), 4 * 3600 + 15 * 60),
+         ("L3", os.path.join(DATA, "l3_status.csv"), 80 * 60),
+         ("Календарь (листинг, разблокировка)", os.path.join(APP, "calendar_state.json"), 2 * 3600 + 10 * 60),
+         ("Замер скорости Binance", os.path.join(DATA, "latency.csv"), 80 * 60)]
+
+
+def parts_status():
+    """[(название, сколько молчит мин, молчит ли дольше нормы)]"""
+    out = []
+    for name, path, limit in PARTS:
+        try:
+            age = time.time() - os.path.getmtime(path)
+        except OSError:
+            age = 1e9
+        out.append((name, age / 60, age > limit))
+    return out
+
+
+def watchdog(alarm):
+    """Раз в 5 мин: если часть сервера замолчала дольше нормы — сообщение (одно на случай), и когда ожила."""
+    for name, mins, bad in parts_status():
+        if bad and name not in alarm:
+            alarm[name] = time.time()
+            tg(f"🚨 Сервер: «{name}» молчит {mins:.0f} мин (норма — меньше {[x[2] for x in PARTS if x[0] == name][0] // 60} мин).\n"
+               "Сервер сам перезапускает упавшие части; если через час не оживёт — напиши Claude.")
+        elif not bad and name in alarm:
+            alarm.pop(name)
+            tg(f"✅ Сервер: «{name}» снова работает.")
+
+
 def main():
     st, off, rtt = server_time()
     tg(f"🚀 Сервер delta-bot запущен (Токио). Режим: наблюдение за фандингом, без сделок.\n"
@@ -177,6 +212,7 @@ def main():
     last_day = None
     last_err = 0
     night = []
+    alarm, last_wd = {}, time.time()           # сторож начинает через 15 мин после старта (части успеют запуститься)
     while True:
         try:
             now_ms = int(time.time() * 1000)
@@ -206,6 +242,8 @@ def main():
                 if T < now_ms - 6 * 3_600_000:
                     planned.pop(T, None)
                     done.discard(T)
+            if time.time() - last_wd > 900 and int(time.time()) % 300 < 15:
+                watchdog(alarm)
             # 3) раз в сутки в 09:00 Киев
             k = dt.datetime.now(KYIV)
             if k.hour == 9 and last_day != k.date():
