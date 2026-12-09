@@ -612,6 +612,10 @@ def main():
        f"Открытых сделок бота: {len(st['pos'])}, ждут касания уровня: {len(st['touch'])}.")
     last_manage = 0
     import datetime as dt
+    import sys
+    import preflight
+    me = sys.modules[__name__]
+    last_check = ""
     last_daily = st.get("last_daily") or dt.datetime.now(common.KYIV).date().isoformat()   # первый отчёт — завтра в 09:00
     while True:
         try:
@@ -634,6 +638,12 @@ def main():
                 manage(st, md)
                 last_manage = time.time()
             k = dt.datetime.now(common.KYIV)
+            hk = k.strftime("%d %H")
+            if last_check != hk and (k.minute >= 50 or (not last_check and 4 <= k.minute <= 56)) and not st["pending"]:
+                last_check = hk                       # раз в час в :50 (и сразу после запуска) — связь с биржей
+                L.OFFSET = common.clock_offset()
+                if preflight.hourly(me):
+                    preflight.full(me)
             if k.hour >= 9 and last_daily != k.date().isoformat():
                 last_daily = st["last_daily"] = k.date().isoformat()
                 daily(st, md)
