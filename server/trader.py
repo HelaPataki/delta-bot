@@ -129,6 +129,35 @@ def price(sym):
     return float(j["price"]) if j else None
 
 
+# ---------------- фандинг для шорта (short_fund_exit, 09.12.2026) ----------------
+FUND_IN_MAX, FUND_OUT_MAX = -0.5, -0.3     # % в час: не входить, если последняя выплата хуже; выйти до выплаты хуже
+_fi = {"t": 0, "h": {}}
+
+
+def fund_hours(sym):
+    """Интервал выплат монеты, ч (Binance часто переводит монеты с экстремальным фандингом на 1–4 ч)."""
+    if time.time() - _fi["t"] > 600:
+        j = get("/fapi/v1/fundingInfo", tries=2)
+        if j:
+            _fi.update(t=time.time(), h={x["symbol"]: int(x.get("fundingIntervalHours") or 8) for x in j})
+    return _fi["h"].get(sym, 8)
+
+
+def fund_last_ph(sym):
+    j = get("/fapi/v1/fundingRate", {"symbol": sym, "limit": 1}, tries=2)
+    if not j:
+        return None
+    return float(j[-1]["fundingRate"]) * 100 / fund_hours(sym)
+
+
+def fund_next(sym):
+    """(предсказанная ставка следующей выплаты, % в час; время выплаты, с)."""
+    j = get("/fapi/v1/premiumIndex", {"symbol": sym}, tries=2)
+    if not j:
+        return None, None
+    return float(j["lastFundingRate"]) * 100 / fund_hours(sym), int(j["nextFundingTime"]) / 1000
+
+
 LAST_ERR = {"txt": ""}
 
 
@@ -357,6 +386,12 @@ def open_pos(st, s, md, filled=None):
     tag = " (БУМАГА — без сделки)" if md == "paper" else ""
     if filled:
         return protect(st, s, md, head, tag, filled[0], filled[1], filled[2], time.time())
+    if s["strat"] == "шорт":
+        fl = fund_last_ph(sym)
+        if fl is not None and fl <= FUND_IN_MAX:
+            tg(f"🤖⚪️ {head}: последняя выплата фандинга {fl:.2f}% в час (хуже {FUND_IN_MAX}%) — на истории такие шорты "
+               f"в минусе из-за платы, пропуск")
+            return
     if md == "live":
         ex = positions()
         if ex is None:
@@ -453,7 +488,7 @@ def finish(st, p, reason, exit_px=None):
              "вход": p["entry"], "выход": exit_px or "", "сумма $": round(p["notional"], 2), "причина": reason,
              "итог % цены": round(pct, 2) if pct is not None else "", "итог $": round(usd, 4),
              "комиссия $": round(fee, 4), "фандинг $": round(fund, 4)})
-    icon = {"стоп": "🛑", "тейк": "🎯", "подвижный стоп": "🎯", "время": "⏰", "безубыток": "⚪️"}.get(reason, "🤖")
+    icon = {"стоп": "🛑", "тейк": "🎯", "подвижный стоп": "🎯", "время": "⏰", "безубыток": "⚪️", "фандинг": "💸"}.get(reason, "🤖")
     tg(f"{icon} ЗАКРЫТО ({reason}) · {'🔴 ШОРТ' if sgn < 0 else '🟢 ЛОНГ'} {p['strat']} · {p['sym']}"
        + (" (БУМАГА)" if p["mode"] == "paper" else "") + "\n"
        f"Вход {L.fmt(p['entry'], tick)} → выход {L.fmt(exit_px, tick) if exit_px else '?'}"
@@ -527,16 +562,26 @@ def manage(st, md_now):
             continue
         fav = sgn * (px / p["entry"] - 1) * 100
         p["max_fav"] = max(p.get("max_fav", 0.0), fav)
-        if now >= p["close_at"]:
+        reason = "время" if now >= p["close_at"] else None
+        if not reason and p["strat"] == "шорт" and p["side"] == "SELL":
+            if not p.get("nf") or now > p["nf"]:
+                p["nf"] = fund_next(p["sym"])[1]
+            if p.get("nf") and 10 < p["nf"] - now <= 90:             # за 90…10 с до выплаты смотрим ставку
+                r, _ = fund_next(p["sym"])
+                if r is not None and r <= FUND_OUT_MAX:
+                    reason = "фандинг"
+                    tg(f"🤖💸 {p['sym']}: следующая выплата фандинга {r:.2f}% в час (хуже {FUND_OUT_MAX}%) — "
+                       f"закрываю шорт до выплаты")
+        if reason:
             if p["mode"] == "live":
                 cancel_algos(p["sym"])
                 c, j, _, _ = market(p["sym"], opp(p["side"]), p["qty"], close_side=p["side"])
                 if c != 200:
-                    tg(f"🚨 {p['sym']}: не смог закрыть по времени: {str(j)[:200]} — закрой вручную!")
+                    tg(f"🚨 {p['sym']}: не смог закрыть ({reason}): {str(j)[:200]} — закрой вручную!")
                     continue
-                finish(st, p, "время", float(j.get("avgPrice") or 0) or px)
+                finish(st, p, reason, float(j.get("avgPrice") or 0) or px)
             else:
-                finish(st, p, "время", px)
+                finish(st, p, reason, px)
             continue
         if p["mode"] == "paper":                              # бумага: стоп/тейк/подвижный стоп считаем сами
             stop = p["sl"]
