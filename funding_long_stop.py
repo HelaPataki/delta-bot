@@ -28,7 +28,8 @@ FEE, SLIP = 0.1, 0.1
 
 def events():
     if SHORT:
-        A = pd.read_csv("results/funding_sec_2026_night/funding_sec_all.csv.gz", usecols=["symbol", "t", "год", "фандинг 8ч"])
+        A = pd.concat(pd.read_csv(f, usecols=["symbol", "t", "год", "фандинг 8ч"])
+                      for f in sorted(glob.glob("results/funding_sec_20*_night/funding_sec_all.csv.gz")))
         A = A[A["фандинг 8ч"] <= -3].copy()
         A["сила"] = "≤ −3%"
         hk = pd.to_datetime(A.t, unit="ms", utc=True).dt.tz_convert("Europe/Kyiv").dt.hour
