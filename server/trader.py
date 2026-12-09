@@ -134,9 +134,10 @@ FUND_IN_MAX, FUND_OUT_MAX = -0.5, -0.3     # % в час: не входить, �
 _fi = {"t": 0, "h": {}}
 
 
-def fund_hours(sym):
-    """Интервал выплат монеты, ч (Binance часто переводит монеты с экстремальным фандингом на 1–4 ч)."""
-    if time.time() - _fi["t"] > 600:
+def fund_hours(sym, fresh=False):
+    """Интервал выплат монеты, ч (Binance часто переводит монеты с экстремальным фандингом на 1–4 ч — внезапно,
+    как IOTX 09.12: было 8 ч, стало 1 ч). fresh — без кэша (перед выплатой)."""
+    if fresh or time.time() - _fi["t"] > 600:
         j = get("/fapi/v1/fundingInfo", tries=2)
         if j:
             _fi.update(t=time.time(), h={x["symbol"]: int(x.get("fundingIntervalHours") or 8) for x in j})
@@ -155,7 +156,7 @@ def fund_next(sym):
     j = get("/fapi/v1/premiumIndex", {"symbol": sym}, tries=2)
     if not j:
         return None, None
-    return float(j["lastFundingRate"]) * 100 / fund_hours(sym), int(j["nextFundingTime"]) / 1000
+    return float(j["lastFundingRate"]) * 100 / fund_hours(sym, fresh=True), int(j["nextFundingTime"]) / 1000
 
 
 LAST_ERR = {"txt": ""}
@@ -387,6 +388,7 @@ def open_pos(st, s, md, filled=None):
     if filled:
         return protect(st, s, md, head, tag, filled[0], filled[1], filled[2], time.time())
     if s["strat"] == "шорт":
+        fund_hours(sym, fresh=True)
         fl = fund_last_ph(sym)
         if fl is not None and fl <= FUND_IN_MAX:
             tg(f"🤖⚪️ {head}: последняя выплата фандинга {fl:.2f}% в час (хуже {FUND_IN_MAX}%) — на истории такие шорты "
