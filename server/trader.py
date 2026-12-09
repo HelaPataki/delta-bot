@@ -200,6 +200,10 @@ def algo(sym, pside, otype, trigger=None, qty=None, activate=None, callback=None
         p.update({"quantity": qty, "activatePrice": L.fmt(activate, tick), "callbackRate": f"{callback:.1f}"})
         if not dual():
             p["reduceOnly"] = "true"
+    elif qty:                                  # стоп на кол-во (перенос стопа: два «closePosition» сразу биржа не даёт, -4130)
+        p.update({"triggerPrice": L.fmt(trigger, tick), "quantity": qty})
+        if not dual():
+            p["reduceOnly"] = "true"
     else:
         p.update({"triggerPrice": L.fmt(trigger, tick), "closePosition": "true"})
     c, j, _, _ = L.signed("POST", "/fapi/v1/algoOrder", p)
@@ -548,7 +552,7 @@ def manage(st, md_now):
                 continue
         if p.get("be_pct") and not p["be_done"] and fav >= p["be_pct"]:      # листинг: стоп на вход
             if p["mode"] == "live":
-                new_id, info = algo(p["sym"], p["side"], "STOP_MARKET", trigger=p["entry"])
+                new_id, info = algo(p["sym"], p["side"], "STOP_MARKET", trigger=p["entry"], qty=p["qty"])
                 if new_id:
                     cancel_algo(p["sl_id"])
                     p["sl_id"] = new_id

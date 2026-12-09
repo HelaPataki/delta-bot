@@ -15,7 +15,7 @@ import latency as L
 import common
 from common import DATA, log
 
-FULL_TAG = "2026-12-09a"
+FULL_TAG = "2026-12-09b"
 FULL_MARK = os.path.join(DATA, "preflight_full.txt")
 SYM = "DOGEUSDT"
 
@@ -87,7 +87,7 @@ def full(T):
             T.cancel_algo(tp)
             tr, info = T.algo(SYM, side, "TRAILING_STOP_MARKET", qty=q, activate=entry * (1 + sgn * 0.172), callback=12.9)
             chk(f"{nm}: подвижный стоп", tr, info)
-            be, info = T.algo(SYM, side, "STOP_MARKET", trigger=entry * (1 - sgn * 0.2))     # «перенос стопа»: новый, потом снять старый
+            be, info = T.algo(SYM, side, "STOP_MARKET", trigger=entry * (1 - sgn * 0.2), qty=q)     # «перенос стопа»: новый, потом снять старый
             chk(f"{nm}: перенос стопа", be, info)
             T.cancel_algo(sl)
             T.cancel_algos(SYM)
