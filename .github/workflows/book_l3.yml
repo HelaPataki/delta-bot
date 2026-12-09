@@ -9,7 +9,6 @@ permissions:
 env:
   DIR: results/book_l3
   KIND: l3
-  BOOK_DEBUG: "1"
 
 jobs:
   shard:

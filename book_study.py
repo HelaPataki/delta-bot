@@ -50,8 +50,9 @@ def book_day(sym, d):
                 df = pd.read_csv(z.open(z.namelist()[0]))
             df.columns = [c.strip().lower() for c in df.columns]
             ts = pd.to_datetime(df["timestamp"], utc=True)
-            df["h"] = (ts.astype("int64") // 10**6) // H * H
-            df["p"] = pd.to_numeric(df["percentage"], errors="coerce").round(1)
+            ms = (ts - pd.Timestamp("1970-01-01", tz="UTC")) // pd.Timedelta("1ms")       # не зависит от точности даты
+            df["h"] = ms.astype("int64") // H * H
+            df["p"] = pd.to_numeric(df["percentage"], errors="coerce").round(1).astype(float)
             df["n"] = pd.to_numeric(df["notional"], errors="coerce")
             out = df.groupby(["h", "p"])["n"].median().unstack()       # час × уровень (накопительно)
         except Exception as e:  # noqa: BLE001
