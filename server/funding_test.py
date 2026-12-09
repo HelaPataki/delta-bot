@@ -85,8 +85,8 @@ def position_amt(sym):
     return sum(float(p.get("positionAmt", 0)) for p in j)
 
 
-def order(sym, side, qty, close=False, pos="SHORT"):
-    p = {"symbol": sym, "side": side, "type": "MARKET", "quantity": qty, "newOrderRespType": "RESULT"}
+def order(sym, side, qty, close=False, pos="SHORT", ack=False):
+    p = {"symbol": sym, "side": side, "type": "MARKET", "quantity": qty, "newOrderRespType": "ACK" if ack else "RESULT"}
     if L._dual:
         p["positionSide"] = pos
     elif close:
@@ -132,21 +132,29 @@ def run_test(T, cand, control, phase2=False, delay_s=None):
     L.OFFSET = off or L.OFFSET
     delay = delay_s if delay_s is not None else (-3.0 if control else (DELAY3 if phase2 else 0.05))
     target = T / 1000 + delay - L.OFFSET / 1000
-    while time.time() < target - 0.5:
-        time.sleep(0.2)
-    while time.time() < target:
-        pass
     st = state()
     st["open"] = {"sym": sym, "qty": qty_s, "pos": pos}            # если сервер перезапустится посреди сделки — закроем при старте
     save_state(st)
-    c, j, t0, t1 = order(sym, o_in, qty_s, pos=pos)
+    while time.time() < target - 1.5:
+        time.sleep(0.2)
+    L.signed("GET", "/fapi/v2/balance")                            # прогрев соединения за ~1 с до входа
+    while time.time() < target:
+        pass
+    c, j, t0, t1 = order(sym, o_in, qty_s, pos=pos, ack=True)
     if c != 200:
         st.pop("open", None)
         save_state(st)
         tg(f"⚠️ Проверка фандинга: биржа не открыла {pos} {sym}: {c} {str(j)[:200]}")
         return None
-    entry = float(j.get("avgPrice") or 0) or mark
     t_ex = int(j.get("updateTime") or 0)
+    entry = mark
+    for _ in range(5):                                              # цену исполнения узнаём после (ответ ACK — быстрый)
+        c3, j3, _, _ = L.signed("GET", "/fapi/v1/order", {"symbol": sym, "orderId": j.get("orderId")})
+        if c3 == 200 and float(j3.get("avgPrice") or 0) > 0:
+            entry = float(j3["avgPrice"])
+            t_ex = int(j3.get("updateTime") or t_ex)
+            break
+        time.sleep(0.3)
     # держим 5 мин (от выплаты), следим за стопом
     end = T / 1000 + HOLD_S - L.OFFSET / 1000
     how = "через 5 мин"
@@ -244,6 +252,13 @@ def phase3_step(st, p3):
     charged = report(T * 1000, r, final=True)
     st = state()
     p3 = st["p3"]
+    late = (r["t_ex"] - T * 1000) / 1000 - d if r["t_ex"] else 0
+    if not charged and late > 0.7:
+        tg(f"🧪 Вход опоздал на {late:.1f} с (ордер шёл {r['lag']} мс) — эту проверку не засчитываю, повторю с входом через "
+           f"{str(d).replace('.', ',')} с. Заодно ясно: через {d + late:.1f} с фандинг НЕ списали.")
+        p3.setdefault("late_ok", []).append(round(d + late, 2))
+        save_state(st)
+        return True
     if charged:
         if d < 3:
             p3["delay"], p3["ok"] = 3.0, 0
@@ -271,6 +286,11 @@ def main():
     _, off, _ = server_time()
     L.OFFSET = off or 0
     st = state()
+    if not st.get("p3_fix1") and st.get("p3"):          # 09.12 14:00 KAT: вход вышел на 4,6 с, а не на 2 — не засчитываем
+        st["p3"]["ok"] = 0
+        st["p3"].setdefault("late_ok", []).append(4.63)
+        st["p3_fix1"] = True
+        save_state(st)
     log("проверка фандинга: уже сделано", st["done"], "из", MAX_TESTS)
     if st.get("open"):                                  # сделка осталась открытой после перезапуска — закрыть
         o = st["open"]
