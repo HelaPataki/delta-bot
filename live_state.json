@@ -1,16 +1,6 @@
 {
- "last_T": 1796832000,
+ "last_T": 1796846400,
  "orders": [],
- "shorts": [
-  {
-   "sym": "IOTXUSDT",
-   "close_at": 1796918896,
-   "entry_t": 1796832566,
-   "entry": 0.004228,
-   "T": 1796832000,
-   "entry_bar": 1796832540,
-   "checked": 1796832600
-  }
- ],
+ "shorts": [],
  "longs": []
 }
