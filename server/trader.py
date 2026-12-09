@@ -129,16 +129,33 @@ def price(sym):
     return float(j["price"]) if j else None
 
 
+LAST_ERR = {"txt": ""}
+
+
+def ask(path):
+    """Запрос состояния аккаунта с 3 попытками (09.12 18:01 IOTX: один неудачный ответ — и сделка пропущена)."""
+    for i in range(3):
+        c, j, _, _ = L.signed("GET", path)
+        if c == 200:
+            return j
+        LAST_ERR["txt"] = f"{c} {str(j)[:120]}"
+        log("биржа:", path, LAST_ERR["txt"])
+        if isinstance(j, dict) and j.get("code") == -1021:
+            L.OFFSET = 0
+        time.sleep(0.3 * (i + 1))
+    return None
+
+
 def account():
-    c, j, _, _ = L.signed("GET", "/fapi/v2/account")
-    if c != 200:
+    j = ask("/fapi/v2/account")
+    if j is None:
         return None
     return float(j["totalMarginBalance"]), float(j["availableBalance"])
 
 
 def positions():
-    c, j, _, _ = L.signed("GET", "/fapi/v2/positionRisk")
-    if c != 200:
+    j = ask("/fapi/v2/positionRisk")
+    if j is None:
         return None
     out = {}
     for p in j:
@@ -339,7 +356,7 @@ def open_pos(st, s, md, filled=None):
     if md == "live":
         ex = positions()
         if ex is None:
-            tg(f"🤖⚠️ {head}: биржа не ответила (позиции) — не вхожу")
+            tg(f"🤖⚠️ {head}: биржа не ответила (позиции, 3 попытки: {LAST_ERR['txt']}) — не вхожу")
             return
         if ex.get(sym) and not test_pos_same_side(sym, side, ex[sym]):
             tg(f"🤖⚪️ {head}: на бирже уже есть позиция по монете (не моя) — пропуск")
