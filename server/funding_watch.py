@@ -13,6 +13,7 @@
 
 import csv
 import datetime as dt
+import json
 import os
 import time
 import traceback
@@ -157,6 +158,7 @@ def daily(stats, night):
            f"Часы сервера: отклонение от Binance {off} мс, отклик Binance {rtt} мс.")
     bad = [f"{n} (молчит {m:.0f} мин)" for n, m, b in parts_status() if b]
     txt += "\n" + ("Все части сервера работают ✅" if not bad else "⚠️ Не отвечают: " + "; ".join(bad))
+    txt += book_line()
     nt = [r for r in rows if not (7 <= dt.datetime.fromtimestamp(r["_t"] / 1000, KYIV).hour < 23)]
     if nt:
         txt += f"\n\n🌙 Ночные выплаты (23:00–07:00), {len(nt)} монет:"
@@ -176,7 +178,18 @@ PARTS = [("Торгующий бот", os.path.join(DATA, "trader_state.json"), 
          ("Поиск шорта и дельта-лонга (Binance)", os.path.join(DATA, "bsignals.csv"), 4 * 3600 + 15 * 60),
          ("L3", os.path.join(DATA, "l3_status.csv"), 80 * 60),
          ("Календарь (листинг, разблокировка)", os.path.join(APP, "calendar_state.json"), 2 * 3600 + 10 * 60),
-         ("Замер скорости Binance", os.path.join(DATA, "latency.csv"), 80 * 60)]
+         ("Замер скорости Binance", os.path.join(DATA, "latency.csv"), 80 * 60),
+         ("Сбор стакана и ликвидаций", os.path.join(DATA, "book_state.json"), 15 * 60)]
+
+
+def book_line():
+    try:
+        b = json.load(open(os.path.join(DATA, "book_state.json")))
+    except (OSError, ValueError):
+        return ""
+    return (f"\n📚 Сбор стакана: монет {b.get('wide_coins')}, горячих {len(b.get('hot') or [])}, "
+            f"ликвидаций сегодня {b.get('liq_today')}, событий стен {b.get('walls_today')}; "
+            f"занято {b.get('book_mb')} МБ, на диске свободно {b.get('disk_free_gb')} ГБ.")
 
 
 def parts_status():
