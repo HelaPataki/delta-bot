@@ -770,7 +770,11 @@
   "HK1888USDT": 1795744800,
   "MEDIATEKUSDT": 1796263200,
   "FOXCONNUSDT": 1796263200,
-  "ASEUSDT": 1796263200
+  "ASEUSDT": 1796263200,
+  "DAMDUSDT": 1796720400,
+  "NVDUSDT": 1796720400,
+  "ANDDUSDT": 1796720400,
+  "ANUUUSDT": 1796720400
  },
  "planned": [
   {
@@ -949,6 +953,38 @@
    "entry": 1798855200,
    "listed": 1796263200,
    "night": true
+  },
+  {
+   "id": "L:DAMDUSDT:1796720400",
+   "kind": "листинг",
+   "sym": "DAMDUSDT",
+   "entry": 1799312400,
+   "listed": 1796720400,
+   "night": false
+  },
+  {
+   "id": "L:NVDUSDT:1796720400",
+   "kind": "листинг",
+   "sym": "NVDUSDT",
+   "entry": 1799312400,
+   "listed": 1796720400,
+   "night": false
+  },
+  {
+   "id": "L:ANDDUSDT:1796720400",
+   "kind": "листинг",
+   "sym": "ANDDUSDT",
+   "entry": 1799312400,
+   "listed": 1796720400,
+   "night": false
+  },
+  {
+   "id": "L:ANUUUSDT:1796720400",
+   "kind": "листинг",
+   "sym": "ANUUUSDT",
+   "entry": 1799312400,
+   "listed": 1796720400,
+   "night": false
   }
  ],
  "open": [],
@@ -966,7 +1002,7 @@
   "U:GUNUSDT:2026-11-30",
   "U:EIGENUSDT:2026-12-01"
  ],
- "last_daily": "2026-12-08",
+ "last_daily": "2026-12-09",
  "last_digest": "2026-12-08",
  "reminded": [
   "L:PREDICTUSDT:1792915200"
