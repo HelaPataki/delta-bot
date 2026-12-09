@@ -388,6 +388,39 @@ def bn_coin(sym):
     return k, met
 
 
+TOP_MAX, TAKER_MIN = 0.7, 1.4     # фильтр 09.12 (top_traders): крупные счета тоже в шортах ИЛИ агрессивные покупки
+
+
+def bn_top(sym, t_ms):
+    """L/S топ-трейдеров по счетам и taker buy/sell (5 мин) на момент t_ms — значения ровно на закрытии часа."""
+    out = []
+    for path, field in (("/futures/data/topLongShortAccountRatio", "longShortRatio"),
+                        ("/futures/data/takerlongshortRatio", "buySellRatio")):
+        j = bget(path, {"symbol": sym, "period": "5m", "startTime": int(t_ms - 15 * 60_000), "endTime": int(t_ms + 60_000),
+                        "limit": 10}) or []
+        v = [(int(x["timestamp"]), float(x[field])) for x in j if int(x["timestamp"]) <= t_ms]
+        out.append(max(v)[1] if v else None)
+    return out
+
+
+def top_filter(hits):
+    """Оставляет сигналы, где L/S крупных < 0,7 или покупки по рынку > 1,4. Остальные — в журнал «отсеян»."""
+    keep = []
+    for s, r in hits:
+        top, tk = bn_top(s, r["t"])
+        r["top"], r["taker"] = top, tk
+        if (top is not None and top < TOP_MAX) or (tk is not None and tk > TAKER_MIN):
+            keep.append((s, r))
+        else:
+            log(f"L3 {s}: отсеян фильтром топ-трейдеров (L/S крупных {top}, покупки/продажи {tk})")
+            try:
+                with open(os.path.join(os.path.dirname(CACHE_DIR), "l3_status.csv"), "a") as f:
+                    f.write(f"{dt.datetime.now(KYIV):%d.%m %H:%M:%S},отсеян {s} @ {kyiv(r['t'])}: L/S крупных {top}, taker {tk}\n")
+            except OSError:
+                pass
+    return keep
+
+
 def bn_check(st):
     """Все монеты сразу после закрытия часа, данные Binance. Сигналы за последние 2 часа (повторов нет — st['sent'])."""
     t0 = time.time()
@@ -412,6 +445,7 @@ def bn_check(st):
         if ser:
             hits += [(s, r) for r in fresh_hits(ser, 2)]
             seen_log(s, ser, 2)
+    hits = top_filter([h for h in hits if f"{h[0]}@{int(h[1]['t'])}" not in st["sent"]])
     n = send_signals(st, coins, hits, "Binance")
     msg = (f"проверка Binance: монет {len(coins)}, посчитано карт {sum(1 for v in res.values() if v)}, сигналов {n}, "
            f"{time.time() - t0:.0f} с")
@@ -701,6 +735,8 @@ def send_signals(st, coins, hits, source):
                  "",
                  f"Шортовых ликвидаций до +10%: {r['up']:.1f}% капы, лонговых до −10%: {r['dn']:.1f}%",
                  f"Толпа (все аккаунты) L/S: {r['ls']:.2f} · капа ~${r['mcap'] / 1e6:.0f}M",
+                 *([f"Крупные счета L/S: {r['top']:.2f}" + (f" · покупки/продажи по рынку: {r['taker']:.2f}" if r.get('taker') else "")]
+                   if r.get("top") is not None else []),
                  f"Спот на Binance: {'есть' if spot else 'нет' if spot is not None else '?'}"]
         lines += flash_line
         if btc_low is not None:
