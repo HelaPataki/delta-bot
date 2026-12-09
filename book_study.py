@@ -56,6 +56,9 @@ def book_day(sym, d):
             out = df.groupby(["h", "p"])["n"].median().unstack()       # час × уровень (накопительно)
         except Exception as e:  # noqa: BLE001
             print(sym, d, "bookDepth:", repr(e), file=sys.stderr, flush=True)
+    if os.environ.get("BOOK_DEBUG") and len(_book) < 2:
+        print("DEBUG", url, getattr(r, "status_code", None), None if out is None else (out.shape, list(out.columns)[:12],
+              list(out.index[:2])), flush=True)
     if len(_book) > 300:
         _book.pop(next(iter(_book)))
     _book[k] = out
@@ -103,6 +106,8 @@ def l3_coin(args):
         T = int(r["T"]) // H * H
         vol = k.vol24.get(T - H) if k is not None else None
         f = feats_at(sym, T - H, vol)                      # последний полный час перед сигналом
+        if os.environ.get("BOOK_DEBUG") and not rows and not f:
+            print("DEBUG miss", sym, T - H, flush=True)
         if f:
             rows.append({"монета": sym, "T": T, "год": pd.Timestamp(T, unit="ms").year, "итог %": r["родной итог %"], **f})
     return rows
