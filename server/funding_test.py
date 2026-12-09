@@ -50,7 +50,8 @@ def save_state(s):
     json.dump(s, open(STATE, "w"))
 
 
-def candidate(T):
+def candidate(T, short_th=None):
+    """short_th задан — ищем только ШОРТ с фандингом ≤ short_th (на 8 ч), самый сильный."""
     info = {x["symbol"]: int(x.get("fundingIntervalHours") or 8) for x in (get("/fapi/v1/fundingInfo") or [])}
     turn = {x["symbol"]: float(x.get("quoteVolume") or 0) for x in (get("/fapi/v1/ticker/24hr") or [])}
     best = None
@@ -65,6 +66,10 @@ def candidate(T):
         h = info.get(s, 8)
         r8 = rate * 8 / h
         if h not in (4, 8) or turn.get(s, 0) < MIN_TURN:
+            continue
+        if short_th is not None:
+            if r8 <= short_th and (best is None or r8 < best[2]):
+                best = (s, rate, r8, "SHORT")
             continue
         if r8 >= TH8_LONG and (best is None or best[3] == "SHORT" or r8 > best[2]):
             best = (s, rate, r8, "LONG")                 # лонг — в приоритете
@@ -102,7 +107,7 @@ def income(sym, a, b):
     return out, n_fund, c
 
 
-def run_test(T, cand, control, phase2=False):
+def run_test(T, cand, control, phase2=False, delay_s=None):
     sym, rate, r8, pos = cand
     o_in, o_out = ("BUY", "SELL") if pos == "LONG" else ("SELL", "BUY")
     sgn = 1 if pos == "LONG" else -1
@@ -125,7 +130,7 @@ def run_test(T, cand, control, phase2=False):
     L.signed("POST", "/fapi/v1/leverage", {"symbol": sym, "leverage": LEVERAGE})
     _, off, _ = server_time()
     L.OFFSET = off or L.OFFSET
-    delay = -3.0 if control else (DELAY3 if phase2 else 0.05)
+    delay = delay_s if delay_s is not None else (-3.0 if control else (DELAY3 if phase2 else 0.05))
     target = T / 1000 + delay - L.OFFSET / 1000
     while time.time() < target - 0.5:
         time.sleep(0.2)
@@ -170,7 +175,7 @@ def run_test(T, cand, control, phase2=False):
         save_state(st)
     if left:
         tg(f"🚨 Проверка фандинга: позиция {sym} НЕ закрылась ({left}). Закрой вручную в приложении Binance!")
-    return {"sym": sym, "rate": rate, "control": control, "pos": pos, "phase2": phase2, "entry": entry, "exit": exit_px, "qty": float(qty_s),
+    return {"sym": sym, "rate": rate, "control": control, "pos": pos, "phase2": phase2, "delay": delay, "entry": entry, "exit": exit_px, "qty": float(qty_s),
             "t_ex": t_ex, "lag": round((t1 - t0) * 1000), "how": how, "t_open": int(t0 * 1000 + L.OFFSET)}
 
 
@@ -181,7 +186,7 @@ def report(T, r, final):
     charged = "да" if n_fund else "нет"
     row = {"выплата (Киев)": kyiv(T), "монета": r["sym"],
            "вариант": ("контроль: вход за 3 с ДО" if r["control"] else
-                       f"{'ЛОНГ' if r.get('pos') == 'LONG' else 'ШОРТ'} через {'3' if r.get('phase2') else '0,05'} с ПОСЛЕ"),
+                       f"{'ЛОНГ' if r.get('pos') == 'LONG' else 'ШОРТ'} через {str(r.get('delay', 0.05)).replace('.', ',')} с ПОСЛЕ"),
            "фандинг за выплату %": round(r["rate"], 4),
            "вход: мс от выплаты (Binance)": (r["t_ex"] - T) if r["t_ex"] else "",
            "цена входа": r["entry"], "цена выхода": r["exit"], "кол-во": r["qty"],
@@ -205,6 +210,57 @@ def report(T, r, final):
        f"Итог: {sum(inc.values()):+.4f}$\n"
        f"ФАНДИНГ СПИСАН: {'ДА ❌' if n_fund and fund < 0 else 'ДА (начислен в плюс)' if n_fund else 'НЕТ ✅'}"
        + ("" if c == 200 else f"\n⚠️ история начислений недоступна ({c})"))
+    return bool(n_fund and fund < 0)
+
+
+P3_TH8 = -2.0          # этап 3 (09.12): ШОРТ при фандинге ≤ −2% на 8 ч; вход через 2 с, если спишут — через 3 с
+P3_CONFIRM = 3         # сколько раз подряд «не списали», чтобы считать ответ надёжным
+
+
+def phase3_step(st, p3):
+    """Один шаг этапа 3. True — шаг выполнен/ожидание (лонг-этап в этот час не трогаем)."""
+    now = time.time()
+    T = (int(now // 3600) + 1) * 3600
+    if T - now > 100:
+        time.sleep(min(60, T - now - 95))
+        return True
+    if os.path.exists(STOPFILE):
+        time.sleep(T - now + 5)
+        return True
+    cand = candidate(T * 1000, short_th=P3_TH8)
+    if not cand:
+        log("этап 3: нет шорта ≤ −2% к", kyiv(T * 1000))
+        return False                               # пусть в этот час попробует лонг-этап
+    d = p3["delay"]
+    tg(f"🧪 Через ~1,5 мин проверка: ШОРТ {cand[0]} на ~${NOTIONAL:.0f} через {str(d).replace('.', ',')} с ПОСЛЕ выплаты "
+       f"{kyiv(T * 1000, '%H:%M')}, фандинг {cand[1]:+.3f}% за выплату ({cand[2]:+.2f}%/8ч).")
+    r = run_test(T * 1000, cand, False, False, delay_s=d)
+    if not r:
+        time.sleep(max(5, T - time.time() + 5))
+        return True
+    time.sleep(60)
+    report(T * 1000, r, final=False)
+    time.sleep(14 * 60)
+    charged = report(T * 1000, r, final=True)
+    st = state()
+    p3 = st["p3"]
+    if charged:
+        if d < 3:
+            p3["delay"], p3["ok"] = 3.0, 0
+            tg("🧪 На 2-й секунде фандинг СПИСАЛИ. Следующая проверка — вход через 3 секунды.")
+        else:
+            p3["done"] = True
+            tg("🧪 На 3-й секунде фандинг тоже СПИСАЛИ. Шорт сразу после выплаты не работает — проверки шорта закончены.")
+    else:
+        p3["ok"] += 1
+        if p3["ok"] >= P3_CONFIRM:
+            p3["done"] = True
+            tg(f"🧪 Через {str(d).replace('.', ',')} с фандинг НЕ списали {P3_CONFIRM} раза подряд ✅ — ответ надёжный. "
+               "Проверки шорта закончены, ждём решения о запуске.")
+        else:
+            tg(f"🧪 Не списали ({p3['ok']} из {P3_CONFIRM}). Повторю с тем же входом для надёжности.")
+    save_state(st)
+    return True
 
 
 def main():
@@ -231,6 +287,10 @@ def main():
     while True:
         try:
             st = state()
+            p3 = st.setdefault("p3", {"delay": 2.0, "ok": 0, "done": False})
+            if not p3["done"]:
+                if phase3_step(st, p3):
+                    continue
             phase2 = st["done"] >= MAX_TESTS
             if phase2 and st.get("done3", 0) >= MAX3:
                 time.sleep(3600)
