@@ -1,16 +1,6 @@
 {
- "last_T": 1796803200,
+ "last_T": 1796817600,
  "orders": [],
- "shorts": [
-  {
-   "sym": "KATUSDT",
-   "close_at": 1796890093,
-   "entry_t": 1796803454,
-   "entry": 0.002849,
-   "T": 1796803200,
-   "entry_bar": 1796803440,
-   "checked": 1796803500
-  }
- ],
+ "shorts": [],
  "longs": []
 }
