@@ -89,3 +89,18 @@ def restarted_cleanly(name):
             sys.exit(0)
     signal.signal(signal.SIGTERM, stop)
     return clean
+
+
+def clock_offset():
+    """Отклонение наших часов от Binance, мс — надёжно: 5 замеров, берём самый быстрый. Один медленный ответ
+    (у выплаты Binance отвечает и по 2 с) давал ошибку в секунду → «Timestamp ... ahead» (09.12 18:00, IOTX).
+    Часы сервера синхронизированы (NTP), поэтому отклонение меньше 300 мс считаем нулём."""
+    best = None
+    for _ in range(5):
+        st, off, rtt = server_time()
+        if st is not None and (best is None or rtt < best[1]):
+            best = (off, rtt)
+        time.sleep(0.05)
+    if not best or best[1] > 300 or abs(best[0]) < 300:
+        return 0
+    return best[0]

@@ -19,7 +19,7 @@ import time
 import traceback
 
 import latency as L
-from common import DATA, KYIV, get, kyiv, log, server_time, tg
+from common import DATA, KYIV, clock_offset, get, kyiv, log, server_time, tg
 
 NOTIONAL = float(os.environ.get("FT_NOTIONAL", 10))      # $ на сделку
 HARD_MAX = 15.0                                          # жёсткий потолок, $
@@ -129,8 +129,7 @@ def run_test(T, cand, control, phase2=False, delay_s=None):
         return None
     L.signed("POST", "/fapi/v1/marginType", {"symbol": sym, "marginType": "ISOLATED"})   # как у торгующего бота
     L.signed("POST", "/fapi/v1/leverage", {"symbol": sym, "leverage": LEVERAGE})
-    _, off, _ = server_time()
-    L.OFFSET = off or L.OFFSET
+    L.OFFSET = clock_offset()
     delay = delay_s if delay_s is not None else (-3.0 if control else (DELAY3 if phase2 else 0.05))
     target = T / 1000 + delay - L.OFFSET / 1000
     st = state()
@@ -284,8 +283,7 @@ def main():
         log("нет ключа — проверка фандинга не запускается")
         while True:
             time.sleep(3600)
-    _, off, _ = server_time()
-    L.OFFSET = off or 0
+    L.OFFSET = clock_offset()
     st = state()
     if not st.get("p3_fix1") and st.get("p3"):          # 09.12 14:00 KAT: вход вышел на 4,6 с, а не на 2 — не засчитываем
         st["p3"]["ok"] = 0
@@ -300,7 +298,8 @@ def main():
         amt = position_amt(o["sym"])
         if amt:
             pos = "LONG" if amt > 0 else "SHORT"
-            c2, j2, _, _ = order(o["sym"], "SELL" if amt > 0 else "BUY", L.fmt(abs(amt), L.rules(o["sym"])[1]),
+            c2, j2, _, _ = order(o["sym"], "SELL" if amt > 0 else "BUY",          # только свои $10 (рядом может быть сделка бота)
+                                 L.fmt(min(abs(amt), float(o.get("qty") or abs(amt))), L.rules(o["sym"])[1]),
                                  close=True, pos=pos)
             tg(f"🧪 После перезапуска закрыл оставшуюся позицию {o['sym']}: {'ок' if c2 == 200 else str(j2)[:150]}")
         st.pop("open", None)

@@ -21,7 +21,7 @@ import time
 import traceback
 from urllib.parse import urlencode
 
-from common import DATA, FAPI, KYIV, S, get, kyiv, log, restarted_cleanly, server_time, tg
+from common import DATA, FAPI, KYIV, S, get, kyiv, log, clock_offset, restarted_cleanly, server_time, tg
 
 KEY = os.environ.get("BINANCE_API_KEY", "")
 SECRET = os.environ.get("BINANCE_API_SECRET", "").encode()
@@ -32,7 +32,7 @@ OFFSET = 0                   # отклонение наших часов от B
 
 
 def signed(method, path, params=None):
-    p = dict(params or {})
+    p = {k: v for k, v in (params or {}).items() if k != "_retry"}
     p["timestamp"] = int(time.time() * 1000 + OFFSET)
     p["recvWindow"] = 5000
     q = urlencode(p)
@@ -44,6 +44,10 @@ def signed(method, path, params=None):
         j = r.json()
     except ValueError:
         j = {"raw": r.text[:200]}
+    if isinstance(j, dict) and j.get("code") == -1021 and OFFSET and not (params or {}).get("_retry"):
+        globals()["OFFSET"] = 0                           # поправка часов оказалась неверной — сразу повтор без неё
+        log("часы: Binance отверг отметку времени, повтор без поправки")
+        return signed(method, path, dict(params or {}, _retry=1))
     return r.status_code, j, t0, t1
 
 
@@ -188,8 +192,7 @@ def main():
         while True:
             time.sleep(3600)
     st, off, rtt = server_time()
-    st, off, rtt = server_time()                       # второй раз — по уже открытому соединению
-    OFFSET = off or 0
+    OFFSET = clock_offset()
     day_rows = cycle("при запуске")
     if not restarted_cleanly("latency"):                       # после обновления кода — без сообщения
         summary(day_rows, f"⏱ Замер скорости Binance (сервер Токио), {kyiv(int(time.time() * 1000))}")
@@ -207,8 +210,7 @@ def main():
                 continue
             sym = candidate_for(T * 1000)
             rules(sym)
-            _, off, _ = server_time()
-            OFFSET = off or OFFSET
+            OFFSET = clock_offset()
             target = T + 0.1 - OFFSET / 1000                  # 0,1 с после выплаты по часам Binance
             while time.time() < target - 0.5:
                 time.sleep(0.2)

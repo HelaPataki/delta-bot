@@ -271,6 +271,16 @@ def decide(st, batch, md):
         open_pos(st, s, md)
 
 
+def test_pos_same_side(sym, side, amt):
+    """Позиция по монете — это 5-минутная проверка фандинга в ту же сторону? Тогда сигнал основной стратегии
+    не пропускаем: входим, проверка через пару минут закроет только свои $10."""
+    try:
+        o = json.load(open(os.path.join(DATA, "funding_test_state.json"))).get("open") or {}
+    except (OSError, ValueError):
+        return False
+    return o.get("sym") == sym and (amt > 0) == (side == "BUY")
+
+
 def place_limit(o, head):
     """Дельта-лонг: если цена выше уровня — сразу ставим на бирже лимитную покупку по уровню (вход в момент касания,
     без задержки опроса). Если цена уже ниже уровня — следим сами, как раньше. False — входить не надо (причина отправлена)."""
@@ -331,7 +341,7 @@ def open_pos(st, s, md, filled=None):
         if ex is None:
             tg(f"🤖⚠️ {head}: биржа не ответила (позиции) — не вхожу")
             return
-        if ex.get(sym):
+        if ex.get(sym) and not test_pos_same_side(sym, side, ex[sym]):
             tg(f"🤖⚪️ {head}: на бирже уже есть позиция по монете (не моя) — пропуск")
             return
     sz, why = size_for(st, sym, md)
@@ -577,8 +587,7 @@ def main():
         log("нет ключа Binance — торгующий бот не запускается")
         while True:
             time.sleep(3600)
-    _, off, _ = server_time()
-    L.OFFSET = off or 0
+    L.OFFSET = common.clock_offset()
     st = load()
     md = mode()
     say = log if common.restarted_cleanly("trader") else tg     # после обновления кода — молча
