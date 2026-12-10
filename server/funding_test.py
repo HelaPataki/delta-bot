@@ -251,7 +251,7 @@ def phase3_step(st, p3):
     time.sleep(14 * 60)
     charged = report(T * 1000, r, final=True)
     st = state()
-    p3 = st["p3"]
+    p3 = st.setdefault("p3", {"delay": 2.0, "ok": 0, "done": False})
     late = (r["t_ex"] - T * 1000) / 1000 - d if r["t_ex"] else 0
     if not charged and late > 0.7:
         tg(f"🧪 Вход опоздал на {late:.1f} с (ордер шёл {r['lag']} мс) — эту проверку не засчитываю, повторю с входом через "
@@ -290,6 +290,16 @@ def main():
         st["p3"].setdefault("late_ok", []).append(4.63)
         st["p3_fix1"] = True
         save_state(st)
+    if not st.get("p3_fix2"):                            # 10.12: этап 3 не сохранялся в файл (KeyError 'p3') — восстановить
+        p3 = st.setdefault("p3", {"delay": 2.0, "ok": 0, "done": False})
+        p3.setdefault("late_ok", [])
+        if 4.63 not in p3["late_ok"]:
+            p3["late_ok"].append(4.63)                  # 09.12 14:00 KAT: вход на 4,6 с — не засчитан
+        p3["ok"] = max(p3.get("ok", 0), 1)              # 10.12 02:00 KAT: вход 2,035 с — фандинг НЕ списан (1 из 3)
+        st["p3_fix1"] = st["p3_fix2"] = True
+        save_state(st)
+        tg("🧪 Исправил сбой учёта проверок (KeyError 'p3'). Проверка 02:00 KAT засчитана: вход через 2,0 с — "
+           f"фандинг НЕ списан ({p3['ok']} из {P3_CONFIRM}). Дальше — снова вход через 2 с.")
     log("проверка фандинга: уже сделано", st["done"], "из", MAX_TESTS)
     if st.get("open"):                                  # сделка осталась открытой после перезапуска — закрыть
         o = st["open"]
@@ -307,7 +317,10 @@ def main():
     while True:
         try:
             st = state()
-            p3 = st.setdefault("p3", {"delay": 2.0, "ok": 0, "done": False})
+            if "p3" not in st:
+                st["p3"] = {"delay": 2.0, "ok": 0, "done": False}
+                save_state(st)
+            p3 = st["p3"]
             if not p3["done"]:
                 if phase3_step(st, p3):
                     continue
