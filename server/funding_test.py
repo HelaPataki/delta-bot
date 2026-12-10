@@ -133,6 +133,8 @@ def run_test(T, cand, control, phase2=False, delay_s=None, notional=None):
     L.OFFSET = clock_offset()
     delay = delay_s if delay_s is not None else (-3.0 if control else (DELAY3 if phase2 else 0.05))
     target = T / 1000 + delay - L.OFFSET / 1000
+    if notional:                    # 10.12 (Анастасия): ровно на 2,000 с по часам биржи — отправляем раньше на путь до биржи (~5 мс)
+        target -= 0.005
     st = state()
     st["open"] = {"sym": sym, "qty": qty_s, "pos": pos}            # если сервер перезапустится посреди сделки — закроем при старте
     save_state(st)
