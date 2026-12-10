@@ -159,6 +159,7 @@ def daily(stats, night):
     bad = [f"{n} (молчит {m:.0f} мин)" for n, m, b in parts_status() if b]
     txt += "\n" + ("Все части сервера работают ✅" if not bad else "⚠️ Не отвечают: " + "; ".join(bad))
     txt += book_line()
+    txt += parity_line()
     nt = [r for r in rows if not (7 <= dt.datetime.fromtimestamp(r["_t"] / 1000, KYIV).hour < 23)]
     if nt:
         txt += f"\n\n🌙 Ночные выплаты (23:00–07:00), {len(nt)} монет:"
@@ -181,6 +182,26 @@ PARTS = [("Торгующий бот", os.path.join(DATA, "trader_state.json"), 
          ("Замер скорости Binance", os.path.join(DATA, "latency.csv"), 80 * 60),
          ("Сбор стакана и ликвидаций", os.path.join(DATA, "book_state.json"), 15 * 60),
          ("Ежемесячная самопроверка", os.path.join(DATA, "selfcheck_alive.txt"), 40 * 60)]
+
+
+def parity_line():
+    """Сверка за прошлые сутки: сигналы шорта/лонга сервера (bsignals.csv) и старого бота (live_signals.csv, тихо)."""
+    try:
+        import csv as _csv
+        day = (dt.datetime.now(KYIV) - dt.timedelta(days=1)).strftime("%d.%m")
+        a = {(r["сторона"], r["монета"], r["свеча (Киев)"][6:]) for r in _csv.DictReader(open(os.path.join(DATA, "bsignals.csv")))
+             if r["свеча (Киев)"].startswith(day) and r["сторона"] != "—"}
+        d2 = (dt.datetime.now(KYIV) - dt.timedelta(days=1)).strftime("%Y-%m-%d")
+        b = {(r["сторона"], r["монета"], r["свеча закрылась (Киев)"][11:]) for r in
+             _csv.DictReader(open(os.path.join(os.path.expanduser("~/delta-app"), "live_signals.csv")))
+             if r["свеча закрылась (Киев)"].startswith(d2)}
+    except (OSError, KeyError, ValueError):
+        return ""
+    fmt = lambda xs: ", ".join(f"{x[2]} {x[0]} {x[1]}" for x in sorted(xs, key=lambda x: x[2])) or "—"
+    if a == b:
+        return f"\n🔁 Сверка шорт/лонг за {day}: совпадает ✅ ({len(a)} сигн.)"
+    return (f"\n🔁 Сверка шорт/лонг за {day}: только сервер — {fmt(a - b)}; только старый бот — {fmt(b - a)}"
+            " (обычно монета на границе капитализации $10M/$400M)")
 
 
 def book_line():
