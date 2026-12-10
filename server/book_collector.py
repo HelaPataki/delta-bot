@@ -220,6 +220,7 @@ def pick_hot(base, hot_until, syms):
 
 
 def rest_loop(ws):
+    time.sleep(180)                  # после обновления кода L3 заполняет кэш — не мешаем ему (429 при старте 10.12)
     syms, base, hot_until = [], {}, {}
     sym_t = base_day = 0
     last_hot = 0
