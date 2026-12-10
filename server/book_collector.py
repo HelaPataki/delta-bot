@@ -129,8 +129,8 @@ def rest(path, params=None):
         try:
             r = S.get(FAPI + path, params=params, timeout=15)
             used = int(r.headers.get("X-MBX-USED-WEIGHT-1M", 0) or 0)
-            if used > 1000:
-                time.sleep(20)
+            if used > 700:                           # лимит IP 2400/мин общий с ботами — уступаем им с запасом
+                time.sleep(30)
             if r.status_code == 200:
                 return r.json()
             if r.status_code in (418, 429):
@@ -145,10 +145,11 @@ def rest(path, params=None):
 
 
 def busy_window():
-    """:59:00–:02:30 — выплаты фандинга, L3, поиск сигналов, вход сделок. В это время REST не трогаем."""
+    """:59:00–:03:30 — выплаты фандинга, L3, поиск сигналов, вход сделок; :09:30–:13:00 — повторная проверка L3
+    (10.12: в это время ловили 429 «слишком много запросов» — общий лимит IP с торгующим ботом). REST не трогаем."""
     t = time.gmtime()
     s = t.tm_min * 60 + t.tm_sec
-    return s >= 59 * 60 or s < 150
+    return s >= 59 * 60 or s < 210 or 570 <= s < 780
 
 
 def pace(sec):
@@ -298,7 +299,6 @@ class Live:
     def on_open(self, app):
         st["ws_ok"] = True
         self.subbed = set()
-        app.send(json.dumps({"method": "SUBSCRIBE", "params": ["!forceOrder@arr"], "id": 1}))
         threading.Thread(target=self.sync, daemon=True).start()
         log("стакан: websocket подключён")
 
@@ -379,10 +379,55 @@ class Live:
             time.sleep(5)
 
 
+LIQ_URLS = ["wss://fstream.binance.com/market/ws/!forceOrder@arr",      # новые адреса Binance (public/market/private)
+            "wss://fstream.binance.com/ws/!forceOrder@arr",
+            "wss://fstream.binance.com/stream?streams=!forceOrder@arr"]
+
+
+def liq_loop(live):
+    """Ликвидации — отдельное соединение. 10.12: в общем соединении за сутки не пришло ни одной — значит Binance отдаёт
+    их по другому адресу. Если 15 мин тишина — пробуем следующий адрес (ликвидации на рынке идут каждую минуту)."""
+    i = 0
+    while True:
+        url = LIQ_URLS[i % len(LIQ_URLS)]
+        last = {"t": time.time()}
+
+        def on_msg(app, msg):
+            last["t"] = time.time()
+            try:
+                m = json.loads(msg)
+            except ValueError:
+                return
+            d = m.get("data", m)
+            if isinstance(d, dict) and d.get("e") == "forceOrder":
+                st["liq_url"] = url
+                live.on_message(app, json.dumps({"data": d}))
+
+        app = websocket.WebSocketApp(url, on_message=on_msg, on_error=lambda a, e: log("ликвидации: ошибка", url, e))
+
+        def watchdog():
+            while not last.get("done"):
+                time.sleep(30)
+                if time.time() - last["t"] > 900:
+                    log("ликвидации: 15 мин тишина на", url, "— пробую другой адрес")
+                    app.close()
+                    return
+        threading.Thread(target=watchdog, daemon=True).start()
+        try:
+            app.run_forever(ping_interval=120, ping_timeout=30)
+        except Exception:                                # noqa: BLE001
+            log("ликвидации: упал\n" + traceback.format_exc()[-300:])
+        last["done"] = True
+        if time.time() - last["t"] > 900 or not st.get("liq_url"):
+            i += 1
+        time.sleep(5)
+
+
 def main():
     first = not os.path.exists(STATE)
     ws = Live()
     threading.Thread(target=ws.run, daemon=True).start()
+    threading.Thread(target=liq_loop, args=(ws,), daemon=True).start()
     threading.Thread(target=rest_loop, args=(ws,), daemon=True).start()
     if first:
         tg("📚 Сервер: запущен сбор живого стакана и ликвидаций Binance (без сделок).\n"
