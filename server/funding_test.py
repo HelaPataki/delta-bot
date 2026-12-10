@@ -36,7 +36,7 @@ STATE = os.path.join(DATA, "funding_test_state.json")
 STOPFILE = os.path.join(DATA, "STOP_TRADING")
 COLS = ["выплата (Киев)", "монета", "вариант", "фандинг за выплату %", "вход: мс от выплаты (Binance)", "цена входа",
         "цена выхода", "кол-во", "сумма $", "закрыто", "PnL цены $", "комиссия $", "ФАНДИНГ $", "итог $",
-        "фандинг списан?", "задержка ордера мс"]
+        "фандинг списан?", "задержка ордера мс", "биржа сменила выплату, мс"]
 
 
 def state():
@@ -135,6 +135,23 @@ def run_test(T, cand, control, phase2=False, delay_s=None):
     st = state()
     st["open"] = {"sym": sym, "qty": qty_s, "pos": pos}            # если сервер перезапустится посреди сделки — закроем при старте
     save_state(st)
+    roll = {}
+
+    def watch_roll():
+        """10.12: на 1,147 с не списали, на 1,112 с списали — момент списания у Binance плавает. Смотрим, когда биржа
+        переводит «следующую выплату» (premiumIndex.nextFundingTime) — если это совпадает со списанием, вход можно
+        делать сразу после этого момента. Публичный запрос, ~10 в секунду, всего несколько секунд."""
+        end = T / 1000 + max(delay, 0) + 4 - L.OFFSET / 1000
+        while time.time() < end and "ms" not in roll:
+            p = get("/fapi/v1/premiumIndex", {"symbol": sym}, tries=1)
+            if p and int(p.get("nextFundingTime") or 0) > T:
+                roll["ms"] = int(p.get("time") or 0) - T
+            time.sleep(0.1)
+    import threading
+    while time.time() < T / 1000 - 1.5 - L.OFFSET / 1000:
+        time.sleep(0.1)
+    if not control:
+        threading.Thread(target=watch_roll, daemon=True).start()
     while time.time() < target - 1.5:
         time.sleep(0.2)
     L.signed("GET", "/fapi/v2/balance")                            # прогрев соединения за ~1 с до входа
@@ -184,7 +201,8 @@ def run_test(T, cand, control, phase2=False, delay_s=None):
     if left:
         tg(f"🚨 Проверка фандинга: позиция {sym} НЕ закрылась ({left}). Закрой вручную в приложении Binance!")
     return {"sym": sym, "rate": rate, "control": control, "pos": pos, "phase2": phase2, "delay": delay, "entry": entry, "exit": exit_px, "qty": float(qty_s),
-            "t_ex": t_ex, "lag": round((t1 - t0) * 1000), "how": how, "t_open": int(t0 * 1000 + L.OFFSET)}
+            "t_ex": t_ex, "lag": round((t1 - t0) * 1000), "how": how, "t_open": int(t0 * 1000 + L.OFFSET),
+            "roll": roll.get("ms")}
 
 
 def report(T, r, final):
@@ -201,8 +219,16 @@ def report(T, r, final):
            "сумма $": round(r["qty"] * r["entry"], 2), "закрыто": r["how"],
            "PnL цены $": round(inc["REALIZED_PNL"], 4), "комиссия $": round(inc["COMMISSION"], 4),
            "ФАНДИНГ $": round(fund, 4), "итог $": round(sum(inc.values()), 4), "фандинг списан?": charged,
-           "задержка ордера мс": r["lag"]}
+           "задержка ордера мс": r["lag"], "биржа сменила выплату, мс": r.get("roll")}
     if final:
+        if os.path.exists(OUT):                         # 10.12: добавилась колонка — переписать заголовок старого файла
+            with open(OUT, newline="") as f:
+                old = list(csv.DictReader(f))
+            if old and list(old[0].keys()) != COLS:
+                with open(OUT, "w", newline="") as f:
+                    w = csv.DictWriter(f, fieldnames=COLS, extrasaction="ignore")
+                    w.writeheader()
+                    w.writerows(old)
         new = not os.path.exists(OUT)
         with open(OUT, "a", newline="") as f:
             w = csv.DictWriter(f, fieldnames=COLS)
@@ -213,7 +239,9 @@ def report(T, r, final):
     tg(f"{head} · выплата {kyiv(T, '%H:%M')} · {r['sym']}\n"
        f"{row['вариант']}; фандинг {r['rate']:+.3f}% за выплату\n"
        f"Вход по часам биржи: {row['вход: мс от выплаты (Binance)']} мс от выплаты (ордер шёл {r['lag']} мс)\n"
-       f"Сумма ${row['сумма $']}, закрыто {r['how']}\n"
+       + (f"Binance перевёл «следующую выплату» через {r['roll']} мс\n" if r.get("roll") is not None else
+          "Момент смены выплаты не пойман\n" if not r["control"] else "")
+       + f"Сумма ${row['сумма $']}, закрыто {r['how']}\n"
        f"Цена: {inc['REALIZED_PNL']:+.4f}$ · комиссия {inc['COMMISSION']:+.4f}$ · фандинг {fund:+.4f}$\n"
        f"Итог: {sum(inc.values()):+.4f}$\n"
        f"ФАНДИНГ СПИСАН: {'ДА ❌' if n_fund and fund < 0 else 'ДА (начислен в плюс)' if n_fund else 'НЕТ ✅'}"
