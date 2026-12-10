@@ -718,7 +718,7 @@ def send_signals(st, coins, hits, source):
         if s in busy:
             head, note = "⚪️", "По монете уже открыта сделка L3 — по правилам пропускаем."
         else:
-            head, note = "🟢", f"На сделку ¼ депозита (один из {SLOTS} общих слотов). Все {SLOTS} слота заняты — пропустить."
+            head, note = "🟢", f"На сделку ¼ депозита (один из {SLOTS} общих слотов). 🤖 Торгующий бот входит сам через ~1,5 мин."
         late_txt = ""
         if late_min > 15:
             late_txt = (f" (С ОПОЗДАНИЕМ — свеча закрылась {late_min // 60} ч {late_min % 60} мин назад, проверь цену)"
@@ -865,6 +865,8 @@ def main():
             close = (int(time.time() // 3600) + 1) * 3600
             sleep_until(close + 75)                            # свеча закрыта, точки OI и L/S на закрытии появились
             bn_check(st)
+            sleep_until(close + 600)                           # 10.12 IOTX: Binance иногда публикует точки OI/L/S часа
+            bn_check(st)                                       # с задержкой — сигнал пришёл через час; повтор через 10 мин
         persist(st)
         return
     coins, short, _, _ = full_check(st)                      # при старте: страховка и короткий список
