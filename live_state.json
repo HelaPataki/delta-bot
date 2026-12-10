@@ -1,16 +1,6 @@
 {
- "last_T": 1796904000,
+ "last_T": 1796918400,
  "orders": [],
- "shorts": [
-  {
-   "sym": "UMAUSDT",
-   "close_at": 1796991017,
-   "entry_t": 1796904439,
-   "entry": 0.2895,
-   "T": 1796904000,
-   "entry_bar": 1796904420,
-   "checked": 1796904480
-  }
- ],
+ "shorts": [],
  "longs": []
 }
