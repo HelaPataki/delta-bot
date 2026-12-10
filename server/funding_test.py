@@ -26,7 +26,7 @@ HARD_MAX = 15.0                                          # жёсткий пот
 LEVERAGE = 2
 MAX_TESTS = int(os.environ.get("FT_MAX_TESTS", 2))   # этап 1 (08.12): фандинг списали и при входе через 60 мс
 MAX3 = int(os.environ.get("FT_MAX3", 6))              # этап 2: вход через 3 с после выплаты (лонг или шорт)
-DELAY3 = 3.0
+DELAY3 = 1.059          # 10.12: лонг входит как шорт — через 1,059 с (там не списывают; было 3 с)
 TH8_LONG = 0.3
 TH8 = -0.5                                               # фандинг на 8 ч, %
 MIN_TURN = 20e6
@@ -357,7 +357,7 @@ def main():
             control = not phase2 and st["done"] == 0
             if phase2:
                 tg(f"🧪 Через ~1,5 мин проверка {st.get('done3', 0) + 1}/{MAX3}: "
-                   f"{'ЛОНГ' if cand[3] == 'LONG' else 'ШОРТ'} {cand[0]} на ~${NOTIONAL:.0f} через 3 с ПОСЛЕ выплаты "
+                   f"{'ЛОНГ' if cand[3] == 'LONG' else 'ШОРТ'} {cand[0]} на ~${NOTIONAL:.0f} через {str(DELAY3).replace('.', ',')} с ПОСЛЕ выплаты "
                    f"{kyiv(T * 1000, '%H:%M')}, фандинг {cand[1]:+.3f}%.")
             r = run_test(T * 1000, cand, control, phase2)
             if not r:
@@ -373,7 +373,7 @@ def main():
             time.sleep(14 * 60)
             report(T * 1000, r, final=True)
             if phase2 and st["done3"] >= MAX3:
-                tg(f"🧪 Проверки «через 3 с» закончены ({MAX3}). Дальше сделок нет — ждём решения.")
+                tg(f"🧪 Проверки лонга закончены ({MAX3}). Дальше сделок нет — ждём решения.")
         except Exception:  # noqa: BLE001
             log(traceback.format_exc())
             tg("⚠️ Ошибка в проверке фандинга:\n" + traceback.format_exc()[-500:])
