@@ -30,7 +30,15 @@ import traceback
 
 import websocket
 
-from common import DATA, FAPI, S, log, tg
+import common
+from common import DATA, FAPI, S, tg
+
+ERRS = collections.deque(maxlen=8)
+
+
+def log(*a):
+    common.log(*a)
+    ERRS.append(time.strftime("%d %H:%M:%S ") + " ".join(str(x) for x in a)[:300])
 
 BOOK = os.path.join(DATA, "book")
 STATE = os.path.join(DATA, "book_state.json")
@@ -109,7 +117,7 @@ def disk_guard():
 def save_state():
     tmp = STATE + ".tmp"
     with open(tmp, "w") as f:
-        json.dump(dict(st, hot=sorted(st["hot"])), f, ensure_ascii=False)
+        json.dump(dict(st, hot=sorted(st["hot"]), log=list(ERRS)), f, ensure_ascii=False)
     os.replace(tmp, STATE)
 
 

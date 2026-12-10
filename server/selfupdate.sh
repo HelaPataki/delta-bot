@@ -32,6 +32,9 @@ push_stats() {
   cd "$SRC" || return 1
   mkdir -p server_data
   cp "$DATA"/*.csv "$DATA"/heartbeat.txt "$DATA"/version.txt "$DATA"/funding_test_state.json server_data/ 2>/dev/null || true
+  cp "$DATA"/book_state.json server_data/ 2>/dev/null || true
+  ls -l "$DATA"/book > server_data/book_files.txt 2>/dev/null || true
+  journalctl -u delta-book -n 60 --no-pager > server_data/book_log.txt 2>/dev/null || true
   for f in $STATE; do [ -f "$APP/$f" ] && cp "$APP/$f" "$f"; done
   git add server_data $STATE 2>/dev/null
   git diff --cached --quiet && return 0
