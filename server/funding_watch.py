@@ -246,7 +246,7 @@ def book_line():
     except (OSError, ValueError):
         return ""
     return (f"\n📚 Сбор стакана: монет {b.get('wide_coins')}, горячих {len(b.get('hot') or [])}, "
-            f"ликвидаций сегодня {b.get('liq_today')}, событий стен {b.get('walls_today')}; "
+            f"ликвидаций сегодня {b.get('liq_today')}, событий стен {b.get('walls_today')}, пампов ≥30% {b.get('pumps_today', 0)}; "
             f"занято {b.get('book_mb')} МБ, на диске свободно {b.get('disk_free_gb')} ГБ.")
 
 

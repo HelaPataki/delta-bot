@@ -199,8 +199,45 @@ def baselines(syms):
     return out
 
 
+PUMPS = os.path.join(DATA, "pumps.csv")
+_pumped = {}
+
+
+def pump_journal(tk, base):
+    """Журнал пампов (10.12): монета выросла на ≥30% от минимума последних 24 ч — записываем один раз в 48 ч.
+    Это база для поиска признаков пампа по НАШИМ живым данным (стакан, стены, ликвидации), которых нет в архивах."""
+    now = time.time()
+    new = []
+    for x in tk:
+        s = x["symbol"]
+        try:
+            lo, last, hi = float(x["lowPrice"]), float(x["lastPrice"]), float(x["highPrice"])
+        except (KeyError, ValueError):
+            continue
+        if lo <= 0 or hi / lo < 1.30 or now - _pumped.get(s, 0) < 48 * 3600:
+            continue
+        _pumped[s] = now
+        new.append([time.strftime("%d.%m.%Y %H:%M", time.localtime(now)), s, f"{lo:g}", f"{hi:g}", f"{last:g}",
+                    round((hi / lo - 1) * 100, 1), round(float(x.get("priceChangePercent") or 0), 1),
+                    round(float(x.get("quoteVolume") or 0)), round(float(x.get("quoteVolume") or 0) / base[s], 2)
+                    if base.get(s) else ""])
+    if new:
+        first = not os.path.exists(PUMPS)
+        with open(PUMPS, "a", newline="") as f:
+            w = csv.writer(f)
+            if first:
+                w.writerow(["замечен (время сервера)", "монета", "мин 24ч", "макс 24ч", "цена", "от мин до макс %",
+                            "за 24ч %", "оборот 24ч $", "оборот к обычному дню"])
+            w.writerows(new)
+        st["pumps_today"] = st.get("pumps_today", 0) + len(new)
+
+
 def pick_hot(base, hot_until, syms):
     tk = rest("/fapi/v1/ticker/24hr") or []
+    try:
+        pump_journal(tk, base)
+    except Exception:                                    # noqa: BLE001
+        log("журнал пампов: ошибка\n" + traceback.format_exc()[-300:])
     now = time.time()
     cand = []
     for x in tk:
@@ -438,7 +475,7 @@ def main():
         time.sleep(60)
         try:
             if st["day"] != utc_day():
-                st.update(day=utc_day(), liq_today=0, walls_today=0)
+                st.update(day=utc_day(), liq_today=0, walls_today=0, pumps_today=0)
             flush()
             if time.time() - last_guard > 3600:
                 disk_guard()
