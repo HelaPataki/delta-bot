@@ -294,6 +294,7 @@ def size_for(st, sym, md):
 
 
 WAIT_MAX = 4 * 3600          # сколько сигнал ждёт свободного места (L3 и так отсеет, если цена ушла на −3%)
+WAIT_BY = {"шорт": 30 * 60}  # 10.12 (Анастасия): шорт входит по рынку и быстро — ждёт не больше 30 мин
 
 
 def enqueue(st, s, head, why, quiet=False):
@@ -301,7 +302,7 @@ def enqueue(st, s, head, why, quiet=False):
     if s["strat"] in CAL:                             # календарь ждать не может — у него точное время
         tg(f"🤖⚪️ {head}: {why} — пропуск")
         return
-    until = min(s["t"] + WAIT_MAX, s.get("expires") or 1e18)
+    until = min(s["t"] + WAIT_BY.get(s["strat"], WAIT_MAX), s.get("expires") or 1e18)
     if time.time() >= until:
         if not quiet:
             tg(f"🤖⚪️ {head}: {why}, ждать уже поздно — пропуск")
