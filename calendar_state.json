@@ -985,6 +985,15 @@
    "entry": 1799312400,
    "listed": 1796720400,
    "night": false
+  },
+  {
+   "id": "U:STABLEUSDT:2027-02-08",
+   "kind": "разблокировка",
+   "sym": "STABLEUSDT",
+   "entry": 1801612800,
+   "date": "2027-02-08",
+   "size": 4.5,
+   "protocol": "stable"
   }
  ],
  "open": [],
@@ -1002,7 +1011,7 @@
   "U:GUNUSDT:2026-11-30",
   "U:EIGENUSDT:2026-12-01"
  ],
- "last_daily": "2026-12-09",
+ "last_daily": "2026-12-10",
  "last_digest": "2026-12-09",
  "reminded": [
   "L:PREDICTUSDT:1792915200"
