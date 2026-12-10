@@ -201,6 +201,15 @@ def baselines(syms):
 
 PUMPS = os.path.join(DATA, "pumps.csv")
 _pumped = {}
+try:                                             # после перезапуска не записывать те же пампы повторно
+    import datetime as _dt
+    for _r in csv.reader(open(PUMPS)):
+        try:
+            _pumped[_r[1]] = _dt.datetime.strptime(_r[0], "%d.%m.%Y %H:%M").replace(tzinfo=common.KYIV).timestamp()
+        except (ValueError, IndexError):
+            pass
+except OSError:
+    pass
 
 
 def pump_journal(tk, base):
