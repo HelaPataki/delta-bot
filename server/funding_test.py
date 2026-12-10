@@ -50,8 +50,8 @@ def save_state(s):
     json.dump(s, open(STATE, "w"))
 
 
-def candidate(T, short_th=None):
-    """short_th задан — ищем только ШОРТ с фандингом ≤ short_th (на 8 ч), самый сильный."""
+def candidate(T, short_th=None, long_th=None):
+    """short_th задан — ищем только ШОРТ с фандингом ≤ short_th (на 8 ч), самый сильный; long_th — только ЛОНГ ≥ long_th."""
     info = {x["symbol"]: int(x.get("fundingIntervalHours") or 8) for x in (get("/fapi/v1/fundingInfo") or [])}
     turn = {x["symbol"]: float(x.get("quoteVolume") or 0) for x in (get("/fapi/v1/ticker/24hr") or [])}
     best = None
@@ -70,6 +70,10 @@ def candidate(T, short_th=None):
         if short_th is not None:
             if r8 <= short_th and (best is None or r8 < best[2]):
                 best = (s, rate, r8, "SHORT")
+            continue
+        if long_th is not None:
+            if r8 >= long_th and (best is None or r8 > best[2]):
+                best = (s, rate, r8, "LONG")
             continue
         if r8 >= TH8_LONG and (best is None or best[3] == "SHORT" or r8 > best[2]):
             best = (s, rate, r8, "LONG")                 # лонг — в приоритете
@@ -254,7 +258,7 @@ def report(T, r, final):
             if new:
                 w.writeheader()
             w.writerow(row)
-    head = ("🤖⚡ ШОРТ НА ФАНДИНГЕ — итог" if r.get("live") else
+    head = (f"🤖⚡ {'ЛОНГ' if r['pos'] == 'LONG' else 'ШОРТ'} НА ФАНДИНГЕ — итог" if r.get("live") else
             "🧪 ПРОВЕРКА ФАНДИНГА" + (" (итог через 15 мин)" if final else ""))
     tg(f"{head} · выплата {kyiv(T, '%H:%M')} · {r['sym']}\n"
        f"{row['вариант']}; фандинг {r['rate']:+.3f}% за выплату\n"
@@ -351,6 +355,7 @@ def live_margin():
 
 def live_step(st):
     """Боевой шорт на выплате фандинга: ≤ −2%/8ч, вход через 2 с, стоп 3%, 5 мин, весь свободный депозит x2.
+    10.12 22:33 (Анастасия): и ЛОНГ сразу в бой — фандинг ≥ +0,3%/8ч, если шорта в этот час нет.
     True — час занят; False — кандидата нет (пусть работает лонг-проверка)."""
     now = time.time()
     T = (int(now // 3600) + 1) * 3600
@@ -360,16 +365,17 @@ def live_step(st):
     if os.path.exists(STOPFILE):
         time.sleep(T - now + 5)
         return True
-    cand = candidate(T * 1000, short_th=P3_TH8)
+    cand = candidate(T * 1000, short_th=P3_TH8) or candidate(T * 1000, long_th=TH8_LONG)   # шорт сильнее — он первый
     if not cand:
         return False
+    side = "ШОРТ" if cand[3] == "SHORT" else "ЛОНГ"
     m = live_margin()
     notional = min(m * LEVERAGE, LIVE_MAX)
     if notional < 6:
-        tg(f"🤖⚡ Шорт на фандинге {cand[0]} ({cand[2]:+.2f}%/8ч): свободных денег нет (все в сделках) — пропуск.")
+        tg(f"🤖⚡ {side} на фандинге {cand[0]} ({cand[2]:+.2f}%/8ч): свободных денег нет (все в сделках) — пропуск.")
         time.sleep(max(5, T - time.time() + 5))
         return True
-    tg(f"🤖⚡ Через ~1,5 мин ШОРТ НА ФАНДИНГЕ: {cand[0]} на ${notional:.0f} (весь свободный депозит, x{LEVERAGE}), "
+    tg(f"🤖⚡ Через ~1,5 мин {side} НА ФАНДИНГЕ: {cand[0]} на ${notional:.0f} (весь свободный депозит, x{LEVERAGE}), "
        f"вход через 2 с после выплаты {kyiv(T * 1000, '%H:%M')}, фандинг {cand[1]:+.3f}% ({cand[2]:+.2f}%/8ч). "
        "Стоп 3%, выход через 5 мин. Сигналы, что придут в эти минуты, бот поставит в очередь.")
     r = run_test(T * 1000, cand, False, False, delay_s=2.0, notional=notional)
