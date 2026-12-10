@@ -48,3 +48,6 @@ Dec 10 08:38:28 delta-bot python[183570]: 10.12 10:38:28 стакан: websocket
 Dec 10 08:38:47 delta-bot python[184687]: 10.12 10:38:47 стакан: websocket подключён
 Dec 10 08:39:42 delta-bot python[185954]: 10.12 10:39:42 стакан: websocket подключён
 Dec 10 08:39:55 delta-bot python[187076]: 10.12 10:39:55 стакан: websocket подключён
+Dec 10 11:53:00 delta-bot python[187076]: 10.12 13:53:00 стакан: websocket ошибка Connection to remote host was lost.
+Dec 10 11:53:05 delta-bot python[187076]: 10.12 13:53:05 стакан: websocket подключён
+Dec 10 12:05:00 delta-bot python[187076]: 10.12 14:05:00 ликвидации: ошибка wss://fstream.binance.com/market/ws/!forceOrder@arr Connection to remote host was lost.
