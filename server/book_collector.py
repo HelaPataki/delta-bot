@@ -217,7 +217,7 @@ def pump_journal(tk, base):
         if lo <= 0 or hi / lo < 1.30 or now - _pumped.get(s, 0) < 48 * 3600:
             continue
         _pumped[s] = now
-        new.append([time.strftime("%d.%m.%Y %H:%M", time.localtime(now)), s, f"{lo:g}", f"{hi:g}", f"{last:g}",
+        new.append([common.kyiv(int(now * 1000), "%d.%m.%Y %H:%M"), s, f"{lo:g}", f"{hi:g}", f"{last:g}",
                     round((hi / lo - 1) * 100, 1), round(float(x.get("priceChangePercent") or 0), 1),
                     round(float(x.get("quoteVolume") or 0)), round(float(x.get("quoteVolume") or 0) / base[s], 2)
                     if base.get(s) else ""])
@@ -226,7 +226,7 @@ def pump_journal(tk, base):
         with open(PUMPS, "a", newline="") as f:
             w = csv.writer(f)
             if first:
-                w.writerow(["замечен (время сервера)", "монета", "мин 24ч", "макс 24ч", "цена", "от мин до макс %",
+                w.writerow(["замечен (Киев)", "монета", "мин 24ч", "макс 24ч", "цена", "от мин до макс %",
                             "за 24ч %", "оборот 24ч $", "оборот к обычному дню"])
             w.writerows(new)
         st["pumps_today"] = st.get("pumps_today", 0) + len(new)
