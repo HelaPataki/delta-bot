@@ -26,7 +26,7 @@ EXIT_S = 300
 TH_SHORT, TH_LONG, MIN_TURN = -1.0, 0.3, 20e6
 OUT = os.path.join(DATA, "funding_watch.csv")
 COLS = (["время выплаты (Киев)", "t", "монета", "сторона", "фандинг за выплату %", "фандинг на 8ч %", "интервал ч",
-         "оборот 24ч $", "цена до", "выход 5м", "$ первые 5с", "сделок в окне"]
+         "оборот 24ч $", "цена до", "выход 5м", "$ первые 5с", "сделок в окне", "переворот выплаты мс"]
         + [f"+{d}с" for d in DELAYS] + [f"+{d}с стоп" for d in DELAYS])
 
 
@@ -52,6 +52,31 @@ def snapshot():
             out.setdefault(T, []).append({"монета": s, "сторона": side, "rate": rate, "r8": r8, "h": h,
                                           "turn": tick.get(s, 0)})
     return out
+
+
+ROLL = {}          # T -> {монета: мс после выплаты, когда premiumIndex.nextFundingTime стал > T}
+
+
+def watch_roll(T, syms):
+    """10.12: ловим, на какой миллисекунде Binance «переворачивает» выплату по каждой монете-кандидату
+    (публичный premiumIndex, по одному запросу на монету раз в 0,2 с, с T−0,5 с до T+5 с; не больше 6 монет)."""
+    import threading
+
+    def run():
+        res = ROLL.setdefault(T, {})
+        while time.time() * 1000 < T - 500:
+            time.sleep(0.05)
+        left = list(syms)[:6]
+        while left and time.time() * 1000 < T + 5000:
+            for s in list(left):
+                p = get("/fapi/v1/premiumIndex", {"symbol": s}, tries=1)
+                if p and int(p.get("nextFundingTime") or 0) > T:
+                    res[s] = int(p.get("time") or 0) - T
+                    left.remove(s)
+            time.sleep(0.2)
+        for s in left:
+            res.setdefault(s, None)
+    threading.Thread(target=run, daemon=True).start()
 
 
 def trades(sym, a, b):
@@ -81,7 +106,8 @@ def analyse(T, c):
     row = {"время выплаты (Киев)": kyiv(T), "t": T, "монета": c["монета"], "сторона": c["сторона"],
            "фандинг за выплату %": round(c["rate"], 4), "фандинг на 8ч %": round(c["r8"], 3), "интервал ч": c["h"],
            "оборот 24ч $": round(c["turn"]), "цена до": pre[-1], "выход 5м": ex,
-           "$ первые 5с": round(sum(v for t, _, v in tr if T <= t < T + 5000)), "сделок в окне": len(tr)}
+           "$ первые 5с": round(sum(v for t, _, v in tr if T <= t < T + 5000)), "сделок в окне": len(tr),
+           "переворот выплаты мс": ROLL.get(T, {}).get(c["монета"], "")}
     for d in DELAYS:
         j = next((k for k, (t, _) in enumerate(post) if t >= T + d * 1000), None)
         if j is None:
@@ -97,6 +123,14 @@ def analyse(T, c):
 
 
 def save(rows):
+    if os.path.exists(OUT):                           # 10.12: новая колонка — переписать заголовок старого файла
+        with open(OUT, newline="") as f:
+            old = list(csv.DictReader(f))
+        if old and list(old[0].keys()) != COLS:
+            with open(OUT, "w", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=COLS, extrasaction="ignore")
+                w.writeheader()
+                w.writerows(old)
     new = not os.path.exists(OUT)
     with open(OUT, "a", newline="") as f:
         w = csv.DictWriter(f, fieldnames=COLS)
@@ -111,7 +145,9 @@ def line(r):
         v = r.get(k)
         return f"{v:+.2f}%" if isinstance(v, (int, float)) else "—"
     return (f"{'🔴 ШОРТ' if r['сторона'] == 'шорт' else '🟢 ЛОНГ'} {r['монета']} "
-            f"(ф. {r['фандинг на 8ч %']:+.2f}%/8ч): 0с {f('+0с стоп')} · 0,25с {f('+0.25с стоп')} · 1с {f('+1с стоп')}")
+            f"(ф. {r['фандинг на 8ч %']:+.2f}%/8ч): 0с {f('+0с стоп')} · 0,25с {f('+0.25с стоп')} · 1с {f('+1с стоп')}"
+            + (f" · переворот {r['переворот выплаты мс'] / 1000:.2f} с".replace(".", ",")
+               if isinstance(r.get("переворот выплаты мс"), int) else ""))
 
 
 def report(T, rows, n_cand, night):
@@ -260,6 +296,8 @@ def main():
             if T_next - now_ms <= 90_000 and T_next not in planned:
                 snap = snapshot()
                 planned[T_next] = snap.get(T_next, [])
+                if planned[T_next]:
+                    watch_roll(T_next, [c["монета"] for c in sorted(planned[T_next], key=lambda c: c["r8"])])
                 log("снимок", kyiv(T_next), "кандидатов:", len(planned[T_next]))
             # 2) через 5,5 мин после выплаты — анализ
             for T in list(planned):
@@ -273,6 +311,7 @@ def main():
                     stats["rows"] += len(rows)
                 report(T, rows, len(cands), night)
                 done.add(T)
+                ROLL.pop(T, None)
                 log("выплата", kyiv(T), "записано", len(rows))
             for T in list(planned):
                 if T < now_ms - 6 * 3_600_000:
