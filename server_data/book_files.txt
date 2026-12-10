@@ -1,0 +1,7 @@
+total 44492
+-rw-r--r-- 1 runner runner 21914748 Dec  9 23:59 2026-12-09_hot.csv.gz
+-rw-r--r-- 1 runner runner  1115317 Dec  9 23:59 2026-12-09_walls.csv.gz
+-rw-r--r-- 1 runner runner  1166534 Dec  9 23:59 2026-12-09_wide.csv.gz
+-rw-r--r-- 1 runner runner 19191292 Dec 10 07:43 2026-12-10_hot.csv.gz
+-rw-r--r-- 1 runner runner  1126733 Dec 10 07:43 2026-12-10_walls.csv.gz
+-rw-r--r-- 1 runner runner  1004717 Dec 10 07:43 2026-12-10_wide.csv.gz
