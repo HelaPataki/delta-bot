@@ -1,0 +1,74 @@
+name: Squeeze before pump
+run-name: Squeeze ${{ inputs.interval }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      interval:
+        type: choice
+        options: ["4h", "1h"]
+        default: "4h"
+
+permissions:
+  contents: write
+
+env:
+  START: "2021-10-01"
+  SIG_FROM: "2022-01-01"
+  INTERVAL: ${{ inputs.interval }}
+  MIN_TURNOVER: ${{ inputs.interval == '1h' && '12500' || '50000' }}
+  DIR: results/squeeze_${{ inputs.interval }}
+
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - run: python squeeze.py
+        env: {MODE: prep}
+      - uses: actions/upload-artifact@v4
+        with: {name: universe, path: "${{ env.DIR }}/universe.json"}
+
+  shard:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with: {name: universe, path: "${{ env.DIR }}"}
+      - run: python squeeze.py
+        env: {SHARD: "${{ matrix.shard }}", NSHARDS: "8"}
+      - uses: actions/upload-artifact@v4
+        with: {name: "part${{ matrix.shard }}", path: "${{ env.DIR }}/parts/part${{ matrix.shard }}.csv.gz"}
+
+  combine:
+    needs: shard
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with: {pattern: "part*", path: "${{ env.DIR }}/parts", merge-multiple: true}
+      - run: python squeeze.py
+        env: {MODE: combine}
+      - name: Save results
+        run: |
+          git config user.name "delta-bot"
+          git config user.email "delta-bot@users.noreply.github.com"
+          git add $DIR/squeeze_summary.md $DIR/squeeze_signals.csv.gz
+          git commit -m "Squeeze study ($INTERVAL)" || echo "nothing to commit"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 10; done
