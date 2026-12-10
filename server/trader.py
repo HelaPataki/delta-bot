@@ -87,6 +87,7 @@ def load():
     st.setdefault("pos", [])
     st.setdefault("touch", [])
     st.setdefault("pending", [])
+    st.setdefault("wait", [])                         # 10.12: очередь — сигналы, которым не хватило слота/денег
     st.setdefault("seen", [])
     return st
 
@@ -292,7 +293,51 @@ def size_for(st, sym, md):
     return (notional / LEV, notional), None
 
 
-def decide(st, batch, md):
+WAIT_MAX = 4 * 3600          # сколько сигнал ждёт свободного места (L3 и так отсеет, если цена ушла на −3%)
+
+
+def enqueue(st, s, head, why, quiet=False):
+    """10.12 (Анастасия): нет места — не пропускать, а ждать; освободится слот или деньги — бот берёт сигнал."""
+    if s["strat"] in CAL:                             # календарь ждать не может — у него точное время
+        tg(f"🤖⚪️ {head}: {why} — пропуск")
+        return
+    until = min(s["t"] + WAIT_MAX, s.get("expires") or 1e18)
+    if time.time() >= until:
+        if not quiet:
+            tg(f"🤖⚪️ {head}: {why}, ждать уже поздно — пропуск")
+        return
+    if all(w["id"] != s["id"] for w in st["wait"]):
+        st["wait"].append({**s, "wait_until": until})
+        if quiet:                                     # уже стоял в очереди — молча ждёт дальше
+            return
+        tg(f"🤖⏳ {head}: {why} — ставлю в очередь, войду, как только освободится место "
+           f"(до {kyiv(int(until * 1000), '%H:%M')})")
+
+
+def try_waiting(st, md):
+    """Каждый круг: очередь по приоритету; сработало или истекло — убрать."""
+    if not st["wait"]:
+        return
+    now = time.time()
+    keep = []
+    for s in sorted(st["wait"], key=lambda x: (prio(x), x["t"])):
+        if now >= s["wait_until"]:
+            tg(f"🤖⌛ {s['strat']} · {s['sym']}: место так и не освободилось до "
+               f"{kyiv(int(s['wait_until'] * 1000), '%H:%M')} — убираю из очереди")
+            continue
+        keep.append(s)
+    st["wait"] = []
+    n_free = SLOTS - len(st["pos"]) - cal_reserved(now)
+    if n_free <= 0:
+        st["wait"] = keep
+        return
+    for s in keep:
+        if any(p["sym"] == s["sym"] for p in st["pos"]):
+            continue
+        decide(st, [s], md, quiet=True)               # нет места/денег — decide молча вернёт в очередь
+
+
+def decide(st, batch, md, quiet=False):
     now = time.time()
     batch.sort(key=lambda s: (prio(s), s["t"]))
     for s in batch:
@@ -309,7 +354,7 @@ def decide(st, batch, md):
             continue
         if n_open + res >= SLOTS:
             why = f"заняты все {SLOTS} слота" if n_open >= SLOTS else f"занято {n_open}, ещё {res} держу под календарь (12 ч)"
-            tg(f"🤖⚪️ {head}: {why} — пропуск")
+            enqueue(st, s, head, why, quiet)
             continue
         if s["entry"] == "touch":
             o = {**s, "prev": price(s["sym"])}
@@ -320,7 +365,9 @@ def decide(st, batch, md):
                + (" — заявка уже стоит на бирже, вход сработает мгновенно" if o.get("oid") else "")
                + (" (БУМАГА)" if md == "paper" else ""))
             continue
-        open_pos(st, s, md)
+        r = open_pos(st, s, md, quiet=quiet)
+        if r == "nomoney":
+            enqueue(st, s, head, LAST_WHY["txt"], quiet)
 
 
 def test_pos_same_side(sym, side, amt):
@@ -381,7 +428,10 @@ def cancel_limit(o):
     return float(j.get("executedQty") or 0), float(j.get("avgPrice") or 0), j.get("executedQty")
 
 
-def open_pos(st, s, md, filled=None):
+LAST_WHY = {"txt": ""}
+
+
+def open_pos(st, s, md, filled=None, quiet=False):
     """filled = (цена, кол-во, залог) — позиция уже открыта лимитной заявкой, осталось поставить стоп/тейк."""
     sym, side = s["sym"], s["side"]
     head = f"{'🔴 ШОРТ' if side == 'SELL' else '🟢 ЛОНГ'} {s['strat']} · {sym}"
@@ -411,6 +461,9 @@ def open_pos(st, s, md, filled=None):
             return
     sz, why = size_for(st, sym, md)
     if sz is None:
+        if why.startswith("мало свободных денег"):     # деньги заняты (шорт на фандинге 5 мин) — в очередь
+            LAST_WHY["txt"] = why
+            return "nomoney"
         tg(f"🤖⚪️ {head}: {why} — пропуск")
         return
     margin, notional = sz
@@ -695,6 +748,8 @@ def main():
             if time.time() - last_manage >= (2 if any(o.get("oid") for o in st["touch"]) else 5 if st["touch"] else 15):
                 manage(st, md)
                 last_manage = time.time()
+                if md != "off" and not st["pending"]:
+                    try_waiting(st, md)
             k = dt.datetime.now(common.KYIV)
             hk = k.strftime("%d %H")
             if last_check != hk and (k.minute >= 50 or (not last_check and 4 <= k.minute <= 56)) and not st["pending"]:

@@ -107,7 +107,8 @@ def income(sym, a, b):
     return out, n_fund, c
 
 
-def run_test(T, cand, control, phase2=False, delay_s=None):
+def run_test(T, cand, control, phase2=False, delay_s=None, notional=None):
+    """notional — боевой режим (10.12): размер позиции $, ставим и биржевой стоп 3%."""
     sym, rate, r8, pos = cand
     o_in, o_out = ("BUY", "SELL") if pos == "LONG" else ("SELL", "BUY")
     sgn = 1 if pos == "LONG" else -1
@@ -117,8 +118,8 @@ def run_test(T, cand, control, phase2=False, delay_s=None):
         return None
     tick, step, min_not, _ = rl
     mark = float(pi["markPrice"])
-    qty_s = L.fmt(max(NOTIONAL, min_not * 1.2) / mark, step, up=True)
-    if float(qty_s) * mark > HARD_MAX:
+    qty_s = L.fmt(max(notional or NOTIONAL, min_not * 1.2) / mark, step, up=not notional)
+    if float(qty_s) * mark > (LIVE_MAX if notional else HARD_MAX):
         log("пропуск: минимальный ордер больше потолка", sym)
         return None
     if L._dual is None:
@@ -172,6 +173,17 @@ def run_test(T, cand, control, phase2=False, delay_s=None):
             t_ex = int(j3.get("updateTime") or t_ex)
             break
         time.sleep(0.3)
+    stop_id = None
+    if notional:                                                    # боевой режим: стоп на бирже, а не только опросом
+        p = {"algoType": "CONDITIONAL", "symbol": sym, "side": o_out, "type": "STOP_MARKET",
+             "workingType": "CONTRACT_PRICE", "closePosition": "true",
+             "triggerPrice": L.fmt(entry * (1 - sgn * STOP_PCT / 100), tick)}
+        if L._dual:
+            p["positionSide"] = pos
+        c4, j4, _, _ = L.signed("POST", "/fapi/v1/algoOrder", p)
+        stop_id = j4.get("algoId") if c4 == 200 else None
+        if not stop_id:
+            log("боевой шорт: стоп на бирже не встал", c4, str(j4)[:200])
     # держим 5 мин (от выплаты), следим за стопом
     end = T / 1000 + HOLD_S - L.OFFSET / 1000
     how = "через 5 мин"
@@ -181,8 +193,13 @@ def run_test(T, cand, control, phase2=False, delay_s=None):
         if p and sgn * (float(p["markPrice"]) / entry - 1) * 100 <= -STOP_PCT:
             how = "по стопу 3%"
             break
+    if notional:
+        L.signed("DELETE", "/fapi/v1/algoOpenOrders", {"symbol": sym})
     exit_px = None
     for _ in range(5):
+        if notional and not position_amt(sym):                     # закрыл биржевой стоп
+            how = "по стопу 3% (на бирже)"
+            break
         c2, j2, _, _ = order(sym, o_out, qty_s, close=True, pos=pos)
         if c2 == 200:
             exit_px = float(j2.get("avgPrice") or 0) or None
@@ -202,7 +219,7 @@ def run_test(T, cand, control, phase2=False, delay_s=None):
         tg(f"🚨 Проверка фандинга: позиция {sym} НЕ закрылась ({left}). Закрой вручную в приложении Binance!")
     return {"sym": sym, "rate": rate, "control": control, "pos": pos, "phase2": phase2, "delay": delay, "entry": entry, "exit": exit_px, "qty": float(qty_s),
             "t_ex": t_ex, "lag": round((t1 - t0) * 1000), "how": how, "t_open": int(t0 * 1000 + L.OFFSET),
-            "roll": roll.get("ms")}
+            "roll": roll.get("ms"), "live": bool(notional)}
 
 
 def report(T, r, final):
@@ -235,7 +252,8 @@ def report(T, r, final):
             if new:
                 w.writeheader()
             w.writerow(row)
-    head = "🧪 ПРОВЕРКА ФАНДИНГА" + (" (итог через 15 мин)" if final else "")
+    head = ("🤖⚡ ШОРТ НА ФАНДИНГЕ — итог" if r.get("live") else
+            "🧪 ПРОВЕРКА ФАНДИНГА" + (" (итог через 15 мин)" if final else ""))
     tg(f"{head} · выплата {kyiv(T, '%H:%M')} · {r['sym']}\n"
        f"{row['вариант']}; фандинг {r['rate']:+.3f}% за выплату\n"
        f"Вход по часам биржи: {row['вход: мс от выплаты (Binance)']} мс от выплаты (ордер шёл {r['lag']} мс)\n"
@@ -310,6 +328,57 @@ def phase3_step(st, p3):
     return True
 
 
+LIVE_MAX = 1000.0       # боевой шорт на фандинге: жёсткий потолок позиции, $
+LIVE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "funding_live.txt")   # «on» — боевой режим
+
+
+def live_margin():
+    """Весь свободный депозит (10.12, Анастасия), кроме слотов под листинг/разблокировку в ближайшие 12 ч."""
+    c, j, _, _ = L.signed("GET", "/fapi/v2/account")
+    if c != 200:
+        return 0.0
+    eq, avail = float(j["totalMarginBalance"]), float(j["availableBalance"])
+    res = 0
+    try:
+        cs = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "calendar_state.json")))
+        res = sum(1 for p in cs.get("planned", []) if time.time() < p.get("entry", 0) <= time.time() + 12 * 3600)
+    except (OSError, ValueError):
+        pass
+    return max(0.0, avail - 0.5 - res * max(0.0, eq - 10) / 4)
+
+
+def live_step(st):
+    """Боевой шорт на выплате фандинга: ≤ −2%/8ч, вход через 2 с, стоп 3%, 5 мин, весь свободный депозит x2.
+    True — час занят; False — кандидата нет (пусть работает лонг-проверка)."""
+    now = time.time()
+    T = (int(now // 3600) + 1) * 3600
+    if T - now > 100:
+        time.sleep(min(60, T - now - 95))
+        return True
+    if os.path.exists(STOPFILE):
+        time.sleep(T - now + 5)
+        return True
+    cand = candidate(T * 1000, short_th=P3_TH8)
+    if not cand:
+        return False
+    m = live_margin()
+    notional = min(m * LEVERAGE, LIVE_MAX)
+    if notional < 6:
+        tg(f"🤖⚡ Шорт на фандинге {cand[0]} ({cand[2]:+.2f}%/8ч): свободных денег нет (все в сделках) — пропуск.")
+        time.sleep(max(5, T - time.time() + 5))
+        return True
+    tg(f"🤖⚡ Через ~1,5 мин ШОРТ НА ФАНДИНГЕ: {cand[0]} на ${notional:.0f} (весь свободный депозит, x{LEVERAGE}), "
+       f"вход через 2 с после выплаты {kyiv(T * 1000, '%H:%M')}, фандинг {cand[1]:+.3f}% ({cand[2]:+.2f}%/8ч). "
+       "Стоп 3%, выход через 5 мин. Сигналы, что придут в эти минуты, бот поставит в очередь.")
+    r = run_test(T * 1000, cand, False, False, delay_s=2.0, notional=notional)
+    if not r:
+        time.sleep(max(5, T - time.time() + 5))
+        return True
+    time.sleep(60)
+    report(T * 1000, r, final=True)
+    return True
+
+
 def main():
     if not L.KEY or not L.SECRET:
         log("нет ключа — проверка фандинга не запускается")
@@ -362,6 +431,9 @@ def main():
             p3 = st["p3"]
             if not p3["done"]:
                 if phase3_step(st, p3):
+                    continue
+            elif os.path.exists(LIVE_FILE) and open(LIVE_FILE).read().strip() == "on":
+                if live_step(st):
                     continue
             phase2 = st["done"] >= MAX_TESTS
             if phase2 and st.get("done3", 0) >= MAX3:
