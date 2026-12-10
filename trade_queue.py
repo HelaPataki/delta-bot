@@ -13,7 +13,7 @@ QUEUE = os.path.join(DATA, "trade_queue.jsonl")
 
 
 def emit(strat, sym, side, *, entry="market", level=None, expires=None, sl_pct, tp_pct=None, trail=None,
-         hold_h=None, close_at=None, be_pct=None, candle=None, note=""):
+         hold_h=None, close_at=None, be_pct=None, candle=None, note="", ref=None):
     """strat: шорт / лонг / L3 / листинг / разблокировка; side: SELL (шорт) или BUY (лонг).
     entry: market — сразу по рынку; touch — когда цена коснётся level (до expires, unix-сек).
     hold_h — держать N часов от входа; close_at — закрыть в это время (unix-сек), что раньше.
@@ -22,7 +22,8 @@ def emit(strat, sym, side, *, entry="market", level=None, expires=None, sl_pct, 
         return False
     rec = {"id": f"{strat}:{sym}:{int(candle or time.time())}", "t": time.time(), "strat": strat, "sym": sym,
            "side": side, "entry": entry, "level": level, "expires": expires, "sl_pct": sl_pct, "tp_pct": tp_pct,
-           "trail": trail, "hold_h": hold_h, "close_at": close_at, "be_pct": be_pct, "candle": candle, "note": note}
+           "trail": trail, "hold_h": hold_h, "close_at": close_at, "be_pct": be_pct, "candle": candle, "note": note,
+           "ref": ref}                    # ref — цена закрытия свечи сигнала (для опоздавших L3)
     try:
         with open(QUEUE, "a") as f:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")

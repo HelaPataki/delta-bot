@@ -748,7 +748,7 @@ def send_signals(st, coins, hits, source):
             if taken:
                 st["open"].append({"sym": s, "cz": coins[s]["cz"], "t": int(r["t"]), "px": px, "tp": tp, "sl": sl, "take": take})
                 if MODE == "live":
-                    TQ.emit("L3", s, "BUY", sl_pct=STOP, tp_pct=take, close_at=int(r["t"] / 1000) + HOLD_H * 3600,
+                    TQ.emit("L3", s, "BUY", ref=r["px"], sl_pct=STOP, tp_pct=take, close_at=int(r["t"] / 1000) + HOLD_H * 3600,
                             candle=int(r["t"] / 1000), note=source)
                 busy.add(s)
             journal({"время (Киев)": kyiv(r["t"]), "событие": "сигнал" if taken else "пропуск", "монета": s,

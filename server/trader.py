@@ -130,6 +130,7 @@ def price(sym):
 
 
 # ---------------- фандинг для шорта (short_fund_exit, 09.12.2026) ----------------
+L3_LATE_DROP = 3.0                         # % — опоздавший L3 не берём, если цена уже упала больше
 FUND_IN_MAX, FUND_OUT_MAX = -0.5, -0.3     # % в час: не входить, если последняя выплата хуже; выйти до выплаты хуже
 _fi = {"t": 0, "h": {}}
 
@@ -387,6 +388,12 @@ def open_pos(st, s, md, filled=None):
     tag = " (БУМАГА — без сделки)" if md == "paper" else ""
     if filled:
         return protect(st, s, md, head, tag, filled[0], filled[1], filled[2], time.time())
+    if s["strat"] == "L3" and s.get("ref"):              # l3_late (10.12): цена упала >3% от свечи сигнала — сделка
+        px0 = price(sym)                                 # в среднем ≈0%, а слот занимает до 7 дней
+        if px0 and px0 <= s["ref"] * (1 - L3_LATE_DROP / 100):
+            tg(f"🤖⚪️ {head}: цена {px0:g} уже на {(1 - px0 / s['ref']) * 100:.1f}% ниже закрытия свечи сигнала "
+               f"({s['ref']:g}) — по истории такие входы в среднем около нуля, пропуск")
+            return
     if s["strat"] == "шорт":
         fund_hours(sym, fresh=True)
         fl = fund_last_ph(sym)
