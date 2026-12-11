@@ -47,6 +47,21 @@ def bot_keys(day):
     return keys
 
 
+def filtered_keys():
+    """11.12: сигналы, которые бот сам отсеял фильтром крупных счетов (server_data/l3_status.csv) — это не пропуск."""
+    import re
+    out = set()
+    for f in ("server_data/l3_status.csv", os.path.join(os.environ.get("DELTA_DATA", ""), "l3_status.csv")):
+        try:
+            for line in open(f, encoding="utf-8"):
+                m = re.search(r"отсеян (\S+) @ (\d\d\.\d\d, \d\d:\d\d)", line)
+                if m:
+                    out.add((m.group(1), m.group(2)))
+        except OSError:
+            pass
+    return out
+
+
 def ls_dipped(sym, day):
     m = PL.metrics(sym, {day})
     if m is None or not len(m) or m.glob.isna().all():
@@ -105,10 +120,13 @@ def check_day(day, coins):
     arch = {(s, t): r for x in res if x for s, t, r in x[0]}
     series = {s: x[1] for s, x in zip(cand, res) if x}
     a_keys = set(arch)
-    ok = a_keys == b_keys
+    filt = filtered_keys() & (a_keys - b_keys)
+    ok = a_keys - filt == b_keys
     lines = [f"🔎 Сверка L3 за {day:%d.%m} (архив Binance)",
-             f"🟢 Бот {len(b_keys)} · архив {len(a_keys)} {'✅' if ok else '⚠️'}"]
-    for m, t in sorted(a_keys - b_keys):
+             f"🟢 Бот {len(b_keys)} · архив {len(a_keys)}"
+             + (f" (из них {len(filt)} бот отсеял фильтром крупных счетов — так и задумано)" if filt else "")
+             + f" {'✅' if ok else '⚠️'}"]
+    for m, t in sorted(a_keys - b_keys - filt):
         r = arch[(m, t)]
         lines.append(f"   пропустил: {m} {t[7:]} (сверху {r['up']:.1f}% капы, L/S {r['ls']:.2f})")
     def why(m, t):

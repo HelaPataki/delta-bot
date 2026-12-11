@@ -334,6 +334,7 @@ def phase3_step(st, p3):
     return True
 
 
+LIVE_TH8_LONG = 0.5     # 11.12 (Анастасия): боевой лонг — фандинг от +0,5%/8ч (слабее — в среднем +0,25%, мало за риск)
 LIVE_MAX = 1000.0       # боевой шорт на фандинге: жёсткий потолок позиции, $
 LIVE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "funding_live.txt")   # «on» — боевой режим
 
@@ -355,7 +356,7 @@ def live_margin():
 
 def live_step(st):
     """Боевой шорт на выплате фандинга: ≤ −2%/8ч, вход через 2 с, стоп 3%, 5 мин, весь свободный депозит x2.
-    10.12 22:33 (Анастасия): и ЛОНГ сразу в бой — фандинг ≥ +0,3%/8ч, если шорта в этот час нет.
+    10.12 22:33 (Анастасия): и ЛОНГ сразу в бой, если шорта в этот час нет; с 11.12 — фандинг от +0,5%/8ч.
     True — час занят; False — кандидата нет (пусть работает лонг-проверка)."""
     now = time.time()
     T = (int(now // 3600) + 1) * 3600
@@ -365,7 +366,7 @@ def live_step(st):
     if os.path.exists(STOPFILE):
         time.sleep(T - now + 5)
         return True
-    cand = candidate(T * 1000, short_th=P3_TH8) or candidate(T * 1000, long_th=TH8_LONG)   # шорт сильнее — он первый
+    cand = candidate(T * 1000, short_th=P3_TH8) or candidate(T * 1000, long_th=LIVE_TH8_LONG)   # шорт сильнее — он первый
     if not cand:
         return False
     side = "ШОРТ" if cand[3] == "SHORT" else "ЛОНГ"
