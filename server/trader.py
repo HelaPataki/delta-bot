@@ -741,7 +741,9 @@ def main():
                 event("сигнал получен", s["id"], f"{s['strat']} {s['sym']} {s['side']} вход {s['entry']}")
             if st["pending"] and md != "off":
                 first = min(x["t"] for x in st["pending"])
-                if time.time() - first >= BATCH_S or any(x["strat"] in CAL for x in st["pending"]):
+                free = SLOTS - len(st["pos"]) - cal_reserved(time.time())
+                # 11.12: свободно ≥2 слотов — выбирать не из чего, входим сразу (L3: опоздание на 4 мин стоит ~8% прибыли)
+                if time.time() - first >= BATCH_S or free >= 2 or any(x["strat"] in CAL for x in st["pending"]):
                     batch, st["pending"] = st["pending"], []
                     decide(st, batch, md)
             elif md == "off":
