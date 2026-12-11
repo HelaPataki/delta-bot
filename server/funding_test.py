@@ -82,6 +82,26 @@ def candidate(T, short_th=None, long_th=None):
     return best
 
 
+def candidates_all(T):
+    """Все монеты с выплатой в T: [(монета, ставка за выплату %, ставка на 8 ч %, LONG/SHORT)], самые сильные первыми."""
+    info = {x["symbol"]: int(x.get("fundingIntervalHours") or 8) for x in (get("/fapi/v1/fundingInfo") or [])}
+    turn = {x["symbol"]: float(x.get("quoteVolume") or 0) for x in (get("/fapi/v1/ticker/24hr") or [])}
+    out = []
+    for x in get("/fapi/v1/premiumIndex") or []:
+        s = x["symbol"]
+        try:
+            if int(x["nextFundingTime"]) != T or not s.endswith("USDT"):
+                continue
+            rate = float(x["lastFundingRate"]) * 100
+        except (KeyError, ValueError):
+            continue
+        h = info.get(s, 8)
+        r8 = rate * 8 / h
+        if h in (4, 8) and turn.get(s, 0) >= MIN_TURN and (r8 <= TH8 or r8 >= TH8_LONG):
+            out.append((s, rate, r8, "LONG" if r8 > 0 else "SHORT"))
+    return sorted(out, key=lambda c: -abs(c[2]))
+
+
 def position_amt(sym):
     c, j, _, _ = L.signed("GET", "/fapi/v2/positionRisk", {"symbol": sym})
     if c != 200:
@@ -354,6 +374,96 @@ def live_margin():
     return max(0.0, avail - 0.5 - res * max(0.0, eq - 10) / 4)
 
 
+PROBE_OK = 5            # 11.12: «вход сразу после переворота» — сколько раз подряд «не списали», чтобы перейти на него
+PROBE_OUT = os.path.join(DATA, "funding_probe.csv")
+
+
+def probe(T, cand):
+    """Проба на $10 (11.12, Анастасия): вход СРАЗУ после того, как Binance перевернул выплату по монете
+    (premiumIndex.nextFundingTime > T), но не позже 2 с. Держим 30 с, закрываем, через минуту смотрим, списали ли фандинг."""
+    sym, rate, r8, pos = cand
+    o_in, o_out = ("BUY", "SELL") if pos == "LONG" else ("SELL", "BUY")
+    try:
+        rl = L.rules(sym)
+        pi = get("/fapi/v1/premiumIndex", {"symbol": sym})
+        if not rl or not pi or position_amt(sym):
+            return
+        qty = L.fmt(max(NOTIONAL, rl[2] * 1.2) / float(pi["markPrice"]), rl[1], up=True)
+        if float(qty) * float(pi["markPrice"]) > HARD_MAX:
+            return
+        L.signed("POST", "/fapi/v1/marginType", {"symbol": sym, "marginType": "ISOLATED"})
+        L.signed("POST", "/fapi/v1/leverage", {"symbol": sym, "leverage": LEVERAGE})
+        off = L.OFFSET / 1000
+        while time.time() < T / 1000 - 0.3 - off:
+            time.sleep(0.02)
+        roll, how = None, "переворот"
+        while True:
+            now_ex = (time.time() + off) * 1000
+            if now_ex >= T + 2000:
+                how = "таймер 2 с (переворот не пойман)"
+                break
+            p = get("/fapi/v1/premiumIndex", {"symbol": sym}, tries=1)
+            if p and int(p.get("nextFundingTime") or 0) > T:
+                roll = int(p.get("time") or 0) - T
+                break
+            time.sleep(0.03)
+        c, j, t0, t1 = order(sym, o_in, qty, pos=pos, ack=True)
+        if c != 200:
+            log("проба: ордер не прошёл", c, str(j)[:150])
+            return
+        t_ex = int(j.get("updateTime") or 0)
+        time.sleep(30)
+        for _ in range(5):
+            c2, _, _, _ = order(sym, o_out, qty, close=True, pos=pos)
+            if c2 == 200 or not position_amt(sym):
+                break
+            time.sleep(2)
+        time.sleep(60)
+        inc, n_fund, _ = income(sym, T - 120_000, int(time.time() * 1000) + 60_000)
+        charged = bool(n_fund)
+        st = state()
+        pr = st.setdefault("probe", {"ok": 0, "done": False, "n": 0})
+        pr["n"] += 1
+        if charged:
+            pr["ok"], pr["done"], pr["fail"] = 0, True, kyiv(T)
+        else:
+            pr["ok"] += 1
+            if pr["ok"] >= PROBE_OK:
+                pr["done"] = True
+        save_state(st)
+        first = not os.path.exists(PROBE_OUT)
+        with open(PROBE_OUT, "a", newline="") as f:
+            w = csv.writer(f)
+            if first:
+                w.writerow(["выплата (Киев)", "монета", "сторона", "ставка %", "переворот мс", "вход мс", "как вошли",
+                            "фандинг $", "итог $", "списан?"])
+            w.writerow([kyiv(T), sym, pos, round(rate, 4), roll, (t_ex - T) if t_ex else "", how,
+                        round(inc["FUNDING_FEE"], 4), round(sum(inc.values()), 4), "да" if charged else "нет"])
+        ent = f"{(t_ex - T) / 1000:.3f}".replace(".", ",") if t_ex else "?"
+        rr = f"{roll / 1000:.3f}".replace(".", ",") if roll is not None else "не пойман"
+        if charged:
+            tg(f"🧪 Проба «сразу после переворота» · {sym}: переворот {rr} с, вход {ent} с — фандинг СПИСАЛИ ❌ "
+               f"({inc['FUNDING_FEE']:+.4f}$). Переворот ≠ списание: боевые сделки остаются на 2 с. Пробы закончены.")
+        elif pr["done"]:
+            tg(f"🧪 Проба · {sym}: переворот {rr} с, вход {ent} с — не списали ✅ ({PROBE_OK} из {PROBE_OK}). "
+               "Можно переводить боевые сделки на «сразу после переворота, не позже 2 с» — жду твоего решения.")
+        else:
+            tg(f"🧪 Проба «сразу после переворота» · {sym}: переворот {rr} с, вход {ent} с — фандинг не списан ✅ "
+               f"({pr['ok']} из {PROBE_OK}). Итог $10-пробы {sum(inc.values()):+.4f}$.")
+    except Exception:                                    # noqa: BLE001
+        log("проба: ошибка\n" + traceback.format_exc()[-400:])
+
+
+def start_probe(T, skip_sym=None):
+    st = state()
+    if st.get("probe", {}).get("done"):
+        return
+    cands = [c for c in candidates_all(T) if c[0] != skip_sym]
+    if cands:
+        import threading
+        threading.Thread(target=probe, args=(T, cands[0]), daemon=True).start()
+
+
 def live_step(st):
     """Боевой шорт на выплате фандинга: ≤ −2%/8ч, вход через 2 с, стоп 3%, 5 мин, весь свободный депозит x2.
     10.12 22:33 (Анастасия): и ЛОНГ сразу в бой, если шорта в этот час нет; с 11.12 — фандинг от +0,5%/8ч.
@@ -367,8 +477,10 @@ def live_step(st):
         time.sleep(T - now + 5)
         return True
     cand = candidate(T * 1000, short_th=P3_TH8) or candidate(T * 1000, long_th=LIVE_TH8_LONG)   # шорт сильнее — он первый
+    start_probe(T * 1000, cand[0] if cand else None)        # проба на другой монете, параллельно
     if not cand:
-        return False
+        time.sleep(max(5, T - time.time() + 5))
+        return True                                     # лонг-проверка больше не нужна: лонг в боевом режиме
     side = "ШОРТ" if cand[3] == "SHORT" else "ЛОНГ"
     m = live_margin()
     notional = min(m * LEVERAGE, LIVE_MAX)
