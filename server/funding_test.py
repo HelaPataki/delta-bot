@@ -179,11 +179,27 @@ def run_test(T, cand, control, phase2=False, delay_s=None, notional=None):
         time.sleep(0.1)
     if not control:
         threading.Thread(target=watch_roll, daemon=True).start()
-    while time.time() < target - 1.5:
-        time.sleep(0.2)
-    L.signed("GET", "/fapi/v2/balance")                            # прогрев соединения за ~1 с до входа
-    while time.time() < target:
-        pass
+    live_roll = bool(notional) and bool(state().get("live_roll"))
+    if live_roll:
+        # 11.12 (Анастасия): после 5 проб из 5 — вход СРАЗУ после переворота выплаты, но не позже 2 с
+        off = L.OFFSET / 1000
+        while time.time() < T / 1000 - 1.2 - off:
+            time.sleep(0.05)
+        L.signed("GET", "/fapi/v2/balance")                        # прогрев соединения
+        while time.time() < T / 1000 - 0.3 - off:
+            time.sleep(0.01)
+        while time.time() < target:
+            p = get("/fapi/v1/premiumIndex", {"symbol": sym}, tries=1)
+            if p and int(p.get("nextFundingTime") or 0) > T:
+                roll["ms"] = int(p.get("time") or 0) - T
+                break
+            time.sleep(0.02)
+    else:
+        while time.time() < target - 1.5:
+            time.sleep(0.2)
+        L.signed("GET", "/fapi/v2/balance")                        # прогрев соединения за ~1 с до входа
+        while time.time() < target:
+            pass
     c, j, t0, t1 = order(sym, o_in, qty_s, pos=pos, ack=True)
     if notional and c != 200 and isinstance(j, dict) and j.get("code") == -2019:     # 11.12 BARD: не хватило маржи —
         qty_s = L.fmt(float(qty_s) * 0.85, step)                                      # сразу повтор на 85%
@@ -437,6 +453,7 @@ def probe(T, cand):
             pr["ok"] += 1
             if pr["ok"] >= PROBE_OK:
                 pr["done"] = True
+                st["live_roll"] = True                   # 11.12 (Анастасия): 5 из 5 — боевые сразу на переворот
         save_state(st)
         first = not os.path.exists(PROBE_OUT)
         with open(PROBE_OUT, "a", newline="") as f:
@@ -452,8 +469,9 @@ def probe(T, cand):
             tg(f"🧪 Проба «сразу после переворота» · {sym}: переворот {rr} с, вход {ent} с — фандинг СПИСАЛИ ❌ "
                f"({inc['FUNDING_FEE']:+.4f}$). Переворот ≠ списание: боевые сделки остаются на 2 с. Пробы закончены.")
         elif pr["done"]:
-            tg(f"🧪 Проба · {sym}: переворот {rr} с, вход {ent} с — не списали ✅ ({PROBE_OK} из {PROBE_OK}). "
-               "Можно переводить боевые сделки на «сразу после переворота, не позже 2 с» — жду твоего решения.")
+            tg(f"🧪 Проба · {sym}: переворот {rr} с, вход {ent} с — не списали ✅ ({PROBE_OK} из {PROBE_OK}).\n"
+               "🤖⚡ Переключил боевые шорт и лонг на фандинге: теперь вход СРАЗУ после переворота выплаты, "
+               "но не позже 2 с. Пробы закончены.")
         else:
             tg(f"🧪 Проба «сразу после переворота» · {sym}: переворот {rr} с, вход {ent} с — фандинг не списан ✅ "
                f"({pr['ok']} из {PROBE_OK}). Итог $10-пробы {sum(inc.values()):+.4f}$.")
@@ -496,7 +514,8 @@ def live_step(st):
         time.sleep(max(5, T - time.time() + 5))
         return True
     tg(f"🤖⚡ Через ~1,5 мин {side} НА ФАНДИНГЕ: {cand[0]} на ${notional:.0f} (весь свободный депозит, x{LEVERAGE}), "
-       f"вход через 2 с после выплаты {kyiv(T * 1000, '%H:%M')}, фандинг {cand[1]:+.3f}% ({cand[2]:+.2f}%/8ч). "
+       + ("вход сразу после переворота выплаты (не позже 2 с)" if state().get("live_roll") else "вход через 2 с")
+       + f" после выплаты {kyiv(T * 1000, '%H:%M')}, фандинг {cand[1]:+.3f}% ({cand[2]:+.2f}%/8ч). "
        "Стоп 3%, выход через 5 мин. Сигналы, что придут в эти минуты, бот поставит в очередь.")
     r = run_test(T * 1000, cand, False, False, delay_s=2.0, notional=notional)
     if not r:
