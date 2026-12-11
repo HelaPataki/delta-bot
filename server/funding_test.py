@@ -185,6 +185,10 @@ def run_test(T, cand, control, phase2=False, delay_s=None, notional=None):
     while time.time() < target:
         pass
     c, j, t0, t1 = order(sym, o_in, qty_s, pos=pos, ack=True)
+    if notional and c != 200 and isinstance(j, dict) and j.get("code") == -2019:     # 11.12 BARD: не хватило маржи —
+        qty_s = L.fmt(float(qty_s) * 0.85, step)                                      # сразу повтор на 85%
+        st["open"]["qty"] = float(qty_s)
+        c, j, t0, t1 = order(sym, o_in, qty_s, pos=pos, ack=True)
     if c != 200:
         st.pop("open", None)
         save_state(st)
@@ -371,7 +375,10 @@ def live_margin():
         res = sum(1 for p in cs.get("planned", []) if time.time() < p.get("entry", 0) <= time.time() + 12 * 3600)
     except (OSError, ValueError):
         pass
-    return max(0.0, avail - 0.5 - res * max(0.0, eq - 10) / 4)
+    # 11.12 BARD (-2019): весь «свободный» в упор не влезает — комиссия, плавающий PnL открытых сделок и $10-проба
+    # на соседней монете за секунду до входа. Берём 92% и оставляем $6 под пробу.
+    probe_res = 0.0 if state().get("probe", {}).get("done") else 6.0
+    return max(0.0, (avail - 0.5 - probe_res - res * max(0.0, eq - 10) / 4) * 0.92)
 
 
 PROBE_OK = 5            # 11.12: «вход сразу после переворота» — сколько раз подряд «не списали», чтобы перейти на него
