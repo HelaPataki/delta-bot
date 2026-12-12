@@ -351,6 +351,9 @@ def bn_hist(path, field, sym, start_ms):
     return out
 
 
+CACHE_VER = 2
+
+
 def bn_coin(sym):
     """1h-свечи и метрики (OI, L/S всех аккаунтов — по часам): кэш на диске + хвост из API Binance."""
     os.makedirs(CACHE_DIR, exist_ok=True)
@@ -359,7 +362,10 @@ def bn_coin(sym):
     k = met = None
     if os.path.exists(path):
         try:
-            k, met = pd.read_pickle(path)
+            obj = pd.read_pickle(path)
+            k, met = obj[0], obj[1]
+            if len(obj) < 3 or obj[2] != CACHE_VER:      # 12.12: старый кэш с «застрявшими» незакрытыми свечами — с нуля
+                k = met = None
         except Exception:  # noqa: BLE001
             k = met = None
     if met is not None and len(met) and now_ms - met.t.max() > 25 * 24 * H:     # API даёт метрики только за 30 дней
@@ -372,8 +378,10 @@ def bn_coin(sym):
                else pd.DataFrame(columns=["t", "oi", "glob"]))
         k = bn_klines(sym, now_ms - DAYS_BACK * 24 * H)
     else:
+        # 12.12: последние 3 свечи перекачиваем всегда — раньше незакрытая свеча попадала в кэш на 75-й секунде часа
+        # и так и оставалась (максимум, минимум, закрытие и объём — за первую минуту), карта ликвидаций портилась
         last = k.open_time.max() if len(k) else now_ms - DAYS_BACK * 24 * H
-        k = pd.concat([k, bn_klines(sym, last + H)], ignore_index=True)
+        k = pd.concat([k[k.open_time < last - 2 * H], bn_klines(sym, last - 2 * H)], ignore_index=True)
     mlast = met.t.max() if len(met) else now_ms - 29 * 24 * H
     oi = bn_hist("/futures/data/openInterestHist", "sumOpenInterest", sym, mlast + 1)
     ls = bn_hist("/futures/data/globalLongShortAccountRatio", "longShortRatio", sym, mlast + 1)
@@ -381,10 +389,10 @@ def bn_coin(sym):
         add = pd.merge(pd.DataFrame(oi, columns=["t", "oi"]), pd.DataFrame(ls, columns=["t", "glob"]), on="t", how="outer")
         met = pd.concat([met, add], ignore_index=True)
     cut = now_ms - (DAYS_BACK + 2) * 24 * H
-    k = k[k.open_time >= cut].drop_duplicates("open_time").sort_values("open_time").reset_index(drop=True)
+    k = k[k.open_time >= cut].drop_duplicates("open_time", keep="last").sort_values("open_time").reset_index(drop=True)
     met = met[met.t >= cut].drop_duplicates("t", keep="last").sort_values("t").reset_index(drop=True)
-    pd.to_pickle((k, met), path)
     k = k[k.open_time + H <= now_ms].reset_index(drop=True)                     # только закрытые свечи
+    pd.to_pickle((k, met, CACHE_VER), path)                                     # и в кэш — тоже только закрытые
     return k, met
 
 
