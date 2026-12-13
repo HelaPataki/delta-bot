@@ -1,4 +1,4 @@
-total 247392
+total 248836
 -rw-r--r-- 1 runner runner 21914748 Dec  9 23:59 2026-12-09_hot.csv.gz
 -rw-r--r-- 1 runner runner  1115317 Dec  9 23:59 2026-12-09_walls.csv.gz
 -rw-r--r-- 1 runner runner  1166534 Dec  9 23:59 2026-12-09_wide.csv.gz
@@ -14,7 +14,7 @@ total 247392
 -rw-r--r-- 1 runner runner   604027 Dec 12 23:59 2026-12-12_liq.csv.gz
 -rw-r--r-- 1 runner runner  5092696 Dec 12 23:59 2026-12-12_walls.csv.gz
 -rw-r--r-- 1 runner runner  3299518 Dec 12 23:59 2026-12-12_wide.csv.gz
--rw-r--r-- 1 runner runner 16408799 Dec 13 06:18 2026-12-13_hot.csv.gz
--rw-r--r-- 1 runner runner   175299 Dec 13 06:18 2026-12-13_liq.csv.gz
--rw-r--r-- 1 runner runner   984446 Dec 13 06:18 2026-12-13_walls.csv.gz
--rw-r--r-- 1 runner runner   858258 Dec 13 06:18 2026-12-13_wide.csv.gz
+-rw-r--r-- 1 runner runner 17709695 Dec 13 06:48 2026-12-13_hot.csv.gz
+-rw-r--r-- 1 runner runner   192048 Dec 13 06:48 2026-12-13_liq.csv.gz
+-rw-r--r-- 1 runner runner  1075952 Dec 13 06:48 2026-12-13_walls.csv.gz
+-rw-r--r-- 1 runner runner   931019 Dec 13 06:48 2026-12-13_wide.csv.gz
