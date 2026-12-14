@@ -523,7 +523,27 @@ def live_step(st):
         return True
     time.sleep(60)
     report(T * 1000, r, final=True)
+    milestone()
     return True
+
+
+def milestone(n_goal=30):
+    """14.12 (Анастасия): написать, когда наберётся 30 боевых сделок на фандинге, — подведём статистику."""
+    st = state()
+    if st.get("m30"):
+        return
+    try:
+        rows = [x for x in csv.DictReader(open(OUT)) if float(x.get("сумма $") or 0) >= 40]   # боевые (не $10-тесты)
+    except (OSError, ValueError):
+        return
+    if len(rows) < n_goal:
+        return
+    v = [float(x["итог $"] or 0) for x in rows]
+    st["m30"] = True
+    save_state(st)
+    tg(f"📊 Набралось {len(rows)} боевых сделок на фандинге — пора подвести статистику (напиши Claude).\n"
+       f"Итог {sum(v):+.2f}$, в плюсе {sum(x > 0 for x in v)} из {len(v)}, лучшая {max(v):+.2f}$, худшая {min(v):+.2f}$; "
+       f"фандинг списан: {sum(1 for x in rows if x.get('фандинг списан?') == 'да')} раз.")
 
 
 def main():

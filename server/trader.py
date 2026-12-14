@@ -530,6 +530,26 @@ def protect(st, s, md, head, tag, entry, qty, margin, opened):
                 o["slots_full"] = True
 
 
+def milestone30(st):
+    """14.12 (Анастасия): написать, когда у торгующего бота будет 30 закрытых сделок, — подведём статистику."""
+    if st.get("m30"):
+        return
+    try:
+        rows = [r for r in csv.DictReader(open(JOURNAL)) if r.get("режим") == "live"]
+    except OSError:
+        return
+    if len(rows) < 30:
+        return
+    st["m30"] = True
+    v = [float(r.get("итог $") or 0) for r in rows]
+    by = {}
+    for r, x in zip(rows, v):
+        by.setdefault(r["стратегия"], []).append(x)
+    tg(f"📊 У торгующего бота {len(rows)} закрытых сделок — пора подвести статистику (напиши Claude).\n"
+       f"Итог {sum(v):+.2f}$, в плюсе {sum(x > 0 for x in v)} из {len(v)}.\n"
+       + "\n".join(f"• {k}: {len(x)} сделок, {sum(x):+.2f}$" for k, x in by.items()))
+
+
 def finish(st, p, reason, exit_px=None):
     tick = L.rules(p["sym"])[0]
     sgn = 1 if p["side"] == "BUY" else -1
@@ -558,6 +578,7 @@ def finish(st, p, reason, exit_px=None):
        + (f" · {pct:+.2f}% цены" if pct is not None else "") + f"\nИтог: {usd:+.2f}$"
        + (f" (комиссия {fee:+.2f}$, фандинг {fund:+.2f}$)" if p["mode"] == "live" else "")
        + f"\nСлотов занято: {len(st['pos'])} из {SLOTS}")
+    milestone30(st)
 
 
 def manage(st, md_now):
