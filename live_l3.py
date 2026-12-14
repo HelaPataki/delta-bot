@@ -327,11 +327,15 @@ def bget(path, params=None):
 def bn_klines(sym, start_ms):
     rows = []
     while True:
-        j = bget("/fapi/v1/klines", {"symbol": sym, "interval": "1h", "startTime": int(start_ms), "limit": 1500})
+        # 14.12: Binance берёт вес по запрошенному limit, а не по ответу: 1500 → 10 единиц, <100 → 1. На ежечасном
+        # обновлении нужно 3 свечи — 371 монета × 10 = 3700 единиц выбивали лимит IP (2400/мин) у всех ботов.
+        need = int((time.time() * 1000 - start_ms) // H) + 2
+        lim = 99 if need < 99 else 1500
+        j = bget("/fapi/v1/klines", {"symbol": sym, "interval": "1h", "startTime": int(start_ms), "limit": lim})
         if not j:
             break
         rows += [[float(x[0]), float(x[1]), float(x[2]), float(x[3]), float(x[4]), float(x[5]), float(x[7])] for x in j]
-        if len(j) < 1500:
+        if len(j) < lim:
             break
         start_ms = float(j[-1][0]) + H
     return pd.DataFrame(rows, columns=["open_time", "open", "high", "low", "close", "volume", "quote_volume"])
