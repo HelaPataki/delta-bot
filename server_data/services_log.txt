@@ -1,0 +1,146 @@
+== delta-fundtest
+NRestarts=0
+ExecMainStartTimestamp=Mon 2026-12-14 20:25:50 UTC
+ExecMainStatus=0
+MemoryCurrent=20328448
+Dec 14 20:01:24 delta-bot python[377349]: 14.12 22:01:24 binance /fapi/v1/premiumIndex 429 {"code":-1003,"msg":"Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the websocket for live updates to avoid polling the API."}
+Dec 14 20:01:54 delta-bot python[377349]: 14.12 22:01:54 binance /fapi/v1/premiumIndex 429 {"code":-1003,"msg":"Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the websocket for live updates to avoid polling the API."}
+Dec 14 20:02:13 delta-bot python[384292]: 14.12 22:02:13 проверка фандинга: уже сделано 2 из 2
+Dec 14 20:04:36 delta-bot python[385766]: 14.12 22:04:36 проверка фандинга: уже сделано 2 из 2
+Dec 14 20:09:38 delta-bot python[387164]: 14.12 22:09:38 проверка фандинга: уже сделано 2 из 2
+Dec 14 20:25:51 delta-bot python[388770]: 14.12 22:25:51 проверка фандинга: уже сделано 2 из 2
+== delta-trader
+NRestarts=0
+ExecMainStartTimestamp=Mon 2026-12-14 20:25:56 UTC
+ExecMainStatus=0
+MemoryCurrent=28262400
+Dec 14 18:01:33 delta-bot python[377648]: 14.12 20:01:33 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
+Dec 14 18:01:34 delta-bot python[377648]: 14.12 20:01:34 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
+Dec 14 18:01:34 delta-bot python[377648]: 14.12 20:01:34 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
+Dec 14 18:01:35 delta-bot python[377648]: 14.12 20:01:35 binance /fapi/v1/ticker/price 429 {"code":-1003,"msg":"Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the websocket for live updates to avoid polling the API."}
+Dec 14 18:10:23 delta-bot python[377648]: 14.12 20:10:23 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
+Dec 14 18:10:23 delta-bot python[377648]: 14.12 20:10:23 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
+Dec 14 18:10:24 delta-bot python[377648]: 14.12 20:10:24 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
+Dec 14 18:10:24 delta-bot python[377648]: 14.12 20:10:24 binance /fapi/v1/ticker/price 429 {"code":-1003,"msg":"Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the websocket for live updates to avoid polling the API."}
+Dec 14 18:10:54 delta-bot python[377648]: 14.12 20:10:54 binance /fapi/v1/ticker/price 429 {"code":-1003,"msg":"Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the websocket for live updates to avoid polling the API."}
+Dec 14 19:01:39 delta-bot python[377648]: 14.12 21:01:39 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
+Dec 14 19:01:39 delta-bot python[377648]: 14.12 21:01:39 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
+Dec 14 19:01:40 delta-bot python[377648]: 14.12 21:01:40 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
+Dec 14 19:01:41 delta-bot python[377648]: 14.12 21:01:41 binance /fapi/v1/ticker/price 429 {"code":-1003,"msg":"Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the websocket for live updates to avoid polling the API."}
+Dec 14 19:10:12 delta-bot python[377648]: 14.12 21:10:12 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
+Dec 14 19:10:13 delta-bot python[377648]: 14.12 21:10:13 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
+Dec 14 19:10:13 delta-bot python[377648]: 14.12 21:10:13 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
+Dec 14 19:10:14 delta-bot python[377648]: 14.12 21:10:14 binance /fapi/v1/ticker/price 429 {"code":-1003,"msg":"Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the websocket for live updates to avoid polling the API."}
+Dec 14 19:10:44 delta-bot python[377648]: 14.12 21:10:44 binance /fapi/v1/ticker/price 429 {"code":-1003,"msg":"Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the websocket for live updates to avoid polling the API."}
+Dec 14 20:01:30 delta-bot python[377648]: 14.12 22:01:30 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
+Dec 14 20:01:30 delta-bot python[377648]: 14.12 22:01:30 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
+Dec 14 20:01:31 delta-bot python[377648]: 14.12 22:01:31 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
+Dec 14 20:01:31 delta-bot python[377648]: 14.12 22:01:31 binance /fapi/v1/ticker/price 429 {"code":-1003,"msg":"Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the websocket for live updates to avoid polling the API."}
+Dec 14 20:02:21 delta-bot python[384687]: 14.12 22:02:21 🤖 Торгующий бот запущен. Режим: ТОРГОВЛЯ.
+Dec 14 20:02:21 delta-bot python[384687]: Открытых сделок бота: 2, ждут касания уровня: 0.
+Dec 14 20:02:37 delta-bot python[384687]: 14.12 22:02:37 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
+Dec 14 20:02:37 delta-bot python[384687]: 14.12 22:02:37 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
+Dec 14 20:02:38 delta-bot python[384687]: 14.12 22:02:38 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
+Dec 14 20:02:39 delta-bot python[384687]: 14.12 22:02:39 binance /fapi/v1/ticker/price 429 {"code":-1003,"msg":"Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the websocket for live updates to avoid polling the API."}
+Dec 14 20:04:42 delta-bot python[386072]: 14.12 22:04:42 🤖 Торгующий бот запущен. Режим: ТОРГОВЛЯ.
+Dec 14 20:04:42 delta-bot python[386072]: Открытых сделок бота: 2, ждут касания уровня: 0.
+Dec 14 20:04:59 delta-bot python[386072]: 14.12 22:04:59 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
+Dec 14 20:04:59 delta-bot python[386072]: 14.12 22:04:59 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
+Dec 14 20:05:32 delta-bot python[386072]: 14.12 22:05:32 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
+Dec 14 20:05:32 delta-bot python[386072]: 14.12 22:05:32 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
+Dec 14 20:05:33 delta-bot python[386072]: 14.12 22:05:33 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
+Dec 14 20:05:33 delta-bot python[386072]: 14.12 22:05:33 binance /fapi/v1/ticker/price 429 {"code":-1003,"msg":"Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the websocket for live updates to avoid polling the API."}
+Dec 14 20:09:44 delta-bot python[387468]: 14.12 22:09:44 🤖 Торгующий бот запущен. Режим: ТОРГОВЛЯ.
+Dec 14 20:09:44 delta-bot python[387468]: Открытых сделок бота: 2, ждут касания уровня: 0.
+Dec 14 20:25:57 delta-bot python[389067]: 14.12 22:25:57 🤖 Торгующий бот запущен. Режим: ТОРГОВЛЯ.
+Dec 14 20:25:57 delta-bot python[389067]: Открытых сделок бота: 2, ждут касания уровня: 0.
+== delta-update
+NRestarts=0
+ExecMainStartTimestamp=Mon 2026-12-14 20:25:57 UTC
+ExecMainStatus=0
+MemoryCurrent=35201024
+Dec 14 20:02:43 delta-bot bash[384971]: Omit --global to set the identity only in this repository.
+Dec 14 20:02:43 delta-bot bash[384971]: fatal: unable to auto-detect email address (got 'runner@delta-bot.(none)')
+Dec 14 20:03:00 delta-bot bash[384984]: Committer identity unknown
+Dec 14 20:03:00 delta-bot bash[384984]: *** Please tell me who you are.
+Dec 14 20:03:00 delta-bot bash[384984]: Run
+Dec 14 20:03:00 delta-bot bash[384984]:   git config --global user.email "you@example.com"
+Dec 14 20:03:00 delta-bot bash[384984]:   git config --global user.name "Your Name"
+Dec 14 20:03:00 delta-bot bash[384984]: to set your account's default identity.
+Dec 14 20:03:00 delta-bot bash[384984]: Omit --global to set the identity only in this repository.
+Dec 14 20:03:00 delta-bot bash[384984]: fatal: unable to auto-detect email address (got 'runner@delta-bot.(none)')
+Dec 14 20:03:20 delta-bot bash[384745]: 2026-12-14 20:03:20 статистику отправить не удалось
+Dec 14 20:04:46 delta-bot bash[386346]: Committer identity unknown
+Dec 14 20:04:46 delta-bot bash[386346]: *** Please tell me who you are.
+Dec 14 20:04:46 delta-bot bash[386346]: Run
+Dec 14 20:04:46 delta-bot bash[386346]:   git config --global user.email "you@example.com"
+Dec 14 20:04:46 delta-bot bash[386346]:   git config --global user.name "Your Name"
+Dec 14 20:04:46 delta-bot bash[386346]: to set your account's default identity.
+Dec 14 20:04:46 delta-bot bash[386346]: Omit --global to set the identity only in this repository.
+Dec 14 20:04:46 delta-bot bash[386346]: fatal: unable to auto-detect email address (got 'runner@delta-bot.(none)')
+Dec 14 20:04:53 delta-bot bash[386358]: Committer identity unknown
+Dec 14 20:04:53 delta-bot bash[386358]: *** Please tell me who you are.
+Dec 14 20:04:53 delta-bot bash[386358]: Run
+Dec 14 20:04:53 delta-bot bash[386358]:   git config --global user.email "you@example.com"
+Dec 14 20:04:53 delta-bot bash[386358]:   git config --global user.name "Your Name"
+Dec 14 20:04:53 delta-bot bash[386358]: to set your account's default identity.
+Dec 14 20:04:53 delta-bot bash[386358]: Omit --global to set the identity only in this repository.
+Dec 14 20:04:53 delta-bot bash[386358]: fatal: unable to auto-detect email address (got 'runner@delta-bot.(none)')
+Dec 14 20:05:04 delta-bot bash[386372]: Committer identity unknown
+Dec 14 20:05:04 delta-bot bash[386372]: *** Please tell me who you are.
+Dec 14 20:05:04 delta-bot bash[386372]: Run
+Dec 14 20:05:04 delta-bot bash[386372]:   git config --global user.email "you@example.com"
+Dec 14 20:05:04 delta-bot bash[386372]:   git config --global user.name "Your Name"
+Dec 14 20:05:04 delta-bot bash[386372]: to set your account's default identity.
+Dec 14 20:05:04 delta-bot bash[386372]: Omit --global to set the identity only in this repository.
+Dec 14 20:05:04 delta-bot bash[386372]: fatal: unable to auto-detect email address (got 'runner@delta-bot.(none)')
+Dec 14 20:05:21 delta-bot bash[386383]: Committer identity unknown
+Dec 14 20:05:21 delta-bot bash[386383]: *** Please tell me who you are.
+Dec 14 20:05:21 delta-bot bash[386383]: Run
+Dec 14 20:05:21 delta-bot bash[386383]:   git config --global user.email "you@example.com"
+Dec 14 20:05:21 delta-bot bash[386383]:   git config --global user.name "Your Name"
+Dec 14 20:05:21 delta-bot bash[386383]: to set your account's default identity.
+Dec 14 20:05:21 delta-bot bash[386383]: Omit --global to set the identity only in this repository.
+Dec 14 20:05:21 delta-bot bash[386383]: fatal: unable to auto-detect email address (got 'runner@delta-bot.(none)')
+Dec 14 20:05:42 delta-bot bash[386131]: 2026-12-14 20:05:42 статистику отправить не удалось
+Dec 14 20:09:48 delta-bot bash[387743]: Committer identity unknown
+Dec 14 20:09:48 delta-bot bash[387743]: *** Please tell me who you are.
+Dec 14 20:09:48 delta-bot bash[387743]: Run
+Dec 14 20:09:48 delta-bot bash[387743]:   git config --global user.email "you@example.com"
+Dec 14 20:09:48 delta-bot bash[387743]:   git config --global user.name "Your Name"
+Dec 14 20:09:48 delta-bot bash[387743]: to set your account's default identity.
+Dec 14 20:09:48 delta-bot bash[387743]: Omit --global to set the identity only in this repository.
+Dec 14 20:09:48 delta-bot bash[387743]: fatal: unable to auto-detect email address (got 'runner@delta-bot.(none)')
+Dec 14 20:09:55 delta-bot bash[387756]: Committer identity unknown
+Dec 14 20:09:55 delta-bot bash[387756]: *** Please tell me who you are.
+Dec 14 20:09:55 delta-bot bash[387756]: Run
+Dec 14 20:09:55 delta-bot bash[387756]:   git config --global user.email "you@example.com"
+Dec 14 20:09:55 delta-bot bash[387756]:   git config --global user.name "Your Name"
+Dec 14 20:09:55 delta-bot bash[387756]: to set your account's default identity.
+Dec 14 20:09:55 delta-bot bash[387756]: Omit --global to set the identity only in this repository.
+Dec 14 20:09:55 delta-bot bash[387756]: fatal: unable to auto-detect email address (got 'runner@delta-bot.(none)')
+Dec 14 20:10:07 delta-bot bash[387769]: Committer identity unknown
+Dec 14 20:10:07 delta-bot bash[387769]: *** Please tell me who you are.
+Dec 14 20:10:07 delta-bot bash[387769]: Run
+Dec 14 20:10:07 delta-bot bash[387769]:   git config --global user.email "you@example.com"
+Dec 14 20:10:07 delta-bot bash[387769]:   git config --global user.name "Your Name"
+Dec 14 20:10:07 delta-bot bash[387769]: to set your account's default identity.
+Dec 14 20:10:07 delta-bot bash[387769]: Omit --global to set the identity only in this repository.
+Dec 14 20:10:07 delta-bot bash[387769]: fatal: unable to auto-detect email address (got 'runner@delta-bot.(none)')
+Dec 14 20:10:23 delta-bot bash[387780]: Committer identity unknown
+Dec 14 20:10:23 delta-bot bash[387780]: *** Please tell me who you are.
+Dec 14 20:10:23 delta-bot bash[387780]: Run
+Dec 14 20:10:23 delta-bot bash[387780]:   git config --global user.email "you@example.com"
+Dec 14 20:10:23 delta-bot bash[387780]:   git config --global user.name "Your Name"
+Dec 14 20:10:23 delta-bot bash[387780]: to set your account's default identity.
+Dec 14 20:10:23 delta-bot bash[387780]: Omit --global to set the identity only in this repository.
+Dec 14 20:10:23 delta-bot bash[387780]: fatal: unable to auto-detect email address (got 'runner@delta-bot.(none)')
+Dec 14 20:10:43 delta-bot bash[387526]: 2026-12-14 20:10:43 статистику отправить не удалось
+Dec 14 20:25:46 delta-bot sudo[388402]:   runner : PWD=/home/runner/delta-src ; USER=root ; COMMAND=/usr/local/bin/delta-install-units
+Dec 14 20:25:46 delta-bot sudo[388402]: pam_unix(sudo:session): session opened for user root(uid=0) by (uid=1001)
+Dec 14 20:25:59 delta-bot sudo[388402]: pam_unix(sudo:session): session closed for user root
+== kernel (oom)
+== memory
+               total        used        free      shared  buff/cache   available
+Mem:             955         572         147          11         396         383
+Swap:           2399          84        2315
