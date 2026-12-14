@@ -1,16 +1,6 @@
 {
- "last_T": 1797249600,
+ "last_T": 1797264000,
  "orders": [],
- "shorts": [
-  {
-   "sym": "CFXUSDT",
-   "close_at": 1797264556,
-   "entry_t": 1797177979,
-   "entry": 0.0288,
-   "T": 1797177600,
-   "entry_bar": 1797177960,
-   "checked": 1797250680
-  }
- ],
+ "shorts": [],
  "longs": []
 }
