@@ -2,53 +2,26 @@
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-14 20:46:28 UTC
 ExecMainStatus=0
-MemoryCurrent=23257088
-Dec 14 20:25:51 delta-bot python[388770]: 14.12 22:25:51 проверка фандинга: уже сделано 2 из 2
-Dec 14 20:41:11 delta-bot python[390234]: 14.12 22:41:11 проверка фандинга: уже сделано 2 из 2
-Dec 14 20:46:29 delta-bot python[391329]: 14.12 22:46:29 проверка фандинга: уже сделано 2 из 2
+MemoryCurrent=18284544
+-- No entries --
 == delta-trader
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-14 20:46:34 UTC
 ExecMainStatus=0
-MemoryCurrent=28680192
-Dec 14 20:25:57 delta-bot python[389067]: 14.12 22:25:57 🤖 Торгующий бот запущен. Режим: ТОРГОВЛЯ.
-Dec 14 20:25:57 delta-bot python[389067]: Открытых сделок бота: 2, ждут касания уровня: 0.
-Dec 14 20:26:14 delta-bot python[389067]: 14.12 22:26:14 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
-Dec 14 20:26:14 delta-bot python[389067]: 14.12 22:26:14 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
-Dec 14 20:26:15 delta-bot python[389067]: 14.12 22:26:15 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
-Dec 14 20:26:16 delta-bot python[389067]: 14.12 22:26:16 binance /fapi/v1/ticker/price 429 {"code":-1003,"msg":"Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the websocket for live updates to avoid polling the API."}
-Dec 14 20:26:46 delta-bot python[389067]: 14.12 22:26:46 binance /fapi/v1/ticker/price 429 {"code":-1003,"msg":"Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the websocket for live updates to avoid polling the API."}
-Dec 14 20:41:16 delta-bot python[390529]: 14.12 22:41:16 🤖 Торгующий бот запущен. Режим: ТОРГОВЛЯ.
-Dec 14 20:41:16 delta-bot python[390529]: Открытых сделок бота: 2, ждут касания уровня: 0.
-Dec 14 20:41:33 delta-bot python[390529]: 14.12 22:41:33 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
-Dec 14 20:41:33 delta-bot python[390529]: 14.12 22:41:33 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
-Dec 14 20:41:34 delta-bot python[390529]: 14.12 22:41:34 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
-Dec 14 20:41:35 delta-bot python[390529]: 14.12 22:41:35 binance /fapi/v1/ticker/price 429 {"code":-1003,"msg":"Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the websocket for live updates to avoid polling the API."}
-Dec 14 20:46:35 delta-bot python[391624]: 14.12 22:46:35 🤖 Торгующий бот запущен. Режим: ТОРГОВЛЯ.
-Dec 14 20:46:35 delta-bot python[391624]: Открытых сделок бота: 2, ждут касания уровня: 0.
+MemoryCurrent=23752704
+-- No entries --
 == delta-update
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-14 20:46:35 UTC
 ExecMainStatus=0
-MemoryCurrent=27435008
-Dec 14 20:25:46 delta-bot sudo[388402]:   runner : PWD=/home/runner/delta-src ; USER=root ; COMMAND=/usr/local/bin/delta-install-units
-Dec 14 20:25:46 delta-bot sudo[388402]: pam_unix(sudo:session): session opened for user root(uid=0) by (uid=1001)
-Dec 14 20:25:59 delta-bot sudo[388402]: pam_unix(sudo:session): session closed for user root
-Dec 14 20:26:03 delta-bot bash[389124]: 2026-12-14 20:26:03 статистика отправлена
-Dec 14 20:41:06 delta-bot sudo[389868]:   runner : PWD=/home/runner/delta-src ; USER=root ; COMMAND=/usr/local/bin/delta-install-units
-Dec 14 20:41:06 delta-bot sudo[389868]: pam_unix(sudo:session): session opened for user root(uid=0) by (uid=1001)
-Dec 14 20:41:18 delta-bot sudo[389868]: pam_unix(sudo:session): session closed for user root
-Dec 14 20:41:22 delta-bot bash[390586]: 2026-12-14 20:41:22 статистика отправлена
-Dec 14 20:46:24 delta-bot sudo[390963]:   runner : PWD=/home/runner/delta-src ; USER=root ; COMMAND=/usr/local/bin/delta-install-units
-Dec 14 20:46:24 delta-bot sudo[390963]: pam_unix(sudo:session): session opened for user root(uid=0) by (uid=1001)
-Dec 14 20:46:36 delta-bot sudo[390963]: pam_unix(sudo:session): session closed for user root
-Dec 14 20:46:41 delta-bot bash[391681]: 2026-12-14 20:46:41 статистика отправлена
+MemoryCurrent=27000832
 Dec 14 21:16:49 delta-bot bash[391681]: 2026-12-14 21:16:49 статистика отправлена
 Dec 14 21:46:56 delta-bot bash[391681]: 2026-12-14 21:46:56 статистика отправлена
 Dec 14 22:17:03 delta-bot bash[391681]: 2026-12-14 22:17:03 статистика отправлена
 Dec 14 22:47:10 delta-bot bash[391681]: 2026-12-14 22:47:10 статистика отправлена
+Dec 14 23:17:17 delta-bot bash[391681]: 2026-12-14 23:17:17 статистика отправлена
 == kernel (oom)
 == memory
                total        used        free      shared  buff/cache   available
-Mem:             955         630          96          10         388         325
-Swap:           2399         110        2289
+Mem:             955         588         148          10         378         366
+Swap:           2399         137        2262
