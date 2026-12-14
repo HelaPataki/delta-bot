@@ -2,7 +2,7 @@
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-14 20:46:28 UTC
 ExecMainStatus=0
-MemoryCurrent=20340736
+MemoryCurrent=23109632
 Dec 14 20:01:24 delta-bot python[377349]: 14.12 22:01:24 binance /fapi/v1/premiumIndex 429 {"code":-1003,"msg":"Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the websocket for live updates to avoid polling the API."}
 Dec 14 20:01:54 delta-bot python[377349]: 14.12 22:01:54 binance /fapi/v1/premiumIndex 429 {"code":-1003,"msg":"Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the websocket for live updates to avoid polling the API."}
 Dec 14 20:02:13 delta-bot python[384292]: 14.12 22:02:13 проверка фандинга: уже сделано 2 из 2
@@ -15,16 +15,7 @@ Dec 14 20:46:29 delta-bot python[391329]: 14.12 22:46:29 проверка фан
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-14 20:46:34 UTC
 ExecMainStatus=0
-MemoryCurrent=28286976
-Dec 14 18:01:33 delta-bot python[377648]: 14.12 20:01:33 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
-Dec 14 18:01:34 delta-bot python[377648]: 14.12 20:01:34 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
-Dec 14 18:01:34 delta-bot python[377648]: 14.12 20:01:34 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
-Dec 14 18:01:35 delta-bot python[377648]: 14.12 20:01:35 binance /fapi/v1/ticker/price 429 {"code":-1003,"msg":"Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the websocket for live updates to avoid polling the API."}
-Dec 14 18:10:23 delta-bot python[377648]: 14.12 20:10:23 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
-Dec 14 18:10:23 delta-bot python[377648]: 14.12 20:10:23 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
-Dec 14 18:10:24 delta-bot python[377648]: 14.12 20:10:24 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
-Dec 14 18:10:24 delta-bot python[377648]: 14.12 20:10:24 binance /fapi/v1/ticker/price 429 {"code":-1003,"msg":"Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the websocket for live updates to avoid polling the API."}
-Dec 14 18:10:54 delta-bot python[377648]: 14.12 20:10:54 binance /fapi/v1/ticker/price 429 {"code":-1003,"msg":"Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the websocket for live updates to avoid polling the API."}
+MemoryCurrent=29081600
 Dec 14 19:01:39 delta-bot python[377648]: 14.12 21:01:39 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
 Dec 14 19:01:39 delta-bot python[377648]: 14.12 21:01:39 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
 Dec 14 19:01:40 delta-bot python[377648]: 14.12 21:01:40 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
@@ -73,8 +64,7 @@ Dec 14 20:46:35 delta-bot python[391624]: Открытых сделок бота
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-14 20:46:35 UTC
 ExecMainStatus=0
-MemoryCurrent=36110336
-Dec 14 20:03:00 delta-bot bash[384984]: Omit --global to set the identity only in this repository.
+MemoryCurrent=36241408
 Dec 14 20:03:00 delta-bot bash[384984]: fatal: unable to auto-detect email address (got 'runner@delta-bot.(none)')
 Dec 14 20:03:20 delta-bot bash[384745]: 2026-12-14 20:03:20 статистику отправить не удалось
 Dec 14 20:04:46 delta-bot bash[386346]: Committer identity unknown
@@ -154,8 +144,9 @@ Dec 14 20:41:22 delta-bot bash[390586]: 2026-12-14 20:41:22 статистика
 Dec 14 20:46:24 delta-bot sudo[390963]:   runner : PWD=/home/runner/delta-src ; USER=root ; COMMAND=/usr/local/bin/delta-install-units
 Dec 14 20:46:24 delta-bot sudo[390963]: pam_unix(sudo:session): session opened for user root(uid=0) by (uid=1001)
 Dec 14 20:46:36 delta-bot sudo[390963]: pam_unix(sudo:session): session closed for user root
+Dec 14 20:46:41 delta-bot bash[391681]: 2026-12-14 20:46:41 статистика отправлена
 == kernel (oom)
 == memory
                total        used        free      shared  buff/cache   available
-Mem:             955         573         141          11         402         382
+Mem:             955         589         112          11         414         365
 Swap:           2399          84        2315
