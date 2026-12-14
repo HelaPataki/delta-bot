@@ -558,6 +558,9 @@ def finish(st, p, reason, exit_px=None):
         time.sleep(2)
         inc = income(p["sym"], p["opened"] * 1000 - 5000)
         usd, fee, fund = inc["REALIZED_PNL"] + inc["COMMISSION"] + inc["FUNDING_FEE"], inc["COMMISSION"], inc["FUNDING_FEE"]
+        rp, q = inc["REALIZED_PNL"], float(p.get("qty") or 0)
+        if rp and q:                                   # реальная цена исполнения из прибыли биржи, а не текущая цена
+            exit_px = p["entry"] + sgn * rp / q
         if not exit_px:
             exit_px = price(p["sym"])
     if exit_px and p["mode"] == "paper":
