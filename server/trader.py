@@ -359,7 +359,11 @@ def decide(st, batch, md, quiet=False):
             continue
         if s["entry"] == "touch":
             o = {**s, "prev": price(s["sym"])}
-            if md == "live" and not place_limit(o, head):
+            r = place_limit(o, head) if md == "live" else True
+            if r == "nomoney":
+                enqueue(st, s, head, LAST_WHY["txt"], quiet)
+                continue
+            if not r:
                 continue
             st["touch"].append(o)
             tg(f"🤖⏳ {head}: жду касания {s['level']:g} до {kyiv(int(s['expires'] * 1000), '%H:%M')}"
@@ -395,6 +399,9 @@ def place_limit(o, head):
         return False
     sz, why = size_for(None, sym, "live")
     if sz is None:
+        if why.startswith("мало свободных денег"):     # 14.12: деньги заняты (шорт на фандинге) — в очередь, не пропуск
+            LAST_WHY["txt"] = why
+            return "nomoney"
         tg(f"🤖⚪️ {head}: {why} — пропуск")
         return False
     margin, notional = sz
