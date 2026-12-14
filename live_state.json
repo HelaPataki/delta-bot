@@ -1,16 +1,7 @@
 {
- "last_T": 1797192000,
+ "last_T": 1797206400,
  "orders": [],
  "shorts": [
-  {
-   "sym": "KAIAUSDT",
-   "close_at": 1797235633,
-   "entry_t": 1797148996,
-   "entry": 0.025,
-   "T": 1797148800,
-   "entry_bar": 1797148980,
-   "checked": 1797192780
-  },
   {
    "sym": "CFXUSDT",
    "close_at": 1797264556,
@@ -18,7 +9,7 @@
    "entry": 0.0288,
    "T": 1797177600,
    "entry_bar": 1797177960,
-   "checked": 1797192780
+   "checked": 1797207540
   }
  ],
  "longs": []
