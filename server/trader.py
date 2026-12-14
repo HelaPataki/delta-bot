@@ -622,12 +622,21 @@ def manage(st, md_now):
             continue
         px = price(o["sym"])
         hit = px is not None and o.get("prev") is not None and min(px, o["prev"]) <= o["level"] <= max(px, o["prev"])
+        if not hit and o.get("money_wait") and px is not None and abs(px / o["level"] - 1) <= 0.005:
+            hit = True                                       # уровень задели, пока деньги были заняты, — цена ещё у уровня
         if hit:
             n_open = len(st["pos"])
             if n_open + cal_reserved(now) >= SLOTS:
                 tg(f"🤖⚪️ 🟢 ЛОНГ {o['strat']} · {o['sym']}: уровень задет, но слоты заняты — отмена")
-            else:
-                open_pos(st, o, md_now)
+            elif open_pos(st, o, md_now, quiet=o.get("money_wait", False)) == "nomoney" and now <= o["expires"]:
+                # 14.12: деньги заняты (шорт/лонг на фандинге 5 мин) — не терять сигнал: ждём денег,
+                # входим, если цена ещё у уровня (±0,5%) или при новом касании
+                if not o.get("money_wait"):
+                    tg(f"🤖⏳ 🟢 ЛОНГ {o['strat']} · {o['sym']}: уровень задет, но {LAST_WHY['txt']} — жду денег, "
+                       f"войду, если цена ещё у уровня (±0,5%) или коснётся снова (до {kyiv(int(o['expires'] * 1000), '%H:%M')})")
+                o["money_wait"] = True
+                o["prev"] = px
+                keep.append(o)
             continue
         if now > o["expires"]:
             tg(f"🤖⏰ 🟢 ЛОНГ {o['strat']} · {o['sym']}: уровень {o['level']:g} за 4 ч не задет — отмена, слот свободен")
