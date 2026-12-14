@@ -53,6 +53,7 @@ push_stats() {
 
 [ -d "$SRC/.git" ] || git clone -q "$REPO_HTTPS" "$SRC"
 cd "$SRC"
+git config user.name delta-bot; git config user.email delta-bot@users.noreply.github.com   # для pull --rebase
 if [ "${1:-}" = "--once" ]; then deploy; exit 0; fi
 last_push=0
 while true; do

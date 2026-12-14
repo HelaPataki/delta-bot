@@ -160,7 +160,7 @@ def run_test(T, cand, control, phase2=False, delay_s=None, notional=None):
     if notional or phase2:          # 10.12 (Анастасия): ровно на 2,000 с по часам биржи — отправляем раньше на путь до биржи (~5 мс)
         target -= 0.005
     st = state()
-    st["open"] = {"sym": sym, "qty": qty_s, "pos": pos}            # если сервер перезапустится посреди сделки — закроем при старте
+    st["open"] = {"sym": sym, "qty": qty_s, "pos": pos, "end": T / 1000 + HOLD_S}            # если сервер перезапустится посреди сделки — закроем при старте
     save_state(st)
     roll = {}
 
@@ -578,6 +578,11 @@ def main():
     log("проверка фандинга: уже сделано", st["done"], "из", MAX_TESTS)
     if st.get("open"):                                  # сделка осталась открытой после перезапуска — закрыть
         o = st["open"]
+        wait = (o.get("end") or 0) - time.time()
+        if 0 < wait < HOLD_S + 60:                      # 14.12 (MIRA): перезапуск посреди сделки — не закрывать раньше времени,
+            tg(f"🧪 Перезапуск посреди сделки {o['sym']}: стоп на бирже стоит, держу до положенного выхода "
+               f"(ещё {wait:.0f} с), потом закрою")    # стоп на бирже стоит, держим до положенных 5 минут
+            time.sleep(wait)
         c, j, _, _ = L.signed("GET", "/fapi/v1/positionSide/dual")
         L._dual = bool(j.get("dualSidePosition")) if c == 200 else False
         amt = position_amt(o["sym"])
@@ -587,6 +592,7 @@ def main():
                                  L.fmt(min(abs(amt), float(o.get("qty") or abs(amt))), L.rules(o["sym"])[1]),
                                  close=True, pos=pos)
             tg(f"🧪 После перезапуска закрыл оставшуюся позицию {o['sym']}: {'ок' if c2 == 200 else str(j2)[:150]}")
+        L.signed("DELETE", "/fapi/v1/algoOpenOrders", {"symbol": o["sym"]})   # снять оставшийся стоп
         st.pop("open", None)
         save_state(st)
     while True:

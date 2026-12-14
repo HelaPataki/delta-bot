@@ -1,10 +1,8 @@
 name: "Server - deploy bots to Tokyo server"
 
 on:
-  push:
-    branches: [main]
-    paths: ["server/**", "live.py", "live_l3.py", "calendar_live.py", "history.py", "liq_cap.py", "liq_map.py",
-            "pump_life.py", "tradfi.py", "requirements.txt"]
+  # 14.12 (MIRA): автодеплой на каждый пуш перезапускал ботов посреди сделки у выплаты фандинга.
+  # Код теперь ставит только сам сервер (selfupdate.sh, окно :25–:55). Этот запуск — только вручную (например, новые секреты).
   workflow_dispatch:
 
 permissions:
