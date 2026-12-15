@@ -37,11 +37,11 @@ HARD_MAX_NOTIONAL = float(os.environ.get("TRADER_MAX_NOTIONAL", 1000))     # ж�
 BATCH_S = 90
 CAL_RESERVE_H = 12
 # приоритет, если сигналов больше, чем слотов (меньше — важнее) — закреплённое сообщение Анастасии от 30.11:
-# L3 ⚡ (тейк 30) → листинг → разблокировка → дельта-лонг → L3 обычный → шорт (фандинг + OI)
+# L3 ⚡ (тейк 30) → листинг → разблокировка → Upbit-шорт (15.12) → дельта-лонг → L3 обычный → шорт (фандинг + OI)
 def prio(s):
     if s["strat"] == "L3":
         return 0 if (s.get("tp_pct") or 0) >= 30 else 4
-    return {"листинг": 1, "разблокировка": 2, "лонг": 3, "шорт": 5}.get(s["strat"], 9)
+    return {"листинг": 1, "разблокировка": 2, "upbit": 2.5, "лонг": 3, "шорт": 5}.get(s["strat"], 9)
 CAL = ("листинг", "разблокировка")
 COLS = ["открыта (Киев)", "закрыта (Киев)", "режим", "стратегия", "монета", "сторона", "вход", "выход", "сумма $",
         "причина", "итог % цены", "итог $", "комиссия $", "фандинг $"]
@@ -517,7 +517,7 @@ def protect(st, s, md, head, tag, entry, qty, margin, opened):
                                activate=entry * (1 + sgn * s["trail"]["activate_pct"] / 100), callback=s["trail"]["callback"])
         elif tp_px:
             tp_id, info = algo(sym, side, "TAKE_PROFIT_MARKET", trigger=tp_px)
-        if not tp_id:
+        if not tp_id and (s.get("trail") or tp_px):
             tg(f"⚠️ {head}: биржа не приняла тейк/подвижный стоп ({str(info)[:150]}) — стоп стоит, тейк буду ловить сам")
     close_at = min([x for x in (s.get("close_at"), opened + s["hold_h"] * 3600 if s.get("hold_h") else None) if x])
     p = {"id": s["id"], "strat": s["strat"], "sym": sym, "side": side, "qty": qty, "entry": entry, "margin": margin,
@@ -526,7 +526,7 @@ def protect(st, s, md, head, tag, entry, qty, margin, opened):
          "max_fav": 0.0, "mode": md}
     st["pos"].append(p)
     tp_txt = (f"подвижный стоп: после {s['trail']['activate_pct']:+.1f}% — откат {s['trail']['callback']:g}%"
-              if s.get("trail") else f"тейк {L.fmt(tp_px, tick)} ({-sgn * -s['tp_pct']:+.2f}%)")
+              if s.get("trail") else f"тейк {L.fmt(tp_px, tick)} ({-sgn * -s['tp_pct']:+.2f}%)" if tp_px else "без тейка")
     tg(f"🤖✅ ОТКРЫЛ {head}{tag}\nВход {L.fmt(entry, tick)} · сумма ${p['notional']:.2f} (залог ${margin:.2f}, x{LEV})\n"
        f"Стоп {L.fmt(sl_px, tick)} ({-s['sl_pct'] * sgn:+.1f}%) · {tp_txt}\n"
        + (f"Безубыток после {sgn * s['be_pct']:+g}%\n" if s.get("be_pct") else "")
