@@ -1,1 +1,1 @@
-43c24cb 15.12 20:51 paper tracker: short after spot listing of perp coins (+48h, stop 40%, 7d), no money
+04daf9b 15.12 21:50 LIVE: Upbit short (new KRW market -> short Binance perp at T+1h, stop 30, 7d, shared slots); trader supports no-take trades
