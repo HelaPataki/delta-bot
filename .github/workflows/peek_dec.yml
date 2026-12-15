@@ -1,0 +1,18 @@
+name: Peek pumps + liquidations
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - run: python peek_dec.py
+      - run: |
+          git config user.name delta-bot; git config user.email delta-bot@users.noreply.github.com
+          git add results/peek_dec && git commit -m "peek_dec results" && for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done
