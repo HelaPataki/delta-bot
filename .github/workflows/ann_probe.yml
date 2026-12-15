@@ -1,0 +1,9 @@
+name: probe binance announcements
+on: workflow_dispatch
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -s -o a.json -w "%{http_code}\n" "https://www.binance.com/bapi/composite/v1/public/cms/article/list/query?type=1&pageNo=1&pageSize=20&catalogId=161" -H "User-Agent: Mozilla/5.0"; head -c 1500 a.json; echo
+          curl -s -o b.json -w "%{http_code}\n" "https://www.binance.com/bapi/composite/v1/public/cms/article/catalog/list/query?catalogId=161&pageNo=50&pageSize=20" -H "User-Agent: Mozilla/5.0"; head -c 600 b.json
