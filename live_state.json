@@ -1,16 +1,14 @@
 {
- "last_T": 1797307200,
- "orders": [],
- "shorts": [
+ "last_T": 1797321600,
+ "orders": [
   {
-   "sym": "CFGUSDT",
-   "close_at": 1797394093,
-   "entry_t": 1797307641,
-   "entry": 0.04844,
-   "T": 1797307200,
-   "entry_bar": 1797307620,
-   "checked": 1797307680
+   "sym": "TAKEUSDT",
+   "level": 0.043320000000000004,
+   "from": 1797321660,
+   "expires": 1797336000,
+   "T": 1797321600
   }
  ],
+ "shorts": [],
  "longs": []
 }
