@@ -1,9 +1,0 @@
-name: probe upbit notices
-on: workflow_dispatch
-jobs:
-  p:
-    runs-on: ubuntu-latest
-    steps:
-      - run: |
-          for u in "https://api.upbit.com/v1/market/all" "https://api.upbit.com/v1/candles/days?market=KRW-SUI&count=3&to=2023-05-10T00:00:00Z" "https://upbit.com/service_center/notice"; do
-            echo "== $u"; curl -s -A "Mozilla/5.0" -w "\nHTTP %{http_code}\n" "$u" | head -c 600; echo; done
