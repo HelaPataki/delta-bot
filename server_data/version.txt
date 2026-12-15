@@ -1,1 +1,1 @@
-dd8b506 15.12 16:20 server: статистика
+43c24cb 15.12 20:51 paper tracker: short after spot listing of perp coins (+48h, stop 40%, 7d), no money
