@@ -381,7 +381,7 @@ LIVE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "funding_li
 
 
 def live_margin():
-    """Весь свободный депозит (10.12, Анастасия), кроме слотов под листинг/разблокировку в ближайшие 12 ч."""
+    """Весь свободный депозит (10.12, Анастасия), кроме слотов под листинг/разблокировку в ближайшие 10 мин."""
     c, j, _, _ = L.signed("GET", "/fapi/v2/account")
     if c != 200:
         return 0.0
@@ -389,7 +389,8 @@ def live_margin():
     res = 0
     try:
         cs = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "calendar_state.json")))
-        res = sum(1 for p in cs.get("planned", []) if time.time() < p.get("entry", 0) <= time.time() + 12 * 3600)
+        # 15.12 (ARK): сделка длится 5 мин — резерв нужен, только если вход календаря в ближайшие 10 мин
+        res = sum(1 for p in cs.get("planned", []) if time.time() < p.get("entry", 0) <= time.time() + 10 * 60)
     except (OSError, ValueError):
         pass
     # 11.12 BARD (-2019): весь «свободный» в упор не влезает — комиссия, плавающий PnL открытых сделок и $10-проба
