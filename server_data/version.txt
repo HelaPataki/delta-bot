@@ -1,1 +1,1 @@
-04daf9b 15.12 21:50 LIVE: Upbit short (new KRW market -> short Binance perp at T+1h, stop 30, 7d, shared slots); trader supports no-take trades
+1a73910 15.12 23:45 fundtest: when calendar enters in the same minutes, also leave trader reserve so 2nd unlock is full size
