@@ -2,14 +2,14 @@
 NRestarts=0
 ExecMainStartTimestamp=Tue 2026-12-15 19:53:37 UTC
 ExecMainStatus=0
-MemoryCurrent=28762112
+MemoryCurrent=30068736
 Dec 15 18:53:05 delta-bot python[426243]: 15.12 20:53:05 проверка фандинга: уже сделано 2 из 2
 Dec 15 19:53:38 delta-bot python[429805]: 15.12 21:53:38 проверка фандинга: уже сделано 2 из 2
 == delta-trader
 NRestarts=0
 ExecMainStartTimestamp=Tue 2026-12-15 19:53:44 UTC
 ExecMainStatus=0
-MemoryCurrent=29089792
+MemoryCurrent=29847552
 Dec 15 18:53:13 delta-bot python[426655]: 15.12 20:53:13 🤖 Торгующий бот запущен. Режим: ТОРГОВЛЯ.
 Dec 15 18:53:13 delta-bot python[426655]: Открытых сделок бота: 2, ждут касания уровня: 0.
 Dec 15 19:53:45 delta-bot python[430173]: 15.12 21:53:45 🤖 Торгующий бот запущен. Режим: ТОРГОВЛЯ.
@@ -18,8 +18,7 @@ Dec 15 19:53:45 delta-bot python[430173]: Открытых сделок бота
 NRestarts=0
 ExecMainStartTimestamp=Tue 2026-12-15 19:53:47 UTC
 ExecMainStatus=0
-MemoryCurrent=47730688
-Dec 15 17:57:46 delta-bot bash[420355]: 2026-12-15 17:57:46 статистика отправлена
+MemoryCurrent=46706688
 Dec 15 18:27:54 delta-bot bash[420355]: 2026-12-15 18:27:54 статистика отправлена
 Dec 15 18:52:58 delta-bot sudo[425832]:   runner : PWD=/home/runner/delta-src ; USER=root ; COMMAND=/usr/local/bin/delta-install-units
 Dec 15 18:52:58 delta-bot sudo[425832]: pam_unix(sudo:session): session opened for user root(uid=0) by (uid=1001)
@@ -31,8 +30,9 @@ Dec 15 19:53:32 delta-bot sudo[429424]: pam_unix(sudo:session): session opened f
 Dec 15 19:53:48 delta-bot sudo[429424]: pam_unix(sudo:session): session closed for user root
 Dec 15 19:53:53 delta-bot bash[430293]: 2026-12-15 19:53:53 статистика отправлена
 Dec 15 20:24:01 delta-bot bash[430293]: 2026-12-15 20:24:01 статистика отправлена
+Dec 15 20:54:09 delta-bot bash[430293]: 2026-12-15 20:54:09 статистика отправлена
 == kernel (oom)
 == memory
                total        used        free      shared  buff/cache   available
-Mem:             955         652         126           8         335         303
-Swap:           2399          89        2310
+Mem:             955         646         145           8         322         309
+Swap:           2399          90        2309
