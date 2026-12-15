@@ -22,10 +22,10 @@ import requests
 os.environ.setdefault("START", "2023-01-01")
 import history as Hst  # noqa: E402
 
-OUT = "results/monitoring_tag"
+OUT = os.environ.get("OUT", "results/monitoring_tag")
 API = "https://www.binance.com/bapi/composite/v1/public/cms/article"
 HDR = {"User-Agent": "Mozilla/5.0", "Accept": "application/json"}
-CATS = (161, 49, 48, 93)
+CATS = tuple(int(x) for x in os.environ.get("CATS", "161,49,48,93").split(","))
 H = 3600_000
 FEE = 0.1
 

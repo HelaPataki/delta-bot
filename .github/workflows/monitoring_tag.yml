@@ -1,5 +1,9 @@
 name: "Binance Monitoring Tag short"
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      cats: {default: "161,49,48,93"}
+      out: {default: "results/monitoring_tag"}
 permissions:
   contents: write
 jobs:
@@ -12,6 +16,7 @@ jobs:
         with: {python-version: "3.12"}
       - run: pip install -r requirements.txt
       - run: python monitoring_tag.py
+        env: {CATS: "${{ inputs.cats }}", OUT: "${{ inputs.out }}"}
       - run: |
           git config user.name delta-bot; git config user.email delta-bot@users.noreply.github.com
-          git add results/monitoring_tag && git commit -m "monitoring_tag results" && for i in 1 2 3 4 5; do git pull --rebase -q && git push && break; sleep 7; done
+          git add results/ && git commit -m "monitoring_tag results" && for i in 1 2 3 4 5; do git pull --rebase -q && git push && break; sleep 7; done
