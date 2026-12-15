@@ -265,7 +265,7 @@ def run_test(T, cand, control, phase2=False, delay_s=None, notional=None):
         tg(f"🚨 Проверка фандинга: позиция {sym} НЕ закрылась ({left}). Закрой вручную в приложении Binance!")
     return {"sym": sym, "rate": rate, "control": control, "pos": pos, "phase2": phase2, "delay": delay, "entry": entry, "exit": exit_px, "qty": float(qty_s),
             "t_ex": t_ex, "lag": round((t1 - t0) * 1000), "how": how, "t_open": int(t0 * 1000 + L.OFFSET),
-            "roll": roll.get("ms"), "live": bool(notional)}
+            "roll": roll.get("ms"), "live": bool(notional), "on_roll": live_roll}
 
 
 def report(T, r, final):
@@ -275,6 +275,7 @@ def report(T, r, final):
     charged = "да" if n_fund else "нет"
     row = {"выплата (Киев)": kyiv(T), "монета": r["sym"],
            "вариант": ("контроль: вход за 3 с ДО" if r["control"] else
+                       f"{'ЛОНГ' if r.get('pos') == 'LONG' else 'ШОРТ'} сразу после переворота (не позже 2 с)" if r.get("on_roll") else
                        f"{'ЛОНГ' if r.get('pos') == 'LONG' else 'ШОРТ'} через {str(r.get('delay', 0.05)).replace('.', ',')} с ПОСЛЕ"),
            "фандинг за выплату %": round(r["rate"], 4),
            "вход: мс от выплаты (Binance)": (r["t_ex"] - T) if r["t_ex"] else "",
