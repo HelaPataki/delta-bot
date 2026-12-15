@@ -34,6 +34,7 @@ push_stats() {
   cp "$DATA"/*.csv "$DATA"/heartbeat.txt "$DATA"/version.txt "$DATA"/funding_test_state.json server_data/ 2>/dev/null || true
   cp "$DATA"/book_state.json server_data/ 2>/dev/null || true
   ls -l "$DATA"/book > server_data/book_files.txt 2>/dev/null || true
+  mkdir -p server_data/book; cp "$DATA"/book/*_liq.csv.gz server_data/book/ 2>/dev/null || true   # ликвидации (~1 МБ/день) для разборов
   journalctl -u delta-book -n 60 --no-pager > server_data/book_log.txt 2>/dev/null || true
   { for u in delta-fundtest delta-trader delta-update; do echo "== $u"; systemctl show "$u" -p NRestarts,ExecMainStatus,ExecMainStartTimestamp,MemoryCurrent 2>/dev/null
       journalctl -u "$u" --since "-3h" --no-pager 2>/dev/null | tail -n 80; done
