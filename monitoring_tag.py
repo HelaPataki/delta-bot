@@ -50,12 +50,16 @@ def all_articles():
             j = get(f"{API}/list/query", type=1, pageNo=page, pageSize=50, catalogId=cat)
             cs = (j or {}).get("data", {}).get("catalogs") or []
             arts = cs[0].get("articles") if cs else None
-            if not arts:
+            total = cs[0].get("total", 0) if cs else 0
+            seen = {r["id"] for r in rows}
+            if not arts or all(a["id"] in seen for a in arts) or page > 200:
                 break
             for a in arts:
                 rows.append({"cat": cat, "id": a["id"], "code": a["code"], "title": a["title"], "t": a["releaseDate"]})
             print(cat, page, len(rows), flush=True)
             page += 1
+            if (page - 1) * 50 >= total:
+                break
             time.sleep(0.4)
     d = pd.DataFrame(rows).drop_duplicates("id")
     d["дата (UTC)"] = pd.to_datetime(d.t, unit="ms").dt.strftime("%Y-%m-%d %H:%M")
