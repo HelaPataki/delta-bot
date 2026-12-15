@@ -25,6 +25,29 @@ H = 3600_000
 FEE = 0.1
 
 
+def load_window(sym, t0, t1):
+    """1h свечи только за месяцы, задевающие [t0, t1] (быстро, вместо всей истории)."""
+    a, b = pd.to_datetime(t0, unit="ms").date(), pd.to_datetime(t1, unit="ms").date()
+    today = pd.Timestamp.utcnow().date()
+    this_month = today.replace(day=1)
+    frames = []
+    for m in Hst.months(a, min(b, today)):
+        if m < this_month:
+            r = Hst.get(f"{Hst.ARCHIVE}/data/futures/um/monthly/klines/{sym}/1h/{sym}-1h-{m:%Y-%m}.zip")
+            if r is not None and r.status_code == 200:
+                frames.append(Hst.read_zip(r.content))
+        else:
+            d = max(m, a)
+            while d < today and d <= b:
+                r = Hst.get(f"{Hst.ARCHIVE}/data/futures/um/daily/klines/{sym}/1h/{sym}-1h-{d:%Y-%m-%d}.zip")
+                if r is not None and r.status_code == 200:
+                    frames.append(Hst.read_zip(r.content))
+                d += pd.Timedelta(days=1)
+    if not frames:
+        return None
+    return pd.concat(frames).drop_duplicates("open_time").sort_values("open_time").reset_index(drop=True)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     a = pd.read_csv("results/monitoring_tag/announcements.csv.gz")
@@ -44,23 +67,30 @@ def main():
                     break
     ev = pd.DataFrame(ev).drop_duplicates(["монета", "t"])
     print("кандидатов (тикер с фьючерсом):", len(ev))
-    rows = []
-    for e in ev.to_dict("records"):
+    from concurrent.futures import ThreadPoolExecutor
+    recs = ev.to_dict("records")
+
+    def fetch(e):
         try:
-            k = Hst.load_klines(e["монета"], "1h")
+            return load_window(e["монета"], e["t"] - 3 * 86_400_000, e["t"] + 17 * 86_400_000)
         except Exception as ex:  # noqa: BLE001
             print(e["монета"], ex)
-            continue
+            return None
+    with ThreadPoolExecutor(8) as ex:
+        ks = list(ex.map(fetch, recs))
+    rows = []
+    for e, k in zip(recs, ks):
         if k is None or k.empty:
             continue
         first = int(k.open_time.min())
         h0 = e["t"] // H * H
         if first > h0 - 24 * H:
             continue                                         # фьючерс появился вместе со спотом — не наш случай
+        first_note = "≥2 сут" if first <= h0 - 48 * H else "1–2 сут"
         k = k.set_index("open_time")
         P = lambda t: k.open.get(t)                          # noqa: E731
         r = {"монета": e["монета"], "вид": e["вид"], "дата (UTC)": e["дата (UTC)"], "год": int(e["дата (UTC)"][:4]),
-             "фьючерс торговался дней": round((h0 - first) / 864e5)}
+             "фьючерс до объявления": first_note}
         p_m24, p0, p1 = P(h0 - 24 * H), P(h0), P(h0 + H)
         if not (p0 and p1):
             continue
