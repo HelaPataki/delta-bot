@@ -21,6 +21,8 @@ def day_klines(sym, day):
     df = None
     try:
         r = requests.get(url, timeout=60)
+        if r.status_code != 200:
+            print("нет свечей", sym, day, r.status_code)
         if r.status_code == 200:
             z = zipfile.ZipFile(io.BytesIO(r.content))
             raw = z.read(z.namelist()[0]).decode()
@@ -52,7 +54,7 @@ p = pd.read_csv("server_data/pumps.csv")
 p["ts"] = pd.to_datetime(p["замечен (Киев)"], format="%d.%m.%Y %H:%M").dt.tz_localize(KYIV)
 p = p[p["монета"].str.endswith("USDT")]
 p = p.sort_values("ts").groupby("монета").first().reset_index()
-p["t"] = p.ts.astype("int64") // 10**6
+p["t"] = p.ts.map(lambda x: int(x.timestamp() * 1000))
 last_day = (dt.datetime.utcnow() - dt.timedelta(days=1)).date()
 recs = p.to_dict("records")
 prefetch([(r["монета"], d.strftime("%Y-%m-%d")) for r in recs
@@ -75,6 +77,7 @@ for r in recs:
     res["худший ход вверх 24ч %"] = round((w24.h.max() / e - 1) * 100, 2)
     rows.append(res)
 pumps = pd.DataFrame(rows)
+print("пампов с ценами:", len(pumps), "из", len(recs))
 pumps.to_csv(f"{OUT}/pumps_after.csv", index=False)
 
 # ---------- 2. каскады ликвидаций
