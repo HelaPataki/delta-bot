@@ -1,0 +1,11 @@
+name: probe upbit notices
+on: workflow_dispatch
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for u in "https://api-manager.upbit.com/api/v1/announcements?os=web&page=1&per_page=5&category=trade" \
+                   "https://api-manager.upbit.com/api/v1/notices?page=1&per_page=5&thread_name=general" \
+                   "https://api-manager.upbit.com/api/v1/announcements?os=web&page=200&per_page=20&category=trade"; do
+            echo "== $u"; curl -s -A "Mozilla/5.0" -w "\nHTTP %{http_code}\n" "$u" | head -c 1500; echo; done
