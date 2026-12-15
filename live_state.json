@@ -1,16 +1,6 @@
 {
- "last_T": 1797350400,
+ "last_T": 1797364800,
  "orders": [],
- "shorts": [
-  {
-   "sym": "ARKUSDT",
-   "close_at": 1797437417,
-   "entry_t": 1797351087,
-   "entry": 0.1431,
-   "T": 1797350400,
-   "entry_bar": 1797351060,
-   "checked": 1797351120
-  }
- ],
+ "shorts": [],
  "longs": []
 }
