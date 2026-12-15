@@ -1,16 +1,16 @@
 {
- "last_T": 1797292800,
+ "last_T": 1797307200,
  "orders": [],
- "shorts": [],
- "longs": [
+ "shorts": [
   {
-   "sym": "CHRUSDT",
-   "close_at": 1798143060,
-   "entry_t": 1797279060,
-   "entry": 0.01076,
-   "entry_bar": 1797279060,
-   "checked": 1797294420,
-   "T": 1797278400
+   "sym": "CFGUSDT",
+   "close_at": 1797394093,
+   "entry_t": 1797307641,
+   "entry": 0.04844,
+   "T": 1797307200,
+   "entry_bar": 1797307620,
+   "checked": 1797307680
   }
- ]
+ ],
+ "longs": []
 }
