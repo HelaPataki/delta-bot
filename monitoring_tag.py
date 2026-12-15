@@ -89,23 +89,32 @@ def body_text(code):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    arts = all_articles()
-    arts.to_csv(f"{OUT}/announcements.csv.gz", index=False)
+    if os.path.exists(f"{OUT}/announcements.csv.gz"):
+        arts = pd.read_csv(f"{OUT}/announcements.csv.gz")
+    else:
+        arts = all_articles()
+        arts.to_csv(f"{OUT}/announcements.csv.gz", index=False)
     mon = arts[arts.title.str.contains("monitoring tag", case=False)].sort_values("t")
     print("статей про Monitoring Tag:", len(mon))
     perps = {s[:-4] for s in Hst.list_symbols() if s.endswith("USDT")}
     ev = []
+    def coins_of(part):
+        return sorted({c for c in re.findall(r"\b[A-Z0-9]{2,12}\b", part) if c in perps})
     for a in mon.itertuples():
-        txt = a.title + " " + body_text(a.code)
-        kind = "сняли" if re.search(r"remov", a.title, re.I) else "добавили"
-        # тикеры из заголовка надёжнее; если там нет — из первых 1500 знаков текста
-        cands = re.findall(r"\b[A-Z0-9]{2,12}\b", a.title) or []
-        if not [c for c in cands if c in perps]:
-            cands = re.findall(r"\b[A-Z0-9]{2,12}\b", txt[:1500])
-        coins = sorted({c for c in cands if c in perps and c not in {"USDT", "BNB", "BTC", "ETH", "UTC", "API"}})
-        for c in coins:
-            ev.append({"монета": c + "USDT", "тип": kind, "t": a.t, "дата (UTC)": a._6, "статья": a.title})
-        time.sleep(0.3)
+        t = re.sub(r" on 20\d\d-\d\d-\d\d.*$", "", a.title)
+        # разбиваем заголовок на части: «Include …» (добавили Monitoring), «Remove the Monitoring Tag for …»
+        # (сняли Monitoring), «Remove the Seed Tag for …» (сняли Seed — другое событие, отдельно)
+        parts = re.split(r"(?i),?\s*(?:and\s+)?(?=remove the )|\s+and (?=the seed tag)", t)
+        for p_ in parts:
+            if re.match(r"(?i)remove the monitoring tag", p_):
+                kind = "сняли"
+            elif re.match(r"(?i)(remove )?the seed tag", p_):
+                kind = "сняли Seed"
+            else:
+                kind = "добавили"
+                p_ = re.split(r"(?i)include|tag to", p_)[-1]
+            for c in coins_of(p_):
+                ev.append({"монета": c + "USDT", "тип": kind, "t": a.t, "дата (UTC)": a._6, "статья": a.title})
     ev = pd.DataFrame(ev)
     ev.to_csv(f"{OUT}/monitoring_events.csv", index=False)
     print("событий:", len(ev), ev["тип"].value_counts().to_dict() if len(ev) else "")
@@ -120,7 +129,7 @@ def main():
             continue
         k = k.set_index("open_time")
         h0 = e.t // H * H
-        side = -1 if e.тип == "добавили" else 1
+        side = -1 if e.тип == "добавили" else 1   # снятие тега — лонг
         r = {"монета": e.монета, "тип": e.тип, "дата (UTC)": e._4, "год": int(e._4[:4])}
         for lag in (1, 4, 24):
             te = h0 + lag * H
