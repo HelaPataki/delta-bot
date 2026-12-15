@@ -1,4 +1,3 @@
-Dec 10 07:43:58 delta-bot python[177556]: 10.12 09:43:58 стакан: websocket подключён
 Dec 10 07:44:38 delta-bot python[177556]: 10.12 09:44:38 стакан: Binance просит притормозить 429
 Dec 10 08:10:46 delta-bot python[177556]: 10.12 10:10:46 стакан: Binance просит притормозить 429
 Dec 10 08:29:46 delta-bot python[179584]: 10.12 10:29:46 стакан: websocket подключён
@@ -58,3 +57,4 @@ Dec 14 20:25:48 delta-bot python[388528]: 14.12 22:25:48 стакан: websocket
 Dec 14 20:41:08 delta-bot python[389994]: 14.12 22:41:08 стакан: websocket подключён
 Dec 14 20:46:26 delta-bot python[391089]: 14.12 22:46:26 стакан: websocket подключён
 Dec 15 07:29:21 delta-bot python[407655]: 15.12 09:29:21 стакан: websocket подключён
+Dec 15 16:27:04 delta-bot python[419759]: 15.12 18:27:04 стакан: websocket подключён
