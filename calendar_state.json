@@ -976,6 +976,15 @@
    "date": "2027-02-08",
    "size": 4.5,
    "protocol": "stable"
+  },
+  {
+   "id": "U:CYBERUSDT:2027-02-14",
+   "kind": "разблокировка",
+   "sym": "CYBERUSDT",
+   "entry": 1802131200,
+   "date": "2027-02-14",
+   "size": 4.0,
+   "protocol": "cyberconnect"
   }
  ],
  "open": [
@@ -992,7 +1001,7 @@
    "opened": 1797379200.000538,
    "be": false,
    "be_sent": false,
-   "checked_to": 1797429600
+   "checked_to": 1797433200
   },
   {
    "id": "U:ZROUSDT:2026-12-21",
@@ -1007,7 +1016,7 @@
    "opened": 1797379201.2906566,
    "be": false,
    "be_sent": false,
-   "checked_to": 1797429600
+   "checked_to": 1797433200
   }
  ],
  "done": [
@@ -1028,7 +1037,7 @@
   "U:LISTAUSDT:2026-12-21",
   "U:ZROUSDT:2026-12-21"
  ],
- "last_daily": "2026-12-15",
+ "last_daily": "2026-12-16",
  "last_digest": "2026-12-15",
  "reminded": [
   "L:PREDICTUSDT:1792915200"
