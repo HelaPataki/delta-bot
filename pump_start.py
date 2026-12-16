@@ -27,8 +27,8 @@ DIR = "results/pump_start"
 FROM = pd.Timestamp("2025-01-01").value // 10**6
 M5 = 300_000
 COST = 0.3
-VARS = [(st, tk, hold) for hold in (12, 48) for st in (1.5, 2, 3, 5) for tk in (1, 1.5, 2, 3)]   # 16.12: маленькие тейки
-HN = {12: "1ч", 48: "4ч", 288: "24ч"}
+VARS = [(st, tk, hold) for hold in (48, 288, 1152, 1440) for st in (5, 8, 10) for tk in (20, 30, 50)]   # 16.12 v4: до 5 дней
+HN = {12: "1ч", 48: "4ч", 288: "24ч", 1152: "4д", 1440: "5д"}
 
 
 def trade(o, h, l, c, i, st, tk, hold, cost=0.0):
@@ -51,16 +51,23 @@ def analyse(sym, k):
     x = qv / np.where(med > 0, med, np.nan)
     ret = (c / o - 1) * 100
     ch24 = (o / np.roll(c, 288) - 1) * 100
+    ch2h = (o / np.roll(c, 24) - 1) * 100
+    ch30 = (o / np.roll(c, 8640) - 1) * 100
+    rng = (pd.Series(h).rolling(288).max() / pd.Series(l).rolling(288).min() - 1).values * 100
     cand = np.nonzero((t >= FROM) & (x >= 15) & (qv >= 50_000) & (ret >= 2) & (np.abs(ch24) <= 10))[0]
     rows, last = [], -10**9
     for i in cand:
-        if i < 300 or i >= len(o) - 290 or i - last < 288:
+        if i < 8700 or i >= len(o) - 1445 or i - last < 288:
             continue
         last = i
         e = o[i + 1]
         r = {"symbol": sym, "t": int(t[i]), "×": round(x[i], 1), "рост свечи %": round(ret[i], 2), "объём $": round(qv[i]),
-             "покупки %": round(tb[i] / qv[i] * 100, 1), "за 24ч до %": round(ch24[i], 2)}
+             "покупки %": round(tb[i] / qv[i] * 100, 1), "за 24ч до %": round(ch24[i], 2),
+             "за 2ч до %": round(ch2h[i], 2), "за 30д до %": round(ch30[i], 1),
+             "размах дня 30д %": round(float(np.nanmean(rng[i - 30 * 288:i:288])), 2)}
         for hold, nm in HN.items():
+            if i + 1 + hold >= len(o):
+                continue
             r[f"макс {nm} %"] = round((h[i + 1:i + 1 + hold].max() / e - 1) * 100, 1)
         for st, tk, hold in VARS:
             g = trade(o, h, l, c, i, st, tk, hold)       # без затрат; затраты вычитаем при сводке
@@ -111,49 +118,53 @@ def stat(x):
 
 def combine():
     d = pd.concat([pd.read_csv(f) for f in glob.glob(f"{DIR}/parts/*.csv.gz")], ignore_index=True)
-    d.to_csv(f"{DIR}/pump_start_all.csv.gz", index=False)
     d["пг"] = pd.to_datetime(d.t, unit="ms").dt.year.astype(str) + "-" + np.where(pd.to_datetime(d.t, unit="ms").dt.month <= 6, "1", "2")
-    md = [__doc__, f"\nКандидатов: {len(d)}, монет {d.symbol.nunique()}; с OI: {d['OI изм %'].notna().sum()}\n"]
-    oi_up = d["OI изм %"] > 0
-    groups = [("все кандидаты (× ≥ 15)", d.index == d.index), ("× 15–20", d["×"] < 20), ("× ≥ 20", d["×"] >= 20),
-              ("× ≥ 50", d["×"] >= 50), ("× ≥ 100", d["×"] >= 100),
-              ("OI вырос ≥ ×10 обычного", oi_up & (d["OI ×обычного"] >= 10)),
-              ("OI вырос ≥ ×30 обычного", oi_up & (d["OI ×обычного"] >= 30)),
-              ("OI вырос ≥ ×50 обычного", oi_up & (d["OI ×обычного"] >= 50)),
-              ("× ≥ 15 и OI ≥ ×30", oi_up & (d["OI ×обычного"] >= 30)),
-              ("× ≥ 50 и OI ≥ ×30", oi_up & (d["OI ×обычного"] >= 30) & (d["×"] >= 50)),
-              ("OI ≥ +3%", d["OI изм %"] >= 3), ("OI ≥ +5%", d["OI изм %"] >= 5), ("OI ≥ +10%", d["OI изм %"] >= 10),
-              ("× ≥ 50 и OI ≥ +5% (как CLO)", (d["×"] >= 50) & (d["OI изм %"] >= 5)),
-              ("как CLO и покупки ≥ 55%", (d["×"] >= 50) & (d["OI изм %"] >= 5) & (d["покупки %"] >= 55)),
-              ("как CLO и рост свечи 2–5%", (d["×"] >= 50) & (d["OI изм %"] >= 5) & (d["рост свечи %"] < 5)),
-              ("рост свечи ≥ 10%", d["рост свечи %"] >= 10)]
-    md.append("## 1. Как часто дальше настоящий памп: доля, где максимум за 4 ч ≥ +20% / +50%; медиана максимума\n")
+    # ликвидации за 60 дней (Coinalyze, дневные) — сохранены в results/pre_liq/raw
+    lq = pd.read_csv("results/pre_liq/raw/liq_daily.csv.gz")
+    lq["tot"] = lq.ll + lq.ls
+    mx = {}
+    for s_, q in lq.groupby("symbol"):
+        q = q.set_index("t").tot.sort_index()
+        mx[s_] = q.rolling(60, min_periods=30).max().shift(1)
+    d["ликв 60д макс $"] = [mx[s_].get((t // 1000) // 86400 * 86400, np.nan) if s_ in mx else np.nan for s_, t in zip(d.symbol, d.t)]
+    d.to_csv(f"{DIR}/pump_start_all.csv.gz", index=False)
+    clo = (d["×"] >= 50) & (d["OI изм %"] >= 5)
+    nottop = d["за 2ч до %"] < 3
+    flat = (d["за 30д до %"].abs() <= 15) & (d["размах дня 30д %"] < 6)
+    quiet = d["ликв 60д макс $"] < 250_000
+    groups = [("все (×15+)", d.index == d.index), ("не на вершине (2ч < +3%)", nottop), ("боковик 30д", flat),
+              ("как CLO", clo), ("как CLO + не на вершине", clo & nottop), ("как CLO + боковик", clo & flat),
+              ("как CLO + не на вершине + боковик", clo & nottop & flat),
+              ("как CLO + не на вершине + боковик + тихие ликв.", clo & nottop & flat & quiet),
+              ("×15+ + не на вершине + боковик", nottop & flat), ("×15+ + не на вершине + боковик + тихие", nottop & flat & quiet),
+              ("OI ≥ +10% + не на вершине + боковик", (d["OI изм %"] >= 10) & nottop & flat)]
+    md = [__doc__, "\n16.12 v4: добавлены условия «не на вершине» (за 2 ч до сигнала рост < 3%), «боковик» (за 30 дней ±15% и средний "
+          "размах дня < 6%), «тихие ликвидации» (за 60 дней ни дня ≥ $250k); срок до 5 дней, стопы 5/8/10%, тейки 20/30/50%.\n",
+          f"Кандидатов: {len(d)}, монет {d.symbol.nunique()}\n"]
     tab = []
     for nm, m in groups:
         g = d[m]
-        tab.append({"группа": nm, "сигналов": len(g), "макс 4ч ≥ 20%": f"{(g['макс 4ч %'] >= 20).mean():.0%}",
-                    "макс 4ч ≥ 50%": f"{(g['макс 4ч %'] >= 50).mean():.0%}", "медиана макс 4ч": f"{g['макс 4ч %'].median():.1f}%",
-                    "медиана макс 24ч": f"{g['макс 24ч %'].median():.1f}%"})
+        tab.append({"группа": nm, "сигналов": len(g), "памп ≥+20% за 24ч": f"{(g['макс 24ч %'] >= 20).mean():.0%}",
+                    "≥+20% за 5 дн": f"{(g['макс 5д %'] >= 20).mean():.0%}", "≥+50% за 5 дн": f"{(g['макс 5д %'] >= 50).mean():.0%}",
+                    "медиана макс 5 дн": f"{g['макс 5д %'].median():.1f}%"})
+    md.append("## 1. Как часто настоящий памп\n")
     md.append(pd.DataFrame(tab).to_markdown(index=False))
     cols = [f"с{st} т{tk} {HN[hold]}" for st, tk, hold in VARS]
-    for cost in (0.15, 0.3):
-        md.append(f"\n## 2. Маленькие тейки, затраты {cost}% (лимитный тейк ≈ 0,15; по рынку с проскальзыванием ≈ 0,3)\n")
-        md.append("Ячейка: среднее % на сделку (доля прибыльных). Стоп и тейк в одной 5-минутке — считаем стоп.\n")
-        for nm, m in groups:
-            if nm not in ("все кандидаты (× ≥ 15)", "× ≥ 50 и OI ≥ +5% (как CLO)", "OI вырос ≥ ×50 обычного", "OI ≥ +10%"):
-                continue
-            g = d[m]
-            rows = []
-            for c in cols:
-                x = g[c] - cost
-                row = {"вариант": c, "все": f"{x.mean():+.2f} ({(x > 0).mean():.0%})"}
-                for p, gp in g.groupby("пг"):
-                    y = gp[c] - cost
-                    row[p] = f"{y.mean():+.2f}"
-                rows.append(row)
-            t = pd.DataFrame(rows)
-            md.append(f"\n### {nm} ({len(g)})\n")
-            md.append(t.to_markdown(index=False))
+    md.append("\n## 2. Сделки (лонг, затраты 0,3%): 4 лучших варианта в каждой группе, по полугодиям\n")
+    for nm, m in groups:
+        g = d[m]
+        if len(g) < 30:
+            continue
+        best = sorted(cols, key=lambda c: -(g[c] - COST).mean())[:4]
+        rows = []
+        for c in best:
+            x = g[c] - COST
+            row = {"вариант": c, "все": f"{x.mean():+.2f} / {x.median():+.2f} ({(x > 0).mean():.0%})"}
+            for p, gp in g.groupby("пг"):
+                row[p] = f"{(gp[c] - COST).mean():+.2f} ({len(gp)})"
+            rows.append(row)
+        md.append(f"\n### {nm} ({len(g)})\n")
+        md.append(pd.DataFrame(rows).to_markdown(index=False))
     open(f"{DIR}/pump_start_summary.md", "w").write("\n".join(md))
     print("\n".join(md)[:9000])
 
