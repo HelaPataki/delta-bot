@@ -1,0 +1,147 @@
+"""Детектор старта пампа по 5-минутке (идея 16.12.2026, пример CLO: свеча 13:40 — объём ×76 нормы, OI +5% за 5 мин,
+покупки 63%, ликвидаций ещё нет; на её закрытии цена +3,4% от старта, дальше ещё +75%).
+
+ДАННЫЕ: 5-минутные свечи фьючерсов Binance (архив), 2025-01 … 2026-12; OI раз в 5 минут — архив metrics (только для
+  дней с кандидатами). Все USDT-перпетуалы без акций/сырья.
+КАНДИДАТ (свеча i): объём свечи ≥ ×20 медианной 5-минутки за 7 дней; объём ≥ $50k; свеча зелёная, рост за свечу ≥ 2%;
+  монета до этого спокойна: изменение за 24 ч до свечи от −10% до +10%. У монеты не чаще раза в сутки.
+ПРИЗНАКИ: × объёма (20 / 50 / 100+), рост свечи (2–5 / 5–10 / 10%+), доля покупок по рынку, изменение OI за свечу
+  (+3 / +5 / +10%).
+ИСХОД: вход по открытию следующей 5-минутки (на практике — секунды после закрытия сигнальной). Максимум за 1 / 4 / 24 ч.
+СДЕЛКИ: лонг, стоп 5 / 10%, тейк 10 / 20 / 30%, держать до 1 / 4 / 24 ч; затраты 0,3% (комиссия 0,1 + проскальзывание
+  0,2 — в начале пампа книга тонкая). Стоп и тейк в одной свече — стоп.
+MODE=shard / combine.
+"""
+import glob
+import os
+
+import numpy as np
+import pandas as pd
+
+os.environ.setdefault("START", "2024-12-20")
+import history as Hst  # noqa: E402
+import pump_life as PL  # noqa: E402
+import tradfi  # noqa: E402
+
+DIR = "results/pump_start"
+FROM = pd.Timestamp("2025-01-01").value // 10**6
+M5 = 300_000
+COST = 0.3
+VARS = [(st, tk, hold) for hold in (12, 48, 288) for st in (5, 10) for tk in (10, 20, 30)]
+HN = {12: "1ч", 48: "4ч", 288: "24ч"}
+
+
+def trade(o, h, l, c, i, st, tk, hold):
+    e = o[i + 1]
+    j1 = min(i + 1 + hold, len(o) - 1)
+    hi, lo = h[i + 1:j1], l[i + 1:j1]
+    s = np.nonzero(lo <= e * (1 - st / 100))[0]
+    t = np.nonzero(hi >= e * (1 + tk / 100))[0]
+    s0 = s[0] if len(s) else 10**9
+    t0 = t[0] if len(t) else 10**9
+    if s0 == t0 == 10**9:
+        return (o[j1] / e - 1) * 100 - COST
+    return -st - COST if s0 <= t0 else tk - COST
+
+
+def analyse(sym, k):
+    o, h, l, c = (k[x].values for x in ("open", "high", "low", "close"))
+    qv, tb, t = k.quote_volume.values, k.taker_buy_quote_volume.values, k.open_time.values
+    med = pd.Series(qv).rolling(2016, min_periods=1000).median().shift(1).values
+    x = qv / np.where(med > 0, med, np.nan)
+    ret = (c / o - 1) * 100
+    ch24 = (o / np.roll(c, 288) - 1) * 100
+    cand = np.nonzero((t >= FROM) & (x >= 20) & (qv >= 50_000) & (ret >= 2) & (np.abs(ch24) <= 10))[0]
+    rows, last = [], -10**9
+    for i in cand:
+        if i < 300 or i >= len(o) - 290 or i - last < 288:
+            continue
+        last = i
+        e = o[i + 1]
+        r = {"symbol": sym, "t": int(t[i]), "×": round(x[i], 1), "рост свечи %": round(ret[i], 2), "объём $": round(qv[i]),
+             "покупки %": round(tb[i] / qv[i] * 100, 1), "за 24ч до %": round(ch24[i], 2)}
+        for hold, nm in HN.items():
+            r[f"макс {nm} %"] = round((h[i + 1:i + 1 + hold].max() / e - 1) * 100, 1)
+        for st, tk, hold in VARS:
+            r[f"с{st} т{tk} {HN[hold]}"] = round(trade(o, h, l, c, i, st, tk, hold), 2)
+        rows.append(r)
+    if rows:   # OI за сигнальную свечу — из metrics только за нужные дни
+        days = sorted({pd.to_datetime(r["t"], unit="ms").date() for r in rows} |
+                      {(pd.to_datetime(r["t"], unit="ms") - pd.Timedelta(days=1)).date() for r in rows})
+        try:
+            met = PL.metrics(sym, days)
+        except Exception:  # noqa: BLE001
+            met = None
+        for r in rows:
+            r["OI изм %"] = np.nan
+            if met is None:
+                continue
+            a = met[(met.t >= r["t"] - M5) & (met.t <= r["t"])]
+            b = met[(met.t >= r["t"] + M5 - 60_000) & (met.t <= r["t"] + M5 + 60_000)]
+            if len(a) and len(b) and a.oi_usd.iloc[-1] > 0:
+                r["OI изм %"] = round((b.oi_usd.iloc[0] / a.oi_usd.iloc[-1] - 1) * 100, 2)
+    return rows
+
+
+def shard():
+    k_, n = int(os.environ.get("SHARD", 0)), int(os.environ.get("NSHARDS", 1))
+    syms = [s for s in Hst.list_symbols() if s.endswith("USDT") and s not in tradfi.TRADFI][k_::n]
+    rows = []
+    for m, s in enumerate(syms):
+        try:
+            k = Hst.load_klines(s, "5m")
+            if k is not None and len(k) > 3000:
+                rows += analyse(s, k.reset_index(drop=True))
+        except Exception as e:  # noqa: BLE001
+            print(s, e)
+        if m % 10 == 0:
+            print(m, len(syms), len(rows), flush=True)
+    os.makedirs(f"{DIR}/parts", exist_ok=True)
+    pd.DataFrame(rows).to_csv(f"{DIR}/parts/p{k_}.csv.gz", index=False)
+
+
+def stat(x):
+    x = x.dropna()
+    return f"{x.mean():+.2f} / {x.median():+.2f} ({(x > 0).mean():.0%}, {len(x)})" if len(x) else "—"
+
+
+def combine():
+    d = pd.concat([pd.read_csv(f) for f in glob.glob(f"{DIR}/parts/*.csv.gz")], ignore_index=True)
+    d.to_csv(f"{DIR}/pump_start_all.csv.gz", index=False)
+    d["пг"] = pd.to_datetime(d.t, unit="ms").dt.year.astype(str) + "-" + np.where(pd.to_datetime(d.t, unit="ms").dt.month <= 6, "1", "2")
+    cols = [c for c in d.columns if c.startswith("с") and ("т1" in c or "т2" in c or "т3" in c)]
+    md = [__doc__, f"\nКандидатов: {len(d)}, монет {d.symbol.nunique()}; с OI: {d['OI изм %'].notna().sum()}\n"]
+    groups = [("все кандидаты", d.index == d.index), ("× ≥ 50", d["×"] >= 50), ("× ≥ 100", d["×"] >= 100),
+              ("OI ≥ +3%", d["OI изм %"] >= 3), ("OI ≥ +5%", d["OI изм %"] >= 5), ("OI ≥ +10%", d["OI изм %"] >= 10),
+              ("× ≥ 50 и OI ≥ +5% (как CLO)", (d["×"] >= 50) & (d["OI изм %"] >= 5)),
+              ("как CLO и покупки ≥ 55%", (d["×"] >= 50) & (d["OI изм %"] >= 5) & (d["покупки %"] >= 55)),
+              ("как CLO и рост свечи 2–5%", (d["×"] >= 50) & (d["OI изм %"] >= 5) & (d["рост свечи %"] < 5)),
+              ("рост свечи ≥ 10%", d["рост свечи %"] >= 10)]
+    md.append("## 1. Как часто дальше настоящий памп: доля, где максимум за 4 ч ≥ +20% / +50%; медиана максимума\n")
+    tab = []
+    for nm, m in groups:
+        g = d[m]
+        tab.append({"группа": nm, "сигналов": len(g), "макс 4ч ≥ 20%": f"{(g['макс 4ч %'] >= 20).mean():.0%}",
+                    "макс 4ч ≥ 50%": f"{(g['макс 4ч %'] >= 50).mean():.0%}", "медиана макс 4ч": f"{g['макс 4ч %'].median():.1f}%",
+                    "медиана макс 24ч": f"{g['макс 24ч %'].median():.1f}%"})
+    md.append(pd.DataFrame(tab).to_markdown(index=False))
+    md.append("\n## 2. Сделки (лонг, затраты 0,3%): среднее / медиана (в плюсе, сделок) — лучшие варианты по группам\n")
+    for nm, m in groups:
+        g = d[m]
+        if len(g) < 30:
+            continue
+        best = sorted(cols, key=lambda c: -g[c].mean())[:4]
+        md.append(f"\n### {nm} ({len(g)})\n")
+        rows = []
+        for c in best:
+            row = {"вариант": c, "все": stat(g[c])}
+            for p, gp in g.groupby("пг"):
+                row[p] = f"{gp[c].mean():+.2f} ({len(gp)})"
+            rows.append(row)
+        md.append(pd.DataFrame(rows).to_markdown(index=False))
+    open(f"{DIR}/pump_start_summary.md", "w").write("\n".join(md))
+    print("\n".join(md)[:9000])
+
+
+if __name__ == "__main__":
+    {"combine": combine}.get(os.environ.get("MODE"), shard)()
