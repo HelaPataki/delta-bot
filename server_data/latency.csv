@@ -1905,3 +1905,4 @@
 16.12 16:00:00,"в секунду выплаты (+0,1 с)",ARKUSDT,8,4,принят и отменён
 16.12 17:00:00,"в секунду выплаты (+0,1 с)",ARKUSDT,9,6,принят и отменён
 16.12 18:00:00,"в секунду выплаты (+0,1 с)",GUAUSDT,6,,"400 {'code': -4105, 'msg': 'Symbol is under position risk control, only reduce-only order is allowed.'}"
+16.12 19:00:00,"в секунду выплаты (+0,1 с)",GUAUSDT,26,,"400 {'code': -4105, 'msg': 'Symbol is under position risk control, only reduce-only order is allowed.'}"
