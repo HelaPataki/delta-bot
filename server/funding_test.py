@@ -551,6 +551,84 @@ def milestone(n_goal=30):
        f"фандинг списан: {sum(1 for x in rows if x.get('фандинг списан?') == 'да')} раз.")
 
 
+PAPER_OUT = os.path.join(DATA, "funding_paper.csv")
+PAPER_COLS = ["выплата (Киев)", "монета", "сторона", "фандинг за выплату %", "фандинг %/8ч", "переворот, мс", "цена входа",
+              "цена выхода", "закрыто", "итог % (с комиссией)", "сумма $ (как в бою)", "итог $", "примечание"]
+FEE_SIDE = 0.05          # % taker за сторону (как в боевых сделках: CFG $123.47 → −0.1226$)
+
+
+def _book(sym, side_in):
+    b = get("/fapi/v1/ticker/bookTicker", {"symbol": sym}, tries=2)
+    if not b:
+        return None
+    return float(b["bidPrice"] if side_in == "SELL" else b["askPrice"])
+
+
+def paper_step(st):
+    """16.12 21:48 (Анастасия): боевой шорт/лонг на фандинге ВЫКЛЮЧЕН до конца месяца, но статистику пишем.
+    Те же правила, что в бою (шорт ≤ −2%/8ч, лонг ≥ +0,5%/8ч, вход сразу после переворота выплаты, стоп 3%, 5 мин),
+    только без ордеров: цена входа/выхода — лучшая цена стакана в тот момент, комиссия 0,05% за сторону,
+    фандинг считаем несписанным (вход после переворота). Пишет delta-data/funding_paper.csv."""
+    now = time.time()
+    T = (int(now // 3600) + 1) * 3600
+    if T - now > 100:
+        time.sleep(min(60, T - now - 95))
+        return
+    cand = candidate(T * 1000, short_th=P3_TH8) or candidate(T * 1000, long_th=LIVE_TH8_LONG)
+    if not cand:
+        time.sleep(max(5, T - time.time() + 5))
+        return
+    sym, rate, r8, pos = cand
+    sgn = 1 if pos == "LONG" else -1
+    o_in = "BUY" if pos == "LONG" else "SELL"
+    notional = min(live_margin() * LEVERAGE, LIVE_MAX)
+    L.OFFSET = clock_offset()
+    off = L.OFFSET / 1000
+    while time.time() < T - 0.3 - off:
+        time.sleep(0.05)
+    roll, entry = None, None
+    while time.time() < T + 2 - off:                     # как в бою: сразу после переворота, не позже 2 с
+        p = get("/fapi/v1/premiumIndex", {"symbol": sym}, tries=1)
+        if p and int(p.get("nextFundingTime") or 0) > T * 1000:
+            roll = int(p.get("time") or 0) - T * 1000
+            break
+        time.sleep(0.02)
+    entry = _book(sym, o_in)
+    if not entry:
+        time.sleep(max(5, T - time.time() + 5))
+        return
+    stop_px = entry * (1 - sgn * STOP_PCT / 100)
+    how, exit_px = "через 5 мин", None
+    while time.time() < T + HOLD_S - off:
+        time.sleep(1)
+        t = get("/fapi/v1/ticker/price", {"symbol": sym}, tries=2)
+        if t and sgn * (float(t["price"]) - stop_px) <= 0:   # биржевой стоп по последней цене (CONTRACT_PRICE)
+            how, exit_px = "по стопу 3%", stop_px
+            break
+    if exit_px is None:
+        exit_px = _book(sym, "BUY" if pos == "SHORT" else "SELL") or entry
+    pct = sgn * (exit_px / entry - 1) * 100 - 2 * FEE_SIDE
+    usd = notional * pct / 100 if notional >= 6 else 0.0
+    row = {"выплата (Киев)": kyiv(T * 1000), "монета": sym, "сторона": "шорт" if pos == "SHORT" else "лонг",
+           "фандинг за выплату %": round(rate, 4), "фандинг %/8ч": round(r8, 3), "переворот, мс": roll,
+           "цена входа": entry, "цена выхода": exit_px, "закрыто": how, "итог % (с комиссией)": round(pct, 3),
+           "сумма $ (как в бою)": round(notional, 2), "итог $": round(usd, 4),
+           "примечание": "" if notional >= 6 else "в бою был бы пропуск: свободных денег нет"}
+    new = not os.path.exists(PAPER_OUT)
+    with open(PAPER_OUT, "a", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=PAPER_COLS)
+        if new:
+            w.writeheader()
+        w.writerow(row)
+    try:
+        allp = [float(x["итог $"] or 0) for x in csv.DictReader(open(PAPER_OUT))]
+    except (OSError, ValueError):
+        allp = [usd]
+    tg(f"📝 Фандинг на бумаге (без денег) · {kyiv(T * 1000, '%H:%M')} · {row['сторона'].upper()} {sym} "
+       f"({r8:+.2f}%/8ч): {pct:+.2f}% → {usd:+.2f}$ на ${notional:.0f}, закрыто {how}.\n"
+       f"Всего на бумаге: {len(allp)} сделок, итог {sum(allp):+.2f}$")
+
+
 def main():
     if not L.KEY or not L.SECRET:
         log("нет ключа — проверка фандинга не запускается")
@@ -607,10 +685,14 @@ def main():
                 st["p3"] = {"delay": 2.0, "ok": 0, "done": False}
                 save_state(st)
             p3 = st["p3"]
+            mode = open(LIVE_FILE).read().strip() if os.path.exists(LIVE_FILE) else ""
+            if mode == "paper":                         # 16.12: боевой режим выключен, только статистика
+                paper_step(st)
+                continue
             if not p3["done"]:
                 if phase3_step(st, p3):
                     continue
-            elif os.path.exists(LIVE_FILE) and open(LIVE_FILE).read().strip() == "on":
+            elif mode == "on":
                 if live_step(st):
                     continue
             phase2 = st["done"] >= MAX_TESTS
