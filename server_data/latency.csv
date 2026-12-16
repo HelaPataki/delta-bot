@@ -1936,3 +1936,4 @@
 16.12 21:50:42,лимит-ордер (не исполнится),DOGEUSDT,8,3,принят и отменён
 16.12 22:00:00,"в секунду выплаты (+0,1 с)",GUAUSDT,6,,"400 {'code': -4105, 'msg': 'Symbol is under position risk control, only reduce-only order is allowed.'}"
 16.12 23:00:00,"в секунду выплаты (+0,1 с)",GUAUSDT,8,,"400 {'code': -4105, 'msg': 'Symbol is under position risk control, only reduce-only order is allowed.'}"
+17.12 00:00:00,"в секунду выплаты (+0,1 с)",GUAUSDT,8,,"400 {'code': -4105, 'msg': 'Symbol is under position risk control, only reduce-only order is allowed.'}"
