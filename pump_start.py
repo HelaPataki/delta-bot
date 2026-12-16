@@ -27,11 +27,11 @@ DIR = "results/pump_start"
 FROM = pd.Timestamp("2025-01-01").value // 10**6
 M5 = 300_000
 COST = 0.3
-VARS = [(st, tk, hold) for hold in (12, 48, 288) for st in (5, 10) for tk in (10, 20, 30)]
+VARS = [(st, tk, hold) for hold in (12, 48) for st in (1.5, 2, 3, 5) for tk in (1, 1.5, 2, 3)]   # 16.12: маленькие тейки
 HN = {12: "1ч", 48: "4ч", 288: "24ч"}
 
 
-def trade(o, h, l, c, i, st, tk, hold):
+def trade(o, h, l, c, i, st, tk, hold, cost=0.0):
     e = o[i + 1]
     j1 = min(i + 1 + hold, len(o) - 1)
     hi, lo = h[i + 1:j1], l[i + 1:j1]
@@ -40,8 +40,8 @@ def trade(o, h, l, c, i, st, tk, hold):
     s0 = s[0] if len(s) else 10**9
     t0 = t[0] if len(t) else 10**9
     if s0 == t0 == 10**9:
-        return (o[j1] / e - 1) * 100 - COST
-    return -st - COST if s0 <= t0 else tk - COST
+        return (o[j1] / e - 1) * 100 - cost
+    return -st - cost if s0 <= t0 else tk - cost
 
 
 def analyse(sym, k):
@@ -63,7 +63,8 @@ def analyse(sym, k):
         for hold, nm in HN.items():
             r[f"макс {nm} %"] = round((h[i + 1:i + 1 + hold].max() / e - 1) * 100, 1)
         for st, tk, hold in VARS:
-            r[f"с{st} т{tk} {HN[hold]}"] = round(trade(o, h, l, c, i, st, tk, hold), 2)
+            g = trade(o, h, l, c, i, st, tk, hold)       # без затрат; затраты вычитаем при сводке
+            r[f"с{st} т{tk} {HN[hold]}"] = round(g, 3)
         rows.append(r)
     if rows:   # OI за сигнальную свечу — из metrics только за нужные дни
         days = sorted({(pd.to_datetime(r["t"], unit="ms") - pd.Timedelta(days=k)).date() for r in rows for k in range(8)})
@@ -112,7 +113,6 @@ def combine():
     d = pd.concat([pd.read_csv(f) for f in glob.glob(f"{DIR}/parts/*.csv.gz")], ignore_index=True)
     d.to_csv(f"{DIR}/pump_start_all.csv.gz", index=False)
     d["пг"] = pd.to_datetime(d.t, unit="ms").dt.year.astype(str) + "-" + np.where(pd.to_datetime(d.t, unit="ms").dt.month <= 6, "1", "2")
-    cols = [c for c in d.columns if c.startswith("с") and ("т1" in c or "т2" in c or "т3" in c)]
     md = [__doc__, f"\nКандидатов: {len(d)}, монет {d.symbol.nunique()}; с OI: {d['OI изм %'].notna().sum()}\n"]
     oi_up = d["OI изм %"] > 0
     groups = [("все кандидаты (× ≥ 15)", d.index == d.index), ("× 15–20", d["×"] < 20), ("× ≥ 20", d["×"] >= 20),
@@ -135,20 +135,25 @@ def combine():
                     "макс 4ч ≥ 50%": f"{(g['макс 4ч %'] >= 50).mean():.0%}", "медиана макс 4ч": f"{g['макс 4ч %'].median():.1f}%",
                     "медиана макс 24ч": f"{g['макс 24ч %'].median():.1f}%"})
     md.append(pd.DataFrame(tab).to_markdown(index=False))
-    md.append("\n## 2. Сделки (лонг, затраты 0,3%): среднее / медиана (в плюсе, сделок) — лучшие варианты по группам\n")
-    for nm, m in groups:
-        g = d[m]
-        if len(g) < 30:
-            continue
-        best = sorted(cols, key=lambda c: -g[c].mean())[:4]
-        md.append(f"\n### {nm} ({len(g)})\n")
-        rows = []
-        for c in best:
-            row = {"вариант": c, "все": stat(g[c])}
-            for p, gp in g.groupby("пг"):
-                row[p] = f"{gp[c].mean():+.2f} ({len(gp)})"
-            rows.append(row)
-        md.append(pd.DataFrame(rows).to_markdown(index=False))
+    cols = [f"с{st} т{tk} {HN[hold]}" for st, tk, hold in VARS]
+    for cost in (0.15, 0.3):
+        md.append(f"\n## 2. Маленькие тейки, затраты {cost}% (лимитный тейк ≈ 0,15; по рынку с проскальзыванием ≈ 0,3)\n")
+        md.append("Ячейка: среднее % на сделку (доля прибыльных). Стоп и тейк в одной 5-минутке — считаем стоп.\n")
+        for nm, m in groups:
+            if nm not in ("все кандидаты (× ≥ 15)", "× ≥ 50 и OI ≥ +5% (как CLO)", "OI вырос ≥ ×50 обычного", "OI ≥ +10%"):
+                continue
+            g = d[m]
+            rows = []
+            for c in cols:
+                x = g[c] - cost
+                row = {"вариант": c, "все": f"{x.mean():+.2f} ({(x > 0).mean():.0%})"}
+                for p, gp in g.groupby("пг"):
+                    y = gp[c] - cost
+                    row[p] = f"{y.mean():+.2f}"
+                rows.append(row)
+            t = pd.DataFrame(rows)
+            md.append(f"\n### {nm} ({len(g)})\n")
+            md.append(t.to_markdown(index=False))
     open(f"{DIR}/pump_start_summary.md", "w").write("\n".join(md))
     print("\n".join(md)[:9000])
 
