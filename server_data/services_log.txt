@@ -14,14 +14,14 @@ MemoryCurrent=25088000
 NRestarts=0
 ExecMainStartTimestamp=Tue 2026-12-15 21:49:34 UTC
 ExecMainStatus=0
-MemoryCurrent=60055552
-Dec 16 15:54:27 delta-bot bash[434753]: 2026-12-16 15:54:27 статистика отправлена
+MemoryCurrent=68608000
 Dec 16 16:24:35 delta-bot bash[434753]: 2026-12-16 16:24:35 статистика отправлена
 Dec 16 16:54:43 delta-bot bash[434753]: 2026-12-16 16:54:43 статистика отправлена
 Dec 16 17:24:51 delta-bot bash[434753]: 2026-12-16 17:24:51 статистика отправлена
 Dec 16 17:55:00 delta-bot bash[434753]: 2026-12-16 17:55:00 статистика отправлена
+Dec 16 18:25:08 delta-bot bash[434753]: 2026-12-16 18:25:08 статистика отправлена
 == kernel (oom)
 == memory
                total        used        free      shared  buff/cache   available
-Mem:             955         536         170           8         409         419
-Swap:           2399         355        2044
+Mem:             955         546         145           8         424         409
+Swap:           2399         354        2045
