@@ -3,10 +3,10 @@
 
 ДАННЫЕ: 5-минутные свечи фьючерсов Binance (архив), 2025-01 … 2026-12; OI раз в 5 минут — архив metrics (только для
   дней с кандидатами). Все USDT-перпетуалы без акций/сырья.
-КАНДИДАТ (свеча i): объём свечи ≥ ×20 медианной 5-минутки за 7 дней; объём ≥ $50k; свеча зелёная, рост за свечу ≥ 2%;
+КАНДИДАТ (свеча i): объём свечи ≥ ×15 медианной 5-минутки за 7 дней; объём ≥ $50k; свеча зелёная, рост за свечу ≥ 2%;
   монета до этого спокойна: изменение за 24 ч до свечи от −10% до +10%. У монеты не чаще раза в сутки.
-ПРИЗНАКИ: × объёма (20 / 50 / 100+), рост свечи (2–5 / 5–10 / 10%+), доля покупок по рынку, изменение OI за свечу
-  (+3 / +5 / +10%).
+ПРИЗНАКИ: × объёма (15 / 20 / 50 / 100+), рост свечи (2–5 / 5–10 / 10%+), доля покупок по рынку, изменение OI за свечу
+  (+3 / +5 / +10%) и он же в разах к обычному: |изменение OI за 5 мин| против медианы за 7 дней (×10 / ×30 / ×50).
 ИСХОД: вход по открытию следующей 5-минутки (на практике — секунды после закрытия сигнальной). Максимум за 1 / 4 / 24 ч.
 СДЕЛКИ: лонг, стоп 5 / 10%, тейк 10 / 20 / 30%, держать до 1 / 4 / 24 ч; затраты 0,3% (комиссия 0,1 + проскальзывание
   0,2 — в начале пампа книга тонкая). Стоп и тейк в одной свече — стоп.
@@ -51,7 +51,7 @@ def analyse(sym, k):
     x = qv / np.where(med > 0, med, np.nan)
     ret = (c / o - 1) * 100
     ch24 = (o / np.roll(c, 288) - 1) * 100
-    cand = np.nonzero((t >= FROM) & (x >= 20) & (qv >= 50_000) & (ret >= 2) & (np.abs(ch24) <= 10))[0]
+    cand = np.nonzero((t >= FROM) & (x >= 15) & (qv >= 50_000) & (ret >= 2) & (np.abs(ch24) <= 10))[0]
     rows, last = [], -10**9
     for i in cand:
         if i < 300 or i >= len(o) - 290 or i - last < 288:
@@ -66,20 +66,23 @@ def analyse(sym, k):
             r[f"с{st} т{tk} {HN[hold]}"] = round(trade(o, h, l, c, i, st, tk, hold), 2)
         rows.append(r)
     if rows:   # OI за сигнальную свечу — из metrics только за нужные дни
-        days = sorted({pd.to_datetime(r["t"], unit="ms").date() for r in rows} |
-                      {(pd.to_datetime(r["t"], unit="ms") - pd.Timedelta(days=1)).date() for r in rows})
+        days = sorted({(pd.to_datetime(r["t"], unit="ms") - pd.Timedelta(days=k)).date() for r in rows for k in range(8)})
         try:
             met = PL.metrics(sym, days)
         except Exception:  # noqa: BLE001
             met = None
         for r in rows:
             r["OI изм %"] = np.nan
+            r["OI ×обычного"] = np.nan
             if met is None:
                 continue
             a = met[(met.t >= r["t"] - M5) & (met.t <= r["t"])]
             b = met[(met.t >= r["t"] + M5 - 60_000) & (met.t <= r["t"] + M5 + 60_000)]
             if len(a) and len(b) and a.oi_usd.iloc[-1] > 0:
                 r["OI изм %"] = round((b.oi_usd.iloc[0] / a.oi_usd.iloc[-1] - 1) * 100, 2)
+                hist = met[(met.t >= r["t"] - 7 * 288 * M5) & (met.t < r["t"] - M5)].oi_usd
+                typ = (hist.pct_change().abs() * 100).median() if len(hist) > 500 else np.nan
+                r["OI ×обычного"] = round(abs(r["OI изм %"]) / typ, 1) if typ and typ > 0 else np.nan
     return rows
 
 
@@ -111,7 +114,14 @@ def combine():
     d["пг"] = pd.to_datetime(d.t, unit="ms").dt.year.astype(str) + "-" + np.where(pd.to_datetime(d.t, unit="ms").dt.month <= 6, "1", "2")
     cols = [c for c in d.columns if c.startswith("с") and ("т1" in c or "т2" in c or "т3" in c)]
     md = [__doc__, f"\nКандидатов: {len(d)}, монет {d.symbol.nunique()}; с OI: {d['OI изм %'].notna().sum()}\n"]
-    groups = [("все кандидаты", d.index == d.index), ("× ≥ 50", d["×"] >= 50), ("× ≥ 100", d["×"] >= 100),
+    oi_up = d["OI изм %"] > 0
+    groups = [("все кандидаты (× ≥ 15)", d.index == d.index), ("× 15–20", d["×"] < 20), ("× ≥ 20", d["×"] >= 20),
+              ("× ≥ 50", d["×"] >= 50), ("× ≥ 100", d["×"] >= 100),
+              ("OI вырос ≥ ×10 обычного", oi_up & (d["OI ×обычного"] >= 10)),
+              ("OI вырос ≥ ×30 обычного", oi_up & (d["OI ×обычного"] >= 30)),
+              ("OI вырос ≥ ×50 обычного", oi_up & (d["OI ×обычного"] >= 50)),
+              ("× ≥ 15 и OI ≥ ×30", oi_up & (d["OI ×обычного"] >= 30)),
+              ("× ≥ 50 и OI ≥ ×30", oi_up & (d["OI ×обычного"] >= 30) & (d["×"] >= 50)),
               ("OI ≥ +3%", d["OI изм %"] >= 3), ("OI ≥ +5%", d["OI изм %"] >= 5), ("OI ≥ +10%", d["OI изм %"] >= 10),
               ("× ≥ 50 и OI ≥ +5% (как CLO)", (d["×"] >= 50) & (d["OI изм %"] >= 5)),
               ("как CLO и покупки ≥ 55%", (d["×"] >= 50) & (d["OI изм %"] >= 5) & (d["покупки %"] >= 55)),
