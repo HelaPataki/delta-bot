@@ -787,24 +787,6 @@
    "protocol": "gunz"
   },
   {
-   "id": "U:LISTAUSDT:2026-12-21",
-   "kind": "разблокировка",
-   "sym": "LISTAUSDT",
-   "entry": 1797379200,
-   "date": "2026-12-21",
-   "size": 3.7,
-   "protocol": "lista-dao"
-  },
-  {
-   "id": "U:ZROUSDT:2026-12-21",
-   "kind": "разблокировка",
-   "sym": "ZROUSDT",
-   "entry": 1797379200,
-   "date": "2026-12-21",
-   "size": 3.4,
-   "protocol": "layerzero"
-  },
-  {
    "id": "U:STABLEUSDT:2027-01-08",
    "kind": "разблокировка",
    "sym": "STABLEUSDT",
@@ -996,14 +978,45 @@
    "protocol": "stable"
   }
  ],
- "open": [],
+ "open": [
+  {
+   "id": "U:LISTAUSDT:2026-12-21",
+   "kind": "разблокировка",
+   "sym": "LISTAUSDT",
+   "entry": 1797379200,
+   "date": "2026-12-21",
+   "size": 3.7,
+   "protocol": "lista-dao",
+   "exit": 1797897600,
+   "price": 0.0763,
+   "opened": 1797379200.000538,
+   "be": false,
+   "be_sent": false
+  },
+  {
+   "id": "U:ZROUSDT:2026-12-21",
+   "kind": "разблокировка",
+   "sym": "ZROUSDT",
+   "entry": 1797379200,
+   "date": "2026-12-21",
+   "size": 3.4,
+   "protocol": "layerzero",
+   "exit": 1797897600,
+   "price": 0.6033,
+   "opened": 1797379201.2906566,
+   "be": false,
+   "be_sent": false
+  }
+ ],
  "done": [
   "U:HUSDT:2026-11-24",
   "U:MONUSDT:2026-11-25",
   "U:RESOLVUSDT:2026-11-27",
   "L:PREDICTUSDT:1792915200",
   "U:GUNUSDT:2026-11-30",
-  "U:EIGENUSDT:2026-12-01"
+  "U:EIGENUSDT:2026-12-01",
+  "U:LISTAUSDT:2026-12-21",
+  "U:ZROUSDT:2026-12-21"
  ],
  "headsup": [
   "U:MONUSDT:2026-11-25",

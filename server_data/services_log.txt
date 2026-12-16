@@ -2,21 +2,20 @@
 NRestarts=0
 ExecMainStartTimestamp=Tue 2026-12-15 21:49:25 UTC
 ExecMainStatus=0
-MemoryCurrent=16379904
+MemoryCurrent=16875520
 Dec 15 21:49:26 delta-bot python[434259]: 15.12 23:49:26 проверка фандинга: уже сделано 2 из 2
 == delta-trader
 NRestarts=0
 ExecMainStartTimestamp=Tue 2026-12-15 21:49:32 UTC
 ExecMainStatus=0
-MemoryCurrent=26128384
+MemoryCurrent=26259456
 Dec 15 21:49:33 delta-bot python[434631]: 15.12 23:49:33 🤖 Торгующий бот запущен. Режим: ТОРГОВЛЯ.
 Dec 15 21:49:33 delta-bot python[434631]: Открытых сделок бота: 2, ждут касания уровня: 0.
 == delta-update
 NRestarts=0
 ExecMainStartTimestamp=Tue 2026-12-15 21:49:34 UTC
 ExecMainStatus=0
-MemoryCurrent=53948416
-Dec 15 20:54:09 delta-bot bash[430293]: 2026-12-15 20:54:09 статистика отправлена
+MemoryCurrent=55783424
 Dec 15 21:24:16 delta-bot bash[430293]: 2026-12-15 21:24:16 статистика отправлена
 Dec 15 21:49:20 delta-bot sudo[433876]:   runner : PWD=/home/runner/delta-src ; USER=root ; COMMAND=/usr/local/bin/delta-install-units
 Dec 15 21:49:20 delta-bot sudo[433876]: pam_unix(sudo:session): session opened for user root(uid=0) by (uid=1001)
@@ -25,8 +24,9 @@ Dec 15 21:49:41 delta-bot bash[434753]: 2026-12-15 21:49:41 статистика
 Dec 15 22:19:48 delta-bot bash[434753]: 2026-12-15 22:19:48 статистика отправлена
 Dec 15 22:49:56 delta-bot bash[434753]: 2026-12-15 22:49:56 статистика отправлена
 Dec 15 23:20:04 delta-bot bash[434753]: 2026-12-15 23:20:04 статистика отправлена
+Dec 15 23:50:12 delta-bot bash[434753]: 2026-12-15 23:50:12 статистика отправлена
 == kernel (oom)
 == memory
                total        used        free      shared  buff/cache   available
-Mem:             955         620         148           9         344         334
-Swap:           2399         172        2227
+Mem:             955         608         103           9         402         347
+Swap:           2399         164        2235
