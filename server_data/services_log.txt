@@ -1,27 +1,32 @@
 == delta-fundtest
 NRestarts=0
-ExecMainStartTimestamp=Tue 2026-12-15 21:49:25 UTC
+ExecMainStartTimestamp=Wed 2026-12-16 19:50:34 UTC
 ExecMainStatus=0
-MemoryCurrent=13705216
--- No entries --
+MemoryCurrent=20721664
+Dec 16 19:50:35 delta-bot python[472439]: 16.12 21:50:35 проверка фандинга: уже сделано 2 из 2
 == delta-trader
 NRestarts=0
-ExecMainStartTimestamp=Tue 2026-12-15 21:49:32 UTC
+ExecMainStartTimestamp=Wed 2026-12-16 19:50:42 UTC
 ExecMainStatus=0
-MemoryCurrent=25088000
--- No entries --
+MemoryCurrent=28389376
+Dec 16 19:50:43 delta-bot python[472810]: 16.12 21:50:43 🤖 Торгующий бот запущен. Режим: ТОРГОВЛЯ.
+Dec 16 19:50:43 delta-bot python[472810]: Открытых сделок бота: 4, ждут касания уровня: 0.
 == delta-update
 NRestarts=0
-ExecMainStartTimestamp=Tue 2026-12-15 21:49:34 UTC
+ExecMainStartTimestamp=Wed 2026-12-16 19:50:44 UTC
 ExecMainStatus=0
-MemoryCurrent=65449984
+MemoryCurrent=60301312
 Dec 16 16:54:43 delta-bot bash[434753]: 2026-12-16 16:54:43 статистика отправлена
 Dec 16 17:24:51 delta-bot bash[434753]: 2026-12-16 17:24:51 статистика отправлена
 Dec 16 17:55:00 delta-bot bash[434753]: 2026-12-16 17:55:00 статистика отправлена
 Dec 16 18:25:08 delta-bot bash[434753]: 2026-12-16 18:25:08 статистика отправлена
 Dec 16 18:55:16 delta-bot bash[434753]: 2026-12-16 18:55:16 статистика отправлена
+Dec 16 19:25:24 delta-bot bash[434753]: 2026-12-16 19:25:24 статистика отправлена
+Dec 16 19:50:28 delta-bot sudo[471965]:   runner : PWD=/home/runner/delta-src ; USER=root ; COMMAND=/usr/local/bin/delta-install-units
+Dec 16 19:50:28 delta-bot sudo[471965]: pam_unix(sudo:session): session opened for user root(uid=0) by (uid=1001)
+Dec 16 19:50:46 delta-bot sudo[471965]: pam_unix(sudo:session): session closed for user root
 == kernel (oom)
 == memory
                total        used        free      shared  buff/cache   available
-Mem:             955         535         153           8         428         420
-Swap:           2399         356        2043
+Mem:             955         649         101           8         365         305
+Swap:           2399          91        2308

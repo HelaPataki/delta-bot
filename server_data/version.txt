@@ -1,1 +1,1 @@
-1a73910 15.12 23:45 fundtest: when calendar enters in the same minutes, also leave trader reserve so 2nd unlock is full size
+51d8df9 16.12 21:49 Фандинг-шорт/лонг: боевой режим выключен (16.12, Анастасия), пишем бумажную статистику в funding_paper.csv
