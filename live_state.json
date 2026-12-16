@@ -1,16 +1,6 @@
 {
- "last_T": 1797393600,
+ "last_T": 1797408000,
  "orders": [],
- "shorts": [
-  {
-   "sym": "VTHOUSDT",
-   "close_at": 1797480494,
-   "entry_t": 1797393857,
-   "entry": 0.0003999,
-   "T": 1797393600,
-   "entry_bar": 1797393840,
-   "checked": 1797393900
-  }
- ],
+ "shorts": [],
  "longs": []
 }
