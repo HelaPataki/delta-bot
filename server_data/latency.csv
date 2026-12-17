@@ -1942,3 +1942,4 @@
 17.12 03:00:00,"в секунду выплаты (+0,1 с)",GUAUSDT,6,,"400 {'code': -4105, 'msg': 'Symbol is under position risk control, only reduce-only order is allowed.'}"
 17.12 04:00:00,"в секунду выплаты (+0,1 с)",GUAUSDT,10,,"400 {'code': -4105, 'msg': 'Symbol is under position risk control, only reduce-only order is allowed.'}"
 17.12 05:00:00,"в секунду выплаты (+0,1 с)",GUAUSDT,6,,"400 {'code': -4105, 'msg': 'Symbol is under position risk control, only reduce-only order is allowed.'}"
+17.12 06:00:00,"в секунду выплаты (+0,1 с)",NOTUSDT,40,36,принят и отменён

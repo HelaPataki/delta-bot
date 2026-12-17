@@ -1,15 +1,15 @@
 {
- "last_T": 1797465600,
+ "last_T": 1797480000,
  "orders": [],
  "shorts": [
   {
-   "sym": "REDUSDT",
-   "close_at": 1797510034,
-   "entry_t": 1797423456,
-   "entry": 0.07387,
-   "T": 1797422400,
-   "entry_bar": 1797423420,
-   "checked": 1797466080
+   "sym": "NOTUSDT",
+   "close_at": 1797566832,
+   "entry_t": 1797480133,
+   "entry": 0.0004408,
+   "T": 1797480000,
+   "entry_bar": 1797480120,
+   "checked": 1797480180
   }
  ],
  "longs": []
