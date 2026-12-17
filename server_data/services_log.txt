@@ -2,26 +2,26 @@
 NRestarts=0
 ExecMainStartTimestamp=Thu 2026-12-17 09:29:25 UTC
 ExecMainStatus=0
-MemoryCurrent=13119488
+MemoryCurrent=12083200
 -- No entries --
 == delta-trader
 NRestarts=0
 ExecMainStartTimestamp=Thu 2026-12-17 09:29:37 UTC
 ExecMainStatus=0
-MemoryCurrent=20004864
+MemoryCurrent=17874944
 -- No entries --
 == delta-update
 NRestarts=0
 ExecMainStartTimestamp=Thu 2026-12-17 09:29:41 UTC
 ExecMainStatus=0
-MemoryCurrent=178753536
-Dec 17 10:30:06 delta-bot bash[496780]: 2026-12-17 10:30:06 статистика отправлена
+MemoryCurrent=181760000
 Dec 17 11:00:14 delta-bot bash[496780]: 2026-12-17 11:00:14 статистика отправлена
 Dec 17 11:30:22 delta-bot bash[496780]: 2026-12-17 11:30:22 статистика отправлена
 Dec 17 12:00:29 delta-bot bash[496780]: 2026-12-17 12:00:29 статистика отправлена
 Dec 17 12:30:38 delta-bot bash[496780]: 2026-12-17 12:30:38 статистика отправлена
+Dec 17 13:00:46 delta-bot bash[496780]: 2026-12-17 13:00:46 статистика отправлена
 == kernel (oom)
 == memory
                total        used        free      shared  buff/cache   available
-Mem:             955         494         193           8         434         461
-Swap:           2399         298        2101
+Mem:             955         479         145           8         496         476
+Swap:           2399         311        2088
