@@ -1,4 +1,3 @@
-Dec 10 08:38:47 delta-bot python[184687]: 10.12 10:38:47 стакан: websocket подключён
 Dec 10 08:39:42 delta-bot python[185954]: 10.12 10:39:42 стакан: websocket подключён
 Dec 10 08:39:55 delta-bot python[187076]: 10.12 10:39:55 стакан: websocket подключён
 Dec 10 11:53:00 delta-bot python[187076]: 10.12 13:53:00 стакан: websocket ошибка Connection to remote host was lost.
@@ -58,3 +57,4 @@ Dec 15 21:49:22 delta-bot python[434009]: 15.12 23:49:22 стакан: websocket
 Dec 16 19:50:30 delta-bot python[472098]: 16.12 21:50:30 стакан: websocket подключён
 Dec 17 09:29:22 delta-bot python[495728]: 17.12 11:29:22 стакан: websocket подключён
 Dec 17 20:27:48 delta-bot python[515460]: 17.12 22:27:48 стакан: websocket подключён
+Dec 17 20:48:44 delta-bot python[517593]: 17.12 22:48:44 стакан: websocket подключён

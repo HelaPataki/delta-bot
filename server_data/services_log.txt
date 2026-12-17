@@ -1,22 +1,24 @@
 == delta-fundtest
 NRestarts=0
-ExecMainStartTimestamp=Thu 2026-12-17 20:27:51 UTC
+ExecMainStartTimestamp=Thu 2026-12-17 20:48:46 UTC
 ExecMainStatus=0
-MemoryCurrent=20643840
+MemoryCurrent=20635648
 Dec 17 20:27:52 delta-bot python[515715]: 17.12 22:27:52 проверка фандинга: уже сделано 2 из 2
+Dec 17 20:48:47 delta-bot python[517844]: 17.12 22:48:47 проверка фандинга: уже сделано 2 из 2
 == delta-trader
 NRestarts=0
-ExecMainStartTimestamp=Thu 2026-12-17 20:28:00 UTC
+ExecMainStartTimestamp=Thu 2026-12-17 20:48:54 UTC
 ExecMainStatus=0
-MemoryCurrent=28667904
+MemoryCurrent=28680192
 Dec 17 20:28:01 delta-bot python[516088]: 17.12 22:28:01 🤖 Торгующий бот запущен. Режим: ТОРГОВЛЯ.
 Dec 17 20:28:01 delta-bot python[516088]: Открытых сделок бота: 2, ждут касания уровня: 0.
+Dec 17 20:48:55 delta-bot python[518211]: 17.12 22:48:55 🤖 Торгующий бот запущен. Режим: ТОРГОВЛЯ.
+Dec 17 20:48:55 delta-bot python[518211]: Открытых сделок бота: 2, ждут касания уровня: 0.
 == delta-update
 NRestarts=0
-ExecMainStartTimestamp=Thu 2026-12-17 20:28:03 UTC
+ExecMainStartTimestamp=Thu 2026-12-17 20:48:57 UTC
 ExecMainStatus=0
-MemoryCurrent=109555712
-Dec 17 17:32:01 delta-bot bash[496780]: 2026-12-17 17:32:01 статистика отправлена
+MemoryCurrent=149520384
 Dec 17 18:02:09 delta-bot bash[496780]: 2026-12-17 18:02:09 статистика отправлена
 Dec 17 18:32:17 delta-bot bash[496780]: 2026-12-17 18:32:17 статистика отправлена
 Dec 17 19:02:25 delta-bot bash[496780]: 2026-12-17 19:02:25 статистика отправлена
@@ -25,8 +27,12 @@ Dec 17 20:02:41 delta-bot bash[496780]: 2026-12-17 20:02:41 статистика
 Dec 17 20:27:46 delta-bot sudo[515327]:   runner : PWD=/home/runner/delta-src ; USER=root ; COMMAND=/usr/local/bin/delta-install-units
 Dec 17 20:27:46 delta-bot sudo[515327]: pam_unix(sudo:session): session opened for user root(uid=0) by (uid=1001)
 Dec 17 20:28:05 delta-bot sudo[515327]: pam_unix(sudo:session): session closed for user root
+Dec 17 20:28:36 delta-bot bash[516207]: 2026-12-17 20:28:36 статистика отправлена
+Dec 17 20:48:41 delta-bot sudo[517460]:   runner : PWD=/home/runner/delta-src ; USER=root ; COMMAND=/usr/local/bin/delta-install-units
+Dec 17 20:48:41 delta-bot sudo[517460]: pam_unix(sudo:session): session opened for user root(uid=0) by (uid=1001)
+Dec 17 20:48:58 delta-bot sudo[517460]: pam_unix(sudo:session): session closed for user root
 == kernel (oom)
 == memory
                total        used        free      shared  buff/cache   available
-Mem:             955         620          81           9         419         335
-Swap:           2399          99        2300
+Mem:             955         594          81           8         443         361
+Swap:           2399         112        2287
