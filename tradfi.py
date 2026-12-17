@@ -16,6 +16,7 @@ OPENAI ANTHROPIC
 XAU XAG XPD XPT NATGAS COPPER CL BZ USDBRL
 CEG IBKR EQT STM SMR EIDO ABBV BAC EWZS FRHC
 IBIT JNJ AMDL NIO XIAOMI HK1888
+MEDIATEK FOXCONN ASE DAMD NVD ANDD ANUU
 """.split()}
 
 # Новые акции/фонды, которые бот «Календарь» находит сам (объём в выходные в 4+ раза ниже, чем в будни):
