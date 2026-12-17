@@ -15,8 +15,7 @@ Dec 17 09:29:39 delta-bot python[496657]: Открытых сделок бота
 NRestarts=0
 ExecMainStartTimestamp=Thu 2026-12-17 09:29:41 UTC
 ExecMainStatus=0
-MemoryCurrent=64294912
-Dec 17 08:24:03 delta-bot bash[472932]: 2026-12-17 08:24:02 статистика отправлена
+MemoryCurrent=64872448
 Dec 17 08:54:10 delta-bot bash[472932]: 2026-12-17 08:54:10 статистика отправлена
 Dec 17 09:24:18 delta-bot bash[472932]: 2026-12-17 09:24:18 статистика отправлена
 Dec 17 09:29:20 delta-bot sudo[495592]:   runner : PWD=/home/runner/delta-src ; USER=root ; COMMAND=/usr/local/bin/delta-install-units
@@ -25,8 +24,9 @@ Dec 17 09:29:43 delta-bot sudo[495592]: pam_unix(sudo:session): session closed f
 Dec 17 09:29:48 delta-bot bash[496780]: 2026-12-17 09:29:48 статистика отправлена
 Dec 17 09:59:57 delta-bot bash[496780]: 2026-12-17 09:59:56 статистика отправлена
 Dec 17 10:30:06 delta-bot bash[496780]: 2026-12-17 10:30:06 статистика отправлена
+Dec 17 11:00:14 delta-bot bash[496780]: 2026-12-17 11:00:14 статистика отправлена
 == kernel (oom)
 == memory
                total        used        free      shared  buff/cache   available
-Mem:             955         596         148           8         376         359
-Swap:           2399         210        2189
+Mem:             955         592         144           8         384         363
+Swap:           2399         227        2172
