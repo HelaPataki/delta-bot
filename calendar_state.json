@@ -913,62 +913,6 @@
    "protocol": "eigencloud"
   },
   {
-   "id": "L:MEDIATEKUSDT:1796263200",
-   "kind": "листинг",
-   "sym": "MEDIATEKUSDT",
-   "entry": 1798855200,
-   "listed": 1796263200,
-   "night": true
-  },
-  {
-   "id": "L:FOXCONNUSDT:1796263200",
-   "kind": "листинг",
-   "sym": "FOXCONNUSDT",
-   "entry": 1798855200,
-   "listed": 1796263200,
-   "night": true
-  },
-  {
-   "id": "L:ASEUSDT:1796263200",
-   "kind": "листинг",
-   "sym": "ASEUSDT",
-   "entry": 1798855200,
-   "listed": 1796263200,
-   "night": true
-  },
-  {
-   "id": "L:DAMDUSDT:1796720400",
-   "kind": "листинг",
-   "sym": "DAMDUSDT",
-   "entry": 1799312400,
-   "listed": 1796720400,
-   "night": false
-  },
-  {
-   "id": "L:NVDUSDT:1796720400",
-   "kind": "листинг",
-   "sym": "NVDUSDT",
-   "entry": 1799312400,
-   "listed": 1796720400,
-   "night": false
-  },
-  {
-   "id": "L:ANDDUSDT:1796720400",
-   "kind": "листинг",
-   "sym": "ANDDUSDT",
-   "entry": 1799312400,
-   "listed": 1796720400,
-   "night": false
-  },
-  {
-   "id": "L:ANUUUSDT:1796720400",
-   "kind": "листинг",
-   "sym": "ANUUUSDT",
-   "entry": 1799312400,
-   "listed": 1796720400,
-   "night": false
-  },
-  {
    "id": "U:STABLEUSDT:2027-02-08",
    "kind": "разблокировка",
    "sym": "STABLEUSDT",
@@ -1001,7 +945,7 @@
    "opened": 1797379200.000538,
    "be": false,
    "be_sent": false,
-   "checked_to": 1797490800
+   "checked_to": 1797494400
   },
   {
    "id": "U:ZROUSDT:2026-12-21",
@@ -1016,7 +960,7 @@
    "opened": 1797379201.2906566,
    "be": false,
    "be_sent": false,
-   "checked_to": 1797490800
+   "checked_to": 1797494400
   }
  ],
  "done": [
