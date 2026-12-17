@@ -654,6 +654,11 @@ def manage(st, md_now):
         if p["mode"] == "live":
             if live_pos is None:
                 return
+            if not live_pos.get(p["sym"]) and p.get("skip_state") == "closed":   # перезапуск посреди пропуска выплаты
+                p.pop("skip_state", None)
+                tg(f"⚠️ Upbit · {p['sym']}: бот перезапустился, пока шорт был закрыт на выплату — сделку считаю закрытой")
+                finish(st, p, "фандинг")
+                continue
             if not live_pos.get(p["sym"]):                      # закрылась на бирже (стоп / тейк / подвижный стоп)
                 cancel_algos(p["sym"])
                 fav = sgn * ((px or p["entry"]) / p["entry"] - 1) * 100
@@ -710,6 +715,84 @@ def manage(st, md_now):
             p["sl"], p["be_done"] = p["entry"], True
             tg(f"🔁 {p['strat']} · {p['sym']}: цена ушла на {fav:+.1f}% — стоп перенесён на вход"
                + (" (БУМАГА)" if p["mode"] == "paper" else ""))
+
+
+UPBIT_SKIP = -0.3        # 17.12 (Анастасия): Upbit-шорт пропускает выплаты фандинга со ставкой ≤ −0,3% за выплату
+
+
+def upbit_skip(st, md):
+    """Upbit-шорт: перед выплатой со ставкой ≤ −0,3% закрыть позицию за ~8 с, сразу после смены выплаты открыть
+    тем же объёмом; стоп — на прежней цене, срок — прежний. На истории 2023–26: +5,6% → +8,1% на сделку
+    (results/upbit_listing/upbit_funding_summary.md). Только сделки бота (ручные позиции не трогаем)."""
+    now = time.time()
+    mine = [p for p in st["pos"] if p["strat"] == "upbit" and p["side"] == "SELL" and p["mode"] == "live"]
+    for p in mine:
+        if not p.get("nf") or now > p["nf"] + 5:
+            p["nf"] = fund_next(p["sym"])[1]
+    due = [p for p in mine if p.get("nf") and 0 < p["nf"] - now <= 30 and p.get("skip_t") != p["nf"]]
+    if not due:
+        return
+    T = min(p["nf"] for p in due)
+    sel = []
+    for p in [x for x in due if x["nf"] == T]:
+        p["skip_t"] = T
+        j = get("/fapi/v1/premiumIndex", {"symbol": p["sym"]}, tries=2)
+        r = float(j["lastFundingRate"]) * 100 if j else None
+        if r is not None and r <= UPBIT_SKIP:
+            sel.append((p, r))
+    save(st)
+    if not sel:
+        return
+    off = L.OFFSET / 1000
+    while time.time() < T - 8 - off:
+        time.sleep(0.2)
+    done = []
+    for p, r in sel:
+        c, j, _, _ = market(p["sym"], "BUY", p["qty"], close_side="SELL")
+        if c != 200:
+            tg(f"⚠️ Upbit · {p['sym']}: не смог закрыть перед выплатой ({str(j)[:150]}) — держу как есть, заплачу фандинг")
+            continue
+        cancel_algos(p["sym"])
+        p["skip_state"] = "closed"
+        done.append((p, r, float(j.get("avgPrice") or 0)))
+    save(st)
+    if not done:
+        return
+    left = {p["sym"] for p, _, _ in done}
+    while left and time.time() < T + 5 - off:                     # ждём, когда биржа перевернёт выплату (≤ 2 с обычно)
+        for sym in list(left):
+            j = get("/fapi/v1/premiumIndex", {"symbol": sym}, tries=1)
+            if j and int(j.get("nextFundingTime") or 0) > T * 1000:
+                left.discard(sym)
+        time.sleep(0.05)
+    for p, r, px_out in done:
+        CUR["id"] = p["id"]
+        px = price(p["sym"])
+        if px and px >= p["sl"]:                                   # цена уже выше стопа — не перезаходим
+            p.pop("skip_state", None)
+            finish(st, p, "стоп", px_out or None)
+            continue
+        c, j, _, _ = market(p["sym"], "SELL", p["qty"])
+        if c != 200:
+            p.pop("skip_state", None)
+            tg(f"🚨 Upbit · {p['sym']}: после выплаты не смог открыть шорт снова ({str(j)[:150]}) — сделка закрыта")
+            finish(st, p, "фандинг", px_out or None)
+            continue
+        px_in = float(j.get("avgPrice") or 0) or px
+        sl_id, info = algo(p["sym"], "SELL", "STOP_MARKET", trigger=p["sl"])
+        if not sl_id:
+            market(p["sym"], "BUY", p["qty"], close_side="SELL")
+            p.pop("skip_state", None)
+            tg(f"🚨 Upbit · {p['sym']}: биржа не приняла стоп после перезахода ({str(info)[:150]}) — закрыл сделку")
+            finish(st, p, "фандинг", px_in)
+            continue
+        p["sl_id"] = sl_id
+        p.pop("skip_state", None)
+        p["skips"] = p.get("skips", 0) + 1
+        tick = L.rules(p["sym"])[0]
+        tg(f"💸 Upbit-шорт · {p['sym']}: выплату фандинга {r:+.2f}% пропустил — закрыл {L.fmt(px_out, tick) if px_out else '?'}, "
+           f"открыл снова {L.fmt(px_in, tick)}. Стоп прежний ({L.fmt(p['sl'], tick)}), выход {kyiv(int(p['close_at'] * 1000))}.")
+    save(st)
 
 
 def daily(st, md):
@@ -788,6 +871,8 @@ def main():
                     decide(st, batch, md)
             elif md == "off":
                 st["pending"] = []
+            if md == "live":
+                upbit_skip(st, md)
             if time.time() - last_manage >= (2 if any(o.get("oid") for o in st["touch"]) else 5 if st["touch"] else 15):
                 manage(st, md)
                 last_manage = time.time()
