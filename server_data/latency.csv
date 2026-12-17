@@ -1947,3 +1947,4 @@
 17.12 08:00:00,"в секунду выплаты (+0,1 с)",LYNUSDT,6,,"400 {'code': -4105, 'msg': 'Symbol is under position risk control, only reduce-only order is allowed.'}"
 17.12 09:00:00,"в секунду выплаты (+0,1 с)",LYNUSDT,6,,"400 {'code': -4105, 'msg': 'Symbol is under position risk control, only reduce-only order is allowed.'}"
 17.12 10:00:00,"в секунду выплаты (+0,1 с)",NOTUSDT,22,17,принят и отменён
+17.12 11:00:00,"в секунду выплаты (+0,1 с)",ARKUSDT,17,14,принят и отменён
