@@ -48,6 +48,10 @@ WS_URL = "wss://fstream.binance.com/stream"
 WIDE_CYCLE = 15 * 60          # полный круг по всем монетам, с
 HOT_MAX = 40
 HOT_RATIO, HOT_MOVE, HOT_KEEP = 1.8, 15.0, 24 * 3600
+THIN_MAX, THIN_ASK, THIN_WALL, THIN_HIST = 20, 0.8, 0.7, 288   # 17.12: тонкий стакан — отдельные 20 мест
+THIN_FILE = os.path.join(DATA, "thin_watch.csv")
+_thin_hist = collections.defaultdict(lambda: collections.deque(maxlen=THIN_HIST))   # sym -> (ask2, стена/медиана)
+_thin_until, _thin_score = {}, {}
 HOT_SNAP = 10                 # снимок горячего стакана раз в 10 с
 WALL_X, WALL_MIN, WALL_NEAR = 5.0, 3000.0, 3.0   # стена: ≥5× медианного уровня, ≥$3000, в пределах 3 % от цены
 DISK_FREE_MIN_GB, BOOK_MAX_GB = 4.0, 10.0
@@ -241,6 +245,35 @@ def pump_journal(tk, base):
         st["pumps_today"] = st.get("pumps_today", 0) + len(new)
 
 
+def thin_check(r):
+    """17.12 (разбор пампов по своему стакану): перед пампом продаж до +2% на ~20% меньше обычного для монеты,
+    а стены продавца на ~30% меньше. Такие монеты тоже пишем «горячими» (стены по заявкам) 24 ч — чтобы видеть,
+    съедают ли стены или их снимают ДО старта. Обычное для монеты — медиана последних ~3 суток широкого среза."""
+    try:
+        sym, ask2 = r[1], float(r[11])
+        wall = float(r[19]) / float(r[21]) if r[19] != "" and r[21] not in ("", 0) and float(r[21]) > 0 else None
+    except (ValueError, IndexError, ZeroDivisionError):
+        return
+    h = _thin_hist[sym]
+    if len(h) >= 48 and wall is not None:
+        a_med = statistics.median(x[0] for x in h)
+        w_med = statistics.median(x[1] for x in h if x[1] is not None) if any(x[1] is not None for x in h) else None
+        if a_med > 0 and w_med and ask2 < THIN_ASK * a_med and wall < THIN_WALL * w_med:
+            now = time.time()
+            if _thin_until.get(sym, 0) < now:
+                first = not os.path.exists(THIN_FILE)
+                with open(THIN_FILE, "a", newline="") as f:
+                    w = csv.writer(f)
+                    if first:
+                        w.writerow(["замечен (Киев)", "t", "монета", "цена", "продажи до +2% к обычному",
+                                    "стена продавца к обычной"])
+                    w.writerow([common.kyiv(int(now * 1000), "%d.%m.%Y %H:%M"), int(now * 1000), sym, r[2],
+                                round(ask2 / a_med, 2), round(wall / w_med, 2)])
+            _thin_until[sym] = now + HOT_KEEP
+            _thin_score[sym] = ask2 / a_med
+    h.append((ask2, wall))
+
+
 def pick_hot(base, hot_until, syms):
     tk = rest("/fapi/v1/ticker/24hr") or []
     try:
@@ -262,7 +295,13 @@ def pick_hot(base, hot_until, syms):
         hot_until.pop(s)
     ratio_of = dict((s, r) for r, s in cand)
     live = sorted(hot_until, key=lambda s: -ratio_of.get(s, 0))
-    return set(live[:HOT_MAX])
+    out = set(live[:HOT_MAX])
+    for s in [s for s, u in _thin_until.items() if u < now]:
+        _thin_until.pop(s)
+        _thin_score.pop(s, None)
+    thin = sorted((s for s in _thin_until if s in syms and s not in out), key=lambda s: _thin_score.get(s, 1))
+    st["thin"] = thin[:THIN_MAX]
+    return out | set(thin[:THIN_MAX])
 
 
 def rest_loop(ws):
@@ -287,6 +326,7 @@ def rest_loop(ws):
                     r = summarize(s, j, int(time.time() * 1000))
                     if r:
                         rows("wide", [r])
+                        thin_check(r)
                 if time.time() - last_hot > 300:
                     ws.set_hot(pick_hot(base, hot_until, set(syms)))
                     last_hot = time.time()
