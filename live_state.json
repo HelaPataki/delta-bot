@@ -1,16 +1,6 @@
 {
- "last_T": 1797523200,
+ "last_T": 1797537600,
  "orders": [],
- "shorts": [
-  {
-   "sym": "EGLDUSDT",
-   "close_at": 1797610032,
-   "entry_t": 1797523519,
-   "entry": 2.201,
-   "T": 1797523200,
-   "entry_bar": 1797523500,
-   "checked": 1797523560
-  }
- ],
+ "shorts": [],
  "longs": []
 }
