@@ -774,7 +774,8 @@
   "DAMDUSDT": 1796720400,
   "NVDUSDT": 1796720400,
   "ANDDUSDT": 1796720400,
-  "ANUUUSDT": 1796720400
+  "ANUUUSDT": 1796720400,
+  "1000FLOKIUSDT": 1683388800
  },
  "planned": [
   {
@@ -951,7 +952,7 @@
   "U:ZROUSDT:2026-12-21",
   "U:HUSDT:2026-12-24"
  ],
- "last_daily": "2026-12-17",
+ "last_daily": "2026-12-18",
  "last_digest": "2026-12-17",
  "reminded": [
   "L:PREDICTUSDT:1792915200"
