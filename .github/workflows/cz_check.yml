@@ -1,29 +1,15 @@
 name: Coinalyze check
-
-on:
-  workflow_dispatch:
-
-permissions:
-  contents: write
-
+on: workflow_dispatch
 jobs:
-  run:
+  check:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install -r requirements.txt
-      - name: Check
+      - name: probe
         env:
-          COINALYZE_KEY: ${{ secrets.COINALYZE_KEY }}
-        run: python cz_check.py
-      - name: Save results
+          K: ${{ secrets.COINALYZE_KEY }}
         run: |
-          git config user.name "delta-bot"
-          git config user.email "delta-bot@users.noreply.github.com"
-          git add results/cz_check/cz_check.md
-          git commit -m "Coinalyze check run" || echo "nothing to commit"
-          for i in 1 2 3; do git pull --rebase && git push && break; sleep 10; done
+          for p in future-markets exchanges spot-markets "open-interest?symbols=BTCUSDT_PERP.A"; do
+            echo "== $p"; curl -s -w "\nHTTP %{http_code}\n" -H "api_key: $K" "https://api.coinalyze.net/v1/$p" | tail -c 300; echo; done
+          echo "== без ключа"; curl -s -o /dev/null -w "HTTP %{http_code}\n" https://api.coinalyze.net/v1/exchanges
+          echo "== сайт"; curl -s -o /dev/null -w "HTTP %{http_code}\n" https://coinalyze.net/
+          echo "== doc"; curl -s -o /dev/null -w "HTTP %{http_code}\n" https://api.coinalyze.net/v1/doc/
