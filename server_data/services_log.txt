@@ -2,7 +2,7 @@
 NRestarts=0
 ExecMainStartTimestamp=Fri 2026-12-18 09:50:21 UTC
 ExecMainStatus=0
-MemoryCurrent=20766720
+MemoryCurrent=23711744
 Dec 18 08:42:19 delta-bot python[538738]: 18.12 10:42:19 проверка фандинга: уже сделано 2 из 2
 Dec 18 08:47:53 delta-bot python[540853]: 18.12 10:47:53 проверка фандинга: уже сделано 2 из 2
 Dec 18 08:53:16 delta-bot python[542177]: 18.12 10:53:16 проверка фандинга: уже сделано 2 из 2
@@ -15,7 +15,7 @@ Dec 18 09:50:22 delta-bot python[549819]: 18.12 11:50:22 проверка фан
 NRestarts=0
 ExecMainStartTimestamp=Fri 2026-12-18 09:50:29 UTC
 ExecMainStatus=0
-MemoryCurrent=27426816
+MemoryCurrent=27451392
 Dec 18 08:42:34 delta-bot python[539403]: 18.12 10:42:34 🤖 Торгующий бот запущен. Режим: ТОРГОВЛЯ.
 Dec 18 08:42:34 delta-bot python[539403]: Открытых сделок бота: 0, ждут касания уровня: 0.
 Dec 18 08:48:01 delta-bot python[541219]: 18.12 10:48:01 🤖 Торгующий бот запущен. Режим: ТОРГОВЛЯ.
@@ -36,8 +36,7 @@ Dec 18 09:50:30 delta-bot python[550191]: Открытых сделок бота
 NRestarts=0
 ExecMainStartTimestamp=Fri 2026-12-18 09:50:32 UTC
 ExecMainStatus=0
-MemoryCurrent=73900032
-Dec 18 06:51:45 delta-bot bash[518331]: 2026-12-18 06:51:45 статистика отправлена
+MemoryCurrent=68194304
 Dec 18 07:21:52 delta-bot bash[518331]: 2026-12-18 07:21:52 статистика отправлена
 Dec 18 07:52:00 delta-bot bash[518331]: 2026-12-18 07:52:00 статистика отправлена
 Dec 18 08:22:09 delta-bot bash[518331]: 2026-12-18 08:22:09 статистика отправлена
@@ -73,8 +72,9 @@ Dec 18 09:45:14 delta-bot bash[548971]: 2026-12-18 09:45:14 статистика
 Dec 18 09:50:16 delta-bot sudo[549432]:   runner : PWD=/home/runner/delta-src ; USER=root ; COMMAND=/usr/local/bin/delta-install-units
 Dec 18 09:50:16 delta-bot sudo[549432]: pam_unix(sudo:session): session opened for user root(uid=0) by (uid=1001)
 Dec 18 09:50:33 delta-bot sudo[549432]: pam_unix(sudo:session): session closed for user root
+Dec 18 09:50:38 delta-bot bash[550313]: 2026-12-18 09:50:38 статистика отправлена
 == kernel (oom)
 == memory
                total        used        free      shared  buff/cache   available
-Mem:             955         622         139           8         354         333
-Swap:           2399         112        2287
+Mem:             955         646         130           8         338         309
+Swap:           2399         111        2288
