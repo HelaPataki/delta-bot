@@ -31,6 +31,8 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import requests
 
+import bn_data as BND
+
 from tradfi import TRADFI
 import trade_queue as TQ
 
@@ -112,7 +114,12 @@ def _take(k):
         time.sleep(1)
 
 
+SOURCE = os.environ.get("MARKET_DATA", "binance")   # binance | coinalyze
+
+
 def cz(path, cost=1, **params):
+    if SOURCE == "binance":                       # 18.12: Coinalyze API лёг (404) — данные напрямую с Binance
+        return BND.cz(path, **params)
     for _ in range(6):
         _take(cost)
         try:

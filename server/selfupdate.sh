@@ -10,7 +10,7 @@ DATA=/home/runner/delta-data
 REPO_HTTPS=https://github.com/HelaPataki/delta-bot.git
 REPO_SSH=git@github.com:HelaPataki/delta-bot.git
 STATE="live_state.json live_signals.csv live_universe.csv live_results.csv l3_state.json l3_signals.csv l3_universe.json calendar_state.json calendar_signals.csv tradfi_auto.json"
-CODE_RE='^(server/|live\.py|live_l3\.py|calendar_live\.py|history\.py|liq_cap\.py|liq_map\.py|pump_life\.py|tradfi\.py|trade_queue\.py|requirements\.txt|caps_manual\.json)'
+CODE_RE='^(server/|live\.py|live_l3\.py|bn_data\.py|calendar_live\.py|history\.py|liq_cap\.py|liq_map\.py|pump_life\.py|tradfi\.py|trade_queue\.py|requirements\.txt|caps_manual\.json)'
 export GIT_SSH_COMMAND="ssh -i /home/runner/.ssh/delta_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
 
 log() { echo "$(date -u '+%F %T') $*"; }
@@ -25,13 +25,14 @@ deploy() {
   /home/runner/venv/bin/pip install -q -r requirements.txt -r server/requirements.txt || log "pip: ошибка"
   git log -1 --format='%h %ad %s' --date=format:'%d.%m %H:%M' > "$DATA/version.txt"
   sudo /usr/local/bin/delta-install-units >/dev/null && log "службы обновлены до $(git rev-parse --short HEAD)"
+  (cd "$APP" && timeout 120 /home/runner/venv/bin/python bn_data.py > "$DATA/bn_selftest.txt" 2>&1) || true
 }
 
 push_stats() {
   [ -f /home/runner/.ssh/delta_deploy ] || return 0
   cd "$SRC" || return 1
   mkdir -p server_data
-  cp "$DATA"/*.csv "$DATA"/heartbeat.txt "$DATA"/version.txt "$DATA"/funding_test_state.json server_data/ 2>/dev/null || true
+  cp "$DATA"/*.csv "$DATA"/heartbeat.txt "$DATA"/version.txt "$DATA"/funding_test_state.json "$DATA"/bn_selftest.txt server_data/ 2>/dev/null || true
   cp "$DATA"/book_state.json server_data/ 2>/dev/null || true
   ls -l "$DATA"/book > server_data/book_files.txt 2>/dev/null || true
   mkdir -p server_data/book; for f in "$DATA"/book/*_liq.csv.gz "$DATA"/book/*_walls.csv.gz "$DATA"/book/*_wide.csv.gz; do b=$(basename "$f"); case "$b" in *_liq.csv.gz) cp "$f" server_data/book/; continue;; "$(date -u +%F)"*) continue;; esac; [ -f "server_data/book/$b" ] || cp "$f" server_data/book/; done 2>/dev/null || true   # ликвидации, стены, широкий стакан
