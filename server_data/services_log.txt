@@ -1,27 +1,28 @@
 == delta-fundtest
 NRestarts=0
-ExecMainStartTimestamp=Thu 2026-12-17 20:48:46 UTC
+ExecMainStartTimestamp=Fri 2026-12-18 06:38:43 UTC
 ExecMainStatus=0
-MemoryCurrent=14639104
--- No entries --
+MemoryCurrent=12681216
+Dec 18 06:38:46 delta-bot python[533780]: 18.12 08:38:46 проверка фандинга: уже сделано 2 из 2
 == delta-trader
 NRestarts=0
-ExecMainStartTimestamp=Thu 2026-12-17 20:48:54 UTC
+ExecMainStartTimestamp=Fri 2026-12-18 06:38:47 UTC
 ExecMainStatus=0
-MemoryCurrent=23572480
--- No entries --
+MemoryCurrent=19939328
+Dec 18 06:38:49 delta-bot python[533802]: 18.12 08:38:49 🤖 Торгующий бот запущен. Режим: ТОРГОВЛЯ.
+Dec 18 06:38:49 delta-bot python[533802]: Открытых сделок бота: 0, ждут касания уровня: 0.
 == delta-update
 NRestarts=0
 ExecMainStartTimestamp=Thu 2026-12-17 20:48:57 UTC
 ExecMainStatus=0
-MemoryCurrent=57090048
-Dec 18 03:50:58 delta-bot bash[518331]: 2026-12-18 03:50:58 статистика отправлена
+MemoryCurrent=49360896
 Dec 18 04:21:06 delta-bot bash[518331]: 2026-12-18 04:21:06 статистика отправлена
 Dec 18 04:51:13 delta-bot bash[518331]: 2026-12-18 04:51:13 статистика отправлена
 Dec 18 05:21:21 delta-bot bash[518331]: 2026-12-18 05:21:21 статистика отправлена
 Dec 18 05:51:28 delta-bot bash[518331]: 2026-12-18 05:51:28 статистика отправлена
+Dec 18 06:21:36 delta-bot bash[518331]: 2026-12-18 06:21:36 статистика отправлена
 == kernel (oom)
 == memory
                total        used        free      shared  buff/cache   available
-Mem:             955         632         111           8         376         323
-Swap:           2399         236        2163
+Mem:             955         565         140           8         413         390
+Swap:           2399         216        2183
