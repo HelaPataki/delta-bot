@@ -2,45 +2,41 @@
 NRestarts=0
 ExecMainStartTimestamp=Fri 2026-12-18 14:26:51 UTC
 ExecMainStatus=0
-MemoryCurrent=14405632
+MemoryCurrent=14417920
 -- No entries --
 == delta-trader
 NRestarts=0
 ExecMainStartTimestamp=Fri 2026-12-18 14:26:58 UTC
 ExecMainStatus=0
-MemoryCurrent=24903680
+MemoryCurrent=24678400
 -- No entries --
 == delta-update
 NRestarts=0
 ExecMainStartTimestamp=Fri 2026-12-18 14:27:00 UTC
 ExecMainStatus=0
-MemoryCurrent=64790528
-Dec 18 16:57:52 delta-bot bash[576214]: 2026-12-18 16:57:52 статистика отправлена
+MemoryCurrent=63361024
 Dec 18 17:27:59 delta-bot bash[576214]: 2026-12-18 17:27:59 статистика отправлена
 Dec 18 17:58:07 delta-bot bash[576214]: 2026-12-18 17:58:07 статистика отправлена
 Dec 18 18:28:15 delta-bot bash[576214]: 2026-12-18 18:28:15 статистика отправлена
 Dec 18 18:58:23 delta-bot bash[576214]: 2026-12-18 18:58:23 статистика отправлена
+Dec 18 19:28:31 delta-bot bash[576214]: 2026-12-18 19:28:31 статистика отправлена
 == delta-calendar
 NRestarts=0
 ExecMainStartTimestamp=Fri 2026-12-18 14:26:49 UTC
 ExecMainStatus=0
-MemoryCurrent=17641472
-Dec 18 16:40:00 delta-bot python[575597]: 18.12 18:40:00 старт calendar_live.py
-Dec 18 16:40:01 delta-bot python[579343]: 18:40:01 монет Binance в Coinalyze: 517
-Dec 18 16:40:01 delta-bot python[579343]: 18:40:01 новых монет для проверки листинга: 1
-Dec 18 16:40:01 delta-bot python[579343]: 18:40:01 листингов в плане: +0
-Dec 18 16:40:01 delta-bot python[579343]: 18:40:01 DefiLlama: протоколов 367, CoinGecko монет 20737
-Dec 18 16:40:39 delta-bot python[579343]: 18:40:39 разблокировок впереди (≥3%, 60 дней): 19
+MemoryCurrent=17682432
 Dec 18 17:40:00 delta-bot python[575597]: 18.12 19:40:00 старт calendar_live.py
 Dec 18 17:40:00 delta-bot python[580581]: 19:40:00 монет Binance в Coinalyze: 517
 Dec 18 18:00:00 delta-bot python[580581]: 20:00:00 сводка: 1 строк
 Dec 18 18:40:00 delta-bot python[575597]: 18.12 20:40:00 старт calendar_live.py
 Dec 18 18:40:00 delta-bot python[582179]: 20:40:00 монет Binance в Coinalyze: 517
+Dec 18 19:40:00 delta-bot python[575597]: 18.12 21:40:00 старт calendar_live.py
+Dec 18 19:40:00 delta-bot python[584160]: 21:40:00 монет Binance в Coinalyze: 517
 == delta-live
 NRestarts=0
 ExecMainStartTimestamp=Fri 2026-12-18 14:26:54 UTC
 ExecMainStatus=0
-MemoryCurrent=54181888
+MemoryCurrent=52174848
 Dec 18 17:45:00 delta-bot python[575904]: 18.12 19:45:00 старт live.py
 Dec 18 17:45:25 delta-bot python[580956]: 19:45:25 монет в работе: 341 (капитализация $10M–$400M)
 Dec 18 18:55:08 delta-bot python[580956]: 20:55:08 фандинг получен для 341, кандидатов по фандингу 28
@@ -50,7 +46,7 @@ Dec 18 19:18:02 delta-bot python[580956]: 21:18:02 кандидатов в ло�
 NRestarts=0
 ExecMainStartTimestamp=Fri 2026-12-18 14:26:52 UTC
 ExecMainStatus=0
-MemoryCurrent=100392960
+MemoryCurrent=100134912
 Dec 18 17:01:27 delta-bot python[575781]: 19:01:27   видел ATUSDT (сверху/снизу/L/S): 18:00 2.39/2.21/0.799 · 19:00 2.51/1.94/0.794
 Dec 18 17:01:27 delta-bot python[575781]: 19:01:27   видел BIGTIMEUSDT (сверху/снизу/L/S): 18:00 2.80/1.10/0.686 · 19:00 2.89/1.01/0.680
 Dec 18 17:01:27 delta-bot python[575781]: 19:01:27   видел MIRAUSDT (сверху/снизу/L/S): 18:00 2.92/1.90/0.732 · 19:00 2.68/2.60/0.743
@@ -90,5 +86,5 @@ Dec 18 19:10:12 delta-bot python[575781]: 21:10:12 проверка Binance: м�
 == kernel (oom)
 == memory
                total        used        free      shared  buff/cache   available
-Mem:             955         561         143           8         411         394
-Swap:           2399         240        2159
+Mem:             955         552         153           8         409         402
+Swap:           2399         245        2154
