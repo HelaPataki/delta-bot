@@ -35,6 +35,6 @@ total 607244
 -rw-r--r-- 1 runner runner  2998162 Dec 17 23:59 2026-12-17_walls.csv.gz
 -rw-r--r-- 1 runner runner  3250734 Dec 17 23:59 2026-12-17_wide.csv.gz
 -rw-r--r-- 1 runner runner 25486962 Dec 18 09:28 2026-12-18_hot.csv.gz
--rw-r--r-- 1 runner runner   258289 Dec 18 09:39 2026-12-18_liq.csv.gz
+-rw-r--r-- 1 runner runner   260163 Dec 18 09:44 2026-12-18_liq.csv.gz
 -rw-r--r-- 1 runner runner  1259952 Dec 18 09:28 2026-12-18_walls.csv.gz
 -rw-r--r-- 1 runner runner  1227596 Dec 18 09:28 2026-12-18_wide.csv.gz
