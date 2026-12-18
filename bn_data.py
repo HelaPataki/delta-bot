@@ -1,4 +1,5 @@
 """Замена Coinalyze данными Binance напрямую (18.12.2026: весь api.coinalyze.net отвечает 404).
+# самопроверка: delta-data/bn_selftest.txt после каждого обновления
 
 cz(path, **params) отдаёт ответ в формате Coinalyze для тех эндпоинтов, что используют боты:
   /future-markets                      ← /fapi/v1/exchangeInfo (USDT-перпетуалы, символ «XUSDT_PERP.A»)
