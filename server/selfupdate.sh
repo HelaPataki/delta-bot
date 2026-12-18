@@ -24,6 +24,7 @@ deploy() {
   [ -x /home/runner/venv/bin/python ] || python3 -m venv /home/runner/venv
   /home/runner/venv/bin/pip install -q -r requirements.txt -r server/requirements.txt || log "pip: ошибка"
   git log -1 --format='%h %ad %s' --date=format:'%d.%m %H:%M' > "$DATA/version.txt"
+  git rev-parse HEAD > "$DATA/deployed_rev"
   sudo /usr/local/bin/delta-install-units >/dev/null && log "службы обновлены до $(git rev-parse --short HEAD)"
   (cd "$APP" && timeout 120 /home/runner/venv/bin/python bn_data.py > "$DATA/bn_selftest.txt" 2>&1) || true
 }
@@ -66,10 +67,14 @@ while true; do
     new=$(git rev-parse FETCH_HEAD)
     m=$((10#$(date +%M)))
     # с :55 до :25 идут сделки/замеры у выплаты — перезапуск отложим
-    if [ "$old" != "$new" ] && [ $m -ge 25 ] && [ $m -lt 55 ]; then
-      changed=$(git diff --name-only "$old" "$new" | grep -E "$CODE_RE" || true)
+    # 18.12: сравниваем с тем, что РАЗВЁРНУТО (метка в delta-data), а не с HEAD: push_stats подтягивает чужие коммиты
+    # в HEAD, и раньше из-за этого новый код мог так и не развернуться (Coinalyze-фикс утром 18.12).
+    dep=$(cat "$DATA/deployed_rev" 2>/dev/null || echo "$old")
+    if [ "$dep" != "$new" ] && [ $m -ge 25 ] && [ $m -lt 55 ]; then
+      changed=$(git diff --name-only "$dep" "$new" 2>/dev/null | grep -E "$CODE_RE" || echo "всё")
       git reset -q --hard "$new"
       if [ -n "$changed" ]; then deploy; push_stats; last_push=$(date +%s); fi
+      echo "$new" > "$DATA/deployed_rev"
     fi
   fi
   if [ $(( $(date +%s) - last_push )) -ge 1800 ]; then push_stats; last_push=$(date +%s); fi
