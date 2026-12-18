@@ -645,7 +645,9 @@ def check(uni, T, long_wl, short_wl, near_out=None):
         # запаздывает до часа и выплату в момент закрытия свечи ещё не содержит). Ждём, пока бар до T появится.
         for attempt in range(5):
             fb = history("predicted-funding-rate-history", short_wl, "1hour", T - 30 * H, T + 60)
-            late = [s for s in short_wl if s in fb and bar_at(fb[s], T - H) is None]
+            # ждём только монеты, у которых выплата ровно в T (с Binance бар есть лишь у часа перед выплатой)
+            late = [s for s in short_wl if s in fb and bar_at(fb[s], T - H) is None
+                    and (SOURCE != "binance" or T % ((funding_interval(uni[s]) or 8) * H) == 0)]
             if not late or attempt == 4:
                 break
             log(f"прогнозная ставка до закрытия ещё не у всех ({len(late)}) — жду 30 с")
