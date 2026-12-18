@@ -2,7 +2,7 @@
 NRestarts=0
 ExecMainStartTimestamp=Fri 2026-12-18 11:50:02 UTC
 ExecMainStatus=0
-MemoryCurrent=23203840
+MemoryCurrent=25169920
 Dec 18 10:25:54 delta-bot python[551811]: 18.12 12:25:54 проверка фандинга: уже сделано 2 из 2
 Dec 18 10:31:19 delta-bot python[553149]: 18.12 12:31:19 проверка фандинга: уже сделано 2 из 2
 Dec 18 10:36:43 delta-bot python[554492]: 18.12 12:36:43 проверка фандинга: уже сделано 2 из 2
@@ -18,9 +18,7 @@ Dec 18 11:50:03 delta-bot python[566545]: 18.12 13:50:03 проверка фан
 NRestarts=0
 ExecMainStartTimestamp=Fri 2026-12-18 11:50:10 UTC
 ExecMainStatus=0
-MemoryCurrent=28844032
-Dec 18 09:50:30 delta-bot python[550191]: 18.12 11:50:30 🤖 Торгующий бот запущен. Режим: ТОРГОВЛЯ.
-Dec 18 09:50:30 delta-bot python[550191]: Открытых сделок бота: 0, ждут касания уровня: 0.
+MemoryCurrent=28848128
 Dec 18 10:26:02 delta-bot python[552182]: 18.12 12:26:02 🤖 Торгующий бот запущен. Режим: ТОРГОВЛЯ.
 Dec 18 10:26:02 delta-bot python[552182]: Открытых сделок бота: 0, ждут касания уровня: 0.
 Dec 18 10:31:27 delta-bot python[553522]: 18.12 12:31:27 🤖 Торгующий бот запущен. Режим: ТОРГОВЛЯ.
@@ -47,9 +45,7 @@ Dec 18 11:50:12 delta-bot python[566918]: Открытых сделок бота
 NRestarts=0
 ExecMainStartTimestamp=Fri 2026-12-18 11:50:13 UTC
 ExecMainStatus=0
-MemoryCurrent=67112960
-Dec 18 09:50:33 delta-bot sudo[549432]: pam_unix(sudo:session): session closed for user root
-Dec 18 09:50:38 delta-bot bash[550313]: 2026-12-18 09:50:38 статистика отправлена
+MemoryCurrent=67747840
 Dec 18 10:20:46 delta-bot bash[550313]: 2026-12-18 10:20:46 статистика отправлена
 Dec 18 10:25:49 delta-bot sudo[551424]:   runner : PWD=/home/runner/delta-src ; USER=root ; COMMAND=/usr/local/bin/delta-install-units
 Dec 18 10:25:49 delta-bot sudo[551424]: pam_unix(sudo:session): session opened for user root(uid=0) by (uid=1001)
@@ -97,8 +93,9 @@ Dec 18 11:49:57 delta-bot sudo[566154]: pam_unix(sudo:session): session opened f
 Dec 18 11:50:14 delta-bot sudo[566154]: pam_unix(sudo:session): session closed for user root
 Dec 18 11:50:19 delta-bot bash[567040]: 2026-12-18 11:50:19 статистика отправлена
 Dec 18 12:20:27 delta-bot bash[567040]: 2026-12-18 12:20:27 статистика отправлена
+Dec 18 12:50:35 delta-bot bash[567040]: 2026-12-18 12:50:35 статистика отправлена
 == kernel (oom)
 == memory
                total        used        free      shared  buff/cache   available
-Mem:             955         634         137           8         343         321
-Swap:           2399         105        2294
+Mem:             955         641          76           8         397         314
+Swap:           2399         104        2295
