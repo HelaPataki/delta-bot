@@ -1,9 +1,8 @@
 == delta-fundtest
 NRestarts=0
-ExecMainStartTimestamp=Fri 2026-12-18 11:44:38 UTC
+ExecMainStartTimestamp=Fri 2026-12-18 11:50:02 UTC
 ExecMainStatus=0
-MemoryCurrent=20766720
-Dec 18 08:47:53 delta-bot python[540853]: 18.12 10:47:53 проверка фандинга: уже сделано 2 из 2
+MemoryCurrent=20758528
 Dec 18 08:53:16 delta-bot python[542177]: 18.12 10:53:16 проверка фандинга: уже сделано 2 из 2
 Dec 18 09:28:48 delta-bot python[544145]: 18.12 11:28:48 проверка фандинга: уже сделано 2 из 2
 Dec 18 09:34:11 delta-bot python[545475]: 18.12 11:34:11 проверка фандинга: уже сделано 2 из 2
@@ -20,13 +19,12 @@ Dec 18 11:28:28 delta-bot python[560842]: 18.12 13:28:28 проверка фан
 Dec 18 11:33:52 delta-bot python[562179]: 18.12 13:33:52 проверка фандинга: уже сделано 2 из 2
 Dec 18 11:39:15 delta-bot python[563516]: 18.12 13:39:15 проверка фандинга: уже сделано 2 из 2
 Dec 18 11:44:39 delta-bot python[565198]: 18.12 13:44:39 проверка фандинга: уже сделано 2 из 2
+Dec 18 11:50:03 delta-bot python[566545]: 18.12 13:50:03 проверка фандинга: уже сделано 2 из 2
 == delta-trader
 NRestarts=0
-ExecMainStartTimestamp=Fri 2026-12-18 11:44:46 UTC
+ExecMainStartTimestamp=Fri 2026-12-18 11:50:10 UTC
 ExecMainStatus=0
-MemoryCurrent=27435008
-Dec 18 08:48:01 delta-bot python[541219]: 18.12 10:48:01 🤖 Торгующий бот запущен. Режим: ТОРГОВЛЯ.
-Dec 18 08:48:01 delta-bot python[541219]: Открытых сделок бота: 0, ждут касания уровня: 0.
+MemoryCurrent=27439104
 Dec 18 08:53:24 delta-bot python[542546]: 18.12 10:53:24 🤖 Торгующий бот запущен. Режим: ТОРГОВЛЯ.
 Dec 18 08:53:24 delta-bot python[542546]: Открытых сделок бота: 0, ждут касания уровня: 0.
 Dec 18 09:28:55 delta-bot python[544512]: 18.12 11:28:55 🤖 Торгующий бот запущен. Режим: ТОРГОВЛЯ.
@@ -59,15 +57,13 @@ Dec 18 11:39:23 delta-bot python[563888]: 18.12 13:39:23 🤖 Торгующий
 Dec 18 11:39:23 delta-bot python[563888]: Открытых сделок бота: 0, ждут касания уровня: 0.
 Dec 18 11:44:47 delta-bot python[565573]: 18.12 13:44:47 🤖 Торгующий бот запущен. Режим: ТОРГОВЛЯ.
 Dec 18 11:44:47 delta-bot python[565573]: Открытых сделок бота: 0, ждут касания уровня: 0.
+Dec 18 11:50:12 delta-bot python[566918]: 18.12 13:50:12 🤖 Торгующий бот запущен. Режим: ТОРГОВЛЯ.
+Dec 18 11:50:12 delta-bot python[566918]: Открытых сделок бота: 0, ждут касания уровня: 0.
 == delta-update
 NRestarts=0
-ExecMainStartTimestamp=Fri 2026-12-18 11:44:49 UTC
+ExecMainStartTimestamp=Fri 2026-12-18 11:50:13 UTC
 ExecMainStatus=0
-MemoryCurrent=74424320
-Dec 18 08:47:47 delta-bot sudo[540473]:   runner : PWD=/home/runner/delta-src ; USER=root ; COMMAND=/usr/local/bin/delta-install-units
-Dec 18 08:47:47 delta-bot sudo[540473]: pam_unix(sudo:session): session opened for user root(uid=0) by (uid=1001)
-Dec 18 08:48:04 delta-bot sudo[540473]: pam_unix(sudo:session): session closed for user root
-Dec 18 08:48:09 delta-bot bash[541338]: 2026-12-18 08:48:09 статистика отправлена
+MemoryCurrent=72257536
 Dec 18 08:53:11 delta-bot sudo[541795]:   runner : PWD=/home/runner/delta-src ; USER=root ; COMMAND=/usr/local/bin/delta-install-units
 Dec 18 08:53:11 delta-bot sudo[541795]: pam_unix(sudo:session): session opened for user root(uid=0) by (uid=1001)
 Dec 18 08:53:27 delta-bot sudo[541795]: pam_unix(sudo:session): session closed for user root
@@ -134,8 +130,12 @@ Dec 18 11:39:32 delta-bot bash[564009]: 2026-12-18 11:39:32 статистика
 Dec 18 11:44:34 delta-bot sudo[564811]:   runner : PWD=/home/runner/delta-src ; USER=root ; COMMAND=/usr/local/bin/delta-install-units
 Dec 18 11:44:34 delta-bot sudo[564811]: pam_unix(sudo:session): session opened for user root(uid=0) by (uid=1001)
 Dec 18 11:44:50 delta-bot sudo[564811]: pam_unix(sudo:session): session closed for user root
+Dec 18 11:44:55 delta-bot bash[565695]: 2026-12-18 11:44:55 статистика отправлена
+Dec 18 11:49:57 delta-bot sudo[566154]:   runner : PWD=/home/runner/delta-src ; USER=root ; COMMAND=/usr/local/bin/delta-install-units
+Dec 18 11:49:57 delta-bot sudo[566154]: pam_unix(sudo:session): session opened for user root(uid=0) by (uid=1001)
+Dec 18 11:50:14 delta-bot sudo[566154]: pam_unix(sudo:session): session closed for user root
 == kernel (oom)
 == memory
                total        used        free      shared  buff/cache   available
-Mem:             955         624         103           8         387         331
-Swap:           2399         127        2272
+Mem:             955         617         110           8         387         338
+Swap:           2399         133        2266
