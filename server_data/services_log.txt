@@ -2,27 +2,27 @@
 NRestarts=0
 ExecMainStartTimestamp=Fri 2026-12-18 06:38:43 UTC
 ExecMainStatus=0
-MemoryCurrent=12681216
+MemoryCurrent=13774848
 Dec 18 06:38:46 delta-bot python[533780]: 18.12 08:38:46 проверка фандинга: уже сделано 2 из 2
 == delta-trader
 NRestarts=0
 ExecMainStartTimestamp=Fri 2026-12-18 06:38:47 UTC
 ExecMainStatus=0
-MemoryCurrent=19939328
+MemoryCurrent=19570688
 Dec 18 06:38:49 delta-bot python[533802]: 18.12 08:38:49 🤖 Торгующий бот запущен. Режим: ТОРГОВЛЯ.
 Dec 18 06:38:49 delta-bot python[533802]: Открытых сделок бота: 0, ждут касания уровня: 0.
 == delta-update
 NRestarts=0
 ExecMainStartTimestamp=Thu 2026-12-17 20:48:57 UTC
 ExecMainStatus=0
-MemoryCurrent=49360896
-Dec 18 04:21:06 delta-bot bash[518331]: 2026-12-18 04:21:06 статистика отправлена
+MemoryCurrent=54841344
 Dec 18 04:51:13 delta-bot bash[518331]: 2026-12-18 04:51:13 статистика отправлена
 Dec 18 05:21:21 delta-bot bash[518331]: 2026-12-18 05:21:21 статистика отправлена
 Dec 18 05:51:28 delta-bot bash[518331]: 2026-12-18 05:51:28 статистика отправлена
 Dec 18 06:21:36 delta-bot bash[518331]: 2026-12-18 06:21:36 статистика отправлена
+Dec 18 06:51:45 delta-bot bash[518331]: 2026-12-18 06:51:45 статистика отправлена
 == kernel (oom)
 == memory
                total        used        free      shared  buff/cache   available
-Mem:             955         565         140           8         413         390
-Swap:           2399         216        2183
+Mem:             955         600         151           8         366         354
+Swap:           2399         240        2159
