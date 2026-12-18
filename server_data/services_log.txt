@@ -1,8 +1,8 @@
 == delta-fundtest
 NRestarts=0
-ExecMainStartTimestamp=Fri 2026-12-18 11:33:51 UTC
+ExecMainStartTimestamp=Fri 2026-12-18 11:39:15 UTC
 ExecMainStatus=0
-MemoryCurrent=20758528
+MemoryCurrent=20754432
 Dec 18 08:42:19 delta-bot python[538738]: 18.12 10:42:19 проверка фандинга: уже сделано 2 из 2
 Dec 18 08:47:53 delta-bot python[540853]: 18.12 10:47:53 проверка фандинга: уже сделано 2 из 2
 Dec 18 08:53:16 delta-bot python[542177]: 18.12 10:53:16 проверка фандинга: уже сделано 2 из 2
@@ -19,11 +19,12 @@ Dec 18 10:47:31 delta-bot python[557517]: 18.12 12:47:31 проверка фан
 Dec 18 10:52:56 delta-bot python[558856]: 18.12 12:52:56 проверка фандинга: уже сделано 2 из 2
 Dec 18 11:28:28 delta-bot python[560842]: 18.12 13:28:28 проверка фандинга: уже сделано 2 из 2
 Dec 18 11:33:52 delta-bot python[562179]: 18.12 13:33:52 проверка фандинга: уже сделано 2 из 2
+Dec 18 11:39:15 delta-bot python[563516]: 18.12 13:39:15 проверка фандинга: уже сделано 2 из 2
 == delta-trader
 NRestarts=0
-ExecMainStartTimestamp=Fri 2026-12-18 11:33:58 UTC
+ExecMainStartTimestamp=Fri 2026-12-18 11:39:22 UTC
 ExecMainStatus=0
-MemoryCurrent=27439104
+MemoryCurrent=27426816
 Dec 18 08:42:34 delta-bot python[539403]: 18.12 10:42:34 🤖 Торгующий бот запущен. Режим: ТОРГОВЛЯ.
 Dec 18 08:42:34 delta-bot python[539403]: Открытых сделок бота: 0, ждут касания уровня: 0.
 Dec 18 08:48:01 delta-bot python[541219]: 18.12 10:48:01 🤖 Торгующий бот запущен. Режим: ТОРГОВЛЯ.
@@ -56,11 +57,13 @@ Dec 18 11:28:36 delta-bot python[561213]: 18.12 13:28:36 🤖 Торгующий
 Dec 18 11:28:36 delta-bot python[561213]: Открытых сделок бота: 0, ждут касания уровня: 0.
 Dec 18 11:34:00 delta-bot python[562550]: 18.12 13:34:00 🤖 Торгующий бот запущен. Режим: ТОРГОВЛЯ.
 Dec 18 11:34:00 delta-bot python[562550]: Открытых сделок бота: 0, ждут касания уровня: 0.
+Dec 18 11:39:23 delta-bot python[563888]: 18.12 13:39:23 🤖 Торгующий бот запущен. Режим: ТОРГОВЛЯ.
+Dec 18 11:39:23 delta-bot python[563888]: Открытых сделок бота: 0, ждут касания уровня: 0.
 == delta-update
 NRestarts=0
-ExecMainStartTimestamp=Fri 2026-12-18 11:34:01 UTC
+ExecMainStartTimestamp=Fri 2026-12-18 11:39:25 UTC
 ExecMainStatus=0
-MemoryCurrent=70508544
+MemoryCurrent=75259904
 Dec 18 08:42:13 delta-bot sudo[538356]:   runner : PWD=/home/runner/delta-src ; USER=root ; COMMAND=/usr/local/bin/delta-install-units
 Dec 18 08:42:13 delta-bot sudo[538356]: pam_unix(sudo:session): session opened for user root(uid=0) by (uid=1001)
 Dec 18 08:42:39 delta-bot sudo[538356]: pam_unix(sudo:session): session closed for user root
@@ -127,8 +130,12 @@ Dec 18 11:28:44 delta-bot bash[561336]: 2026-12-18 11:28:44 статистика
 Dec 18 11:33:46 delta-bot sudo[561791]:   runner : PWD=/home/runner/delta-src ; USER=root ; COMMAND=/usr/local/bin/delta-install-units
 Dec 18 11:33:46 delta-bot sudo[561791]: pam_unix(sudo:session): session opened for user root(uid=0) by (uid=1001)
 Dec 18 11:34:03 delta-bot sudo[561791]: pam_unix(sudo:session): session closed for user root
+Dec 18 11:34:08 delta-bot bash[562672]: 2026-12-18 11:34:08 статистика отправлена
+Dec 18 11:39:10 delta-bot sudo[563128]:   runner : PWD=/home/runner/delta-src ; USER=root ; COMMAND=/usr/local/bin/delta-install-units
+Dec 18 11:39:10 delta-bot sudo[563128]: pam_unix(sudo:session): session opened for user root(uid=0) by (uid=1001)
+Dec 18 11:39:27 delta-bot sudo[563128]: pam_unix(sudo:session): session closed for user root
 == kernel (oom)
 == memory
                total        used        free      shared  buff/cache   available
-Mem:             955         630         110           8         374         325
+Mem:             955         639          99           8         375         316
 Swap:           2399         125        2274
