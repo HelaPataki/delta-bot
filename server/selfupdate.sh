@@ -25,8 +25,8 @@ deploy() {
   /home/runner/venv/bin/pip install -q -r requirements.txt -r server/requirements.txt || log "pip: ошибка"
   git log -1 --format='%h %ad %s' --date=format:'%d.%m %H:%M' > "$DATA/version.txt"
   git rev-parse HEAD > "$DATA/deployed_rev"
+  (cd "$APP" && timeout 120 /home/runner/venv/bin/python bn_data.py > "$DATA/bn_selftest.txt" 2>&1) || true   # до перезапуска служб (он перезапускает и этот скрипт)
   sudo /usr/local/bin/delta-install-units >/dev/null && log "службы обновлены до $(git rev-parse --short HEAD)"
-  (cd "$APP" && timeout 120 /home/runner/venv/bin/python bn_data.py > "$DATA/bn_selftest.txt" 2>&1) || true
 }
 
 push_stats() {
