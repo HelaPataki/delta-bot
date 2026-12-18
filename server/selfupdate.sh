@@ -71,7 +71,11 @@ while true; do
     # в HEAD, и раньше из-за этого новый код мог так и не развернуться (Coinalyze-фикс утром 18.12).
     dep=$(cat "$DATA/deployed_rev" 2>/dev/null || echo "$old")
     if [ "$dep" != "$new" ] && [ $m -ge 25 ] && [ $m -lt 55 ]; then
-      changed=$(git diff --name-only "$dep" "$new" 2>/dev/null | grep -E "$CODE_RE" || echo "всё")
+      if git cat-file -e "$dep^{commit}" 2>/dev/null; then
+        changed=$(git diff --name-only "$dep" "$new" | grep -E "$CODE_RE" || true)
+      else
+        changed="всё"
+      fi
       git reset -q --hard "$new"
       if [ -n "$changed" ]; then deploy; push_stats; last_push=$(date +%s); fi
       echo "$new" > "$DATA/deployed_rev"
