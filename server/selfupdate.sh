@@ -66,11 +66,11 @@ while true; do
   if git fetch -q "$REPO_HTTPS" main 2>/dev/null; then
     new=$(git rev-parse FETCH_HEAD)
     m=$((10#$(date +%M)))
-    # с :55 до :25 идут сделки/замеры у выплаты — перезапуск отложим
+    # с :39 до :25 — Календарь (:40, ждёт входа до :00), live (:45 → проверка после :00), сделки и замеры у выплаты. 18.12: окно сужено с :25–:55, перезапуск в 15:51 оборвал live и проверку 16:00
     # 18.12: сравниваем с тем, что РАЗВЁРНУТО (метка в delta-data), а не с HEAD: push_stats подтягивает чужие коммиты
     # в HEAD, и раньше из-за этого новый код мог так и не развернуться (Coinalyze-фикс утром 18.12).
     dep=$(cat "$DATA/deployed_rev" 2>/dev/null || echo "$old")
-    if [ "$dep" != "$new" ] && [ $m -ge 25 ] && [ $m -lt 55 ]; then
+    if [ "$dep" != "$new" ] && [ $m -ge 25 ] && [ $m -lt 39 ]; then
       if git cat-file -e "$dep^{commit}" 2>/dev/null; then
         changed=$(git diff --name-only "$dep" "$new" | grep -E "$CODE_RE" || true)
       else
