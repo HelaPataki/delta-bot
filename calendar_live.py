@@ -96,13 +96,29 @@ def http(url, tries=4, **kw):
 def markets():
     """{символ Binance: символ Coinalyze} для USDT-перпетуалов Binance."""
     out = {}
-    for m in L.cz("/future-markets"):
+    cache = os.path.join(os.environ.get("DELTA_DATA", "."), "cz_markets.json")
+    try:
+        ms = L.cz("/future-markets")
+    except RuntimeError as e:                      # 18.12: Coinalyze не ответил — берём вчерашний список монет
+        try:
+            if time.time() - os.path.getmtime(cache) < 7 * 86400:
+                L.log("Coinalyze /future-markets недоступен, беру сохранённый список:", e)
+                return json.load(open(cache))
+        except (OSError, ValueError):
+            pass
+        raise
+    for m in ms:
         s = m.get("symbol", "")
         if not s.endswith(".A") or not m.get("is_perpetual") or m.get("quote_asset") != "USDT":
             continue
         b = (m.get("symbol_on_exchange") or s.split("_")[0]).upper()
         if b.endswith("USDT"):
             out[b] = s
+    if out:
+        try:
+            json.dump(out, open(cache, "w"))
+        except OSError:
+            pass
     return out
 
 
