@@ -154,10 +154,19 @@ def combine():
          "## Сверх обычного по экосистемам", "",
          pd.DataFrame({e: {c: cell(g[c]) for c in ks[3:]} for e, g in s.groupby("экосистема")}).T.to_markdown(), ""]
     s["место"] = s.groupby("дата")["оборот 30д, $млн"].rank(ascending=False)
+    s = s.replace([np.inf, -np.inf], np.nan)
+
+    def q4(c):
+        x = s[c].dropna()
+        if len(x) < 40:
+            return None
+        return pd.qcut(s[c], 4, duplicates="drop", precision=1)
     for name, b in (("Ликвидность (место по обороту)", pd.cut(s["место"], [0, 20, 50, 150, 10000])),
-                    ("Бета к ETH", pd.qcut(s["бета к ETH"], 4, duplicates="drop")),
-                    ("Ход за 4 недели до", pd.qcut(s["ход 4 нед до %"], 4, duplicates="drop")),
-                    ("OI за 7 дней до", pd.qcut(s["OI 7д до %"], 4, duplicates="drop"))):
+                    ("Бета к ETH", q4("бета к ETH")), ("Ход за 4 недели до", q4("ход 4 нед до %")),
+                    ("OI за 7 дней до", q4("OI 7д до %"))):
+        if b is None:
+            L += [f"## {name}: мало данных", ""]
+            continue
         L += [f"## {name}", "", pd.DataFrame({str(k_): {c: cell(g[c]) for c in ks[3:]} for k_, g in s.groupby(b, observed=True)}).T.to_markdown(), ""]
     ep = s.groupby("эпизод")[["сверх обычного 4 нед", "сверх ETH 4 нед", "4 нед %", "ETH 4 нед %"]].mean().round(1)
     L += ["## По эпизодам (среднее по всем альтам)", "", ep.to_markdown(), ""]
