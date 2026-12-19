@@ -88,7 +88,7 @@ def scan(st):
             tr = {"sym": sym, "kind": kind, "title": a["title"][:150], "t": t, "entry_at": h0 + LAG_H * H,
                   "state": "ждёт"}
             st["trades"].append(tr)
-            tg(f"📋🧪 БУМАЖНО (без денег) · спот-листинг монеты с фьючерсом\n{sym} · {kind}\n«{tr['title']}»\n"
+            log(f"📋🧪 БУМАЖНО (без денег) · спот-листинг монеты с фьючерсом\n{sym} · {kind}\n«{tr['title']}»\n"
                f"Шорт по правилу: вход {kyiv(tr['entry_at'])}, стоп +{STOP:g}%, выход через {HOLD_D} дней.\n"
                f"Только наблюдение — деньги не трогаю.")
 
@@ -103,7 +103,7 @@ def manage(st):
                     tr["state"] = "нет цены"
                 continue
             tr.update(entry=p, state="открыта")
-            tg(f"📋🧪 БУМАЖНО · вход ШОРТ {tr['sym']} по {p:g} (стоп {p * (1 + STOP / 100):g}, "
+            log(f"📋🧪 БУМАЖНО · вход ШОРТ {tr['sym']} по {p:g} (стоп {p * (1 + STOP / 100):g}, "
                f"выход {kyiv(tr['entry_at'] + HOLD_D * D)})")
         elif tr["state"] == "открыта":
             j = get("/fapi/v1/klines", {"symbol": tr["sym"], "interval": "1h", "startTime": tr["entry_at"],
@@ -135,7 +135,7 @@ def manage(st):
                             round(price_pct, 2), round(fund, 2), round(res, 2), tr["title"]])
             done = [x for x in st["trades"] if x["state"] == "закрыта"]
             tot = sum(x["result"] for x in done)
-            tg(f"📋🧪 БУМАЖНО · закрыт шорт {tr['sym']} ({why}): цена {price_pct:+.1f}%, фандинг {fund:+.1f}%, "
+            log(f"📋🧪 БУМАЖНО · закрыт шорт {tr['sym']} ({why}): цена {price_pct:+.1f}%, фандинг {fund:+.1f}%, "
                f"итог {res:+.1f}%\nВсего бумажных сделок: {len(done)}, сумма {tot:+.1f}%, "
                f"в плюсе {sum(x['result'] > 0 for x in done)}")
 

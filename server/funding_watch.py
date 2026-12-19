@@ -150,7 +150,12 @@ def line(r):
                if isinstance(r.get("переворот выплаты мс"), int) else ""))
 
 
+SILENT = True   # 19.12 (Анастасия): наблюдение за фандингом — без сообщений в Telegram, только файл (docs/observations.md)
+
+
 def report(T, rows, n_cand, night):
+    if SILENT:
+        return
     h = dt.datetime.fromtimestamp(T / 1000, KYIV).hour
     if rows and not (7 <= h < 23):            # ночью не будим — итог ночи придёт в 09:00
         night += [dict(r, выплата=kyiv(T, "%H:%M")) for r in rows]
@@ -197,7 +202,7 @@ def daily(stats, night):
     txt += book_line()
     txt += parity_line()
     nt = [r for r in rows if not (7 <= dt.datetime.fromtimestamp(r["_t"] / 1000, KYIV).hour < 23)]
-    if nt:
+    if nt and not SILENT:
         txt += f"\n\n🌙 Ночные выплаты (23:00–07:00), {len(nt)} монет:"
         for r in sorted(nt, key=lambda r: -abs(r["фандинг на 8ч %"]))[:12]:
             txt += f"\n{kyiv(r['_t'], '%H:%M')} " + line(r)

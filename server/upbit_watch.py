@@ -24,6 +24,8 @@ STATE = os.path.join(DATA, "upbit_state.json")
 UP = "https://api.upbit.com/v1"
 H, D = 3600, 86400
 STOP, HOLD_D, LATE_H = 30.0, 7, 4
+WARN_OUT = os.path.join(DATA, "upbit_warn_paper.csv")
+WARN_H = (1, 24, 72, 168)    # через сколько часов записываем цену Binance после флажка
 
 
 def up(path, **p):
@@ -64,10 +66,71 @@ def perps():
     return _ex["on"]
 
 
+def warn_flags(m):
+    """Флажки Upbit по рынку: warning (유의 — «предупреждение», риск делистинга) и caution-причины."""
+    ev = m.get("market_event") or {}
+    out = set()
+    if ev.get("warning") or m.get("market_warning") == "CAUTION":
+        out.add("warning")
+    for k, v in (ev.get("caution") or {}).items():
+        if v:
+            out.add(k)
+    return out
+
+
+def warn_paper(st, mk):
+    """19.12 (Анастасия): бумажное наблюдение БЕЗ сообщений в Telegram. Новый флажок Upbit у монеты с фьючерсом
+    Binance → записываем цену фьючерса и через 1 / 24 / 72 / 168 ч — что было бы с шортом. docs/observations.md."""
+    now = time.time()
+    on = perps()
+    prev = st.setdefault("flags", {})
+    first = not prev
+    cur = {}
+    for m in mk:
+        if not m["market"].startswith("KRW-"):
+            continue
+        f = warn_flags(m)
+        cur[m["market"]] = sorted(f)
+        if first:
+            continue
+        new = f - set(prev.get(m["market"], []))
+        if not new:
+            continue
+        base = m["market"][4:]
+        sym = next((s for s in (base + "USDT", "1000" + base + "USDT") if s in on), None)
+        if not sym:
+            continue
+        j = get("/fapi/v1/ticker/price", {"symbol": sym})
+        if not j:
+            continue
+        st.setdefault("warn_open", []).append({"sym": sym, "market": m["market"], "flags": sorted(new),
+                                               "t": int(now), "p0": float(j["price"]), "px": {}})
+        log("upbit-флажок", m["market"], sorted(new), sym)
+    st["flags"] = cur
+    for w in list(st.get("warn_open", [])):
+        for hh in WARN_H:
+            if str(hh) not in w["px"] and now >= w["t"] + hh * H:
+                j = get("/fapi/v1/ticker/price", {"symbol": w["sym"]})
+                w["px"][str(hh)] = float(j["price"]) if j else None
+        if all(str(hh) in w["px"] for hh in WARN_H):
+            first_row = not os.path.exists(WARN_OUT)
+            with open(WARN_OUT, "a") as f:
+                if first_row:
+                    f.write("время (Киев),рынок Upbit,монета,флажки,цена," + ",".join(f"шорт {h}ч %" for h in WARN_H) + "\n")
+                vals = [f"{(1 - w['px'][str(h)] / w['p0']) * 100 - 0.1:.2f}" if w["px"][str(h)] else "" for h in WARN_H]
+                f.write(f"{kyiv(w['t'] * 1000)},{w['market']},{w['sym']},{'+'.join(w['flags'])},{w['p0']:g},"
+                        + ",".join(vals) + "\n")
+            st["warn_open"].remove(w)
+
+
 def step(st):
-    mk = up("/market/all")
+    mk = up("/market/all", isDetails="true")
     if not mk:
         return
+    try:
+        warn_paper(st, mk)
+    except Exception:  # noqa: BLE001
+        log(traceback.format_exc())
     krw = sorted(m["market"] for m in mk if m["market"].startswith("KRW-"))
     if st["known"] is None:                      # первый запуск: всё, что уже есть, — не новое
         st["known"] = krw

@@ -624,7 +624,7 @@ def paper_step(st):
         allp = [float(x["итог $"] or 0) for x in csv.DictReader(open(PAPER_OUT))]
     except (OSError, ValueError):
         allp = [usd]
-    tg(f"📝 Фандинг на бумаге (без денег) · {kyiv(T * 1000, '%H:%M')} · {row['сторона'].upper()} {sym} "
+    log(f"📝 Фандинг на бумаге (без денег) · {kyiv(T * 1000, '%H:%M')} · {row['сторона'].upper()} {sym} "
        f"({r8:+.2f}%/8ч): {pct:+.2f}% → {usd:+.2f}$ на ${notional:.0f}, закрыто {how}.\n"
        f"Всего на бумаге: {len(allp)} сделок, итог {sum(allp):+.2f}$")
 
