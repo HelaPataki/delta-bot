@@ -402,26 +402,24 @@ def strat():
                 mon = t.groupby(t.d.str[:7]).p.sum()
                 L.append(f"| {sl if sl < 1000 else 'нет'} | {hold} | {len(t)} | {t.p.mean():+.1f} | {t.p.median():+.1f} | "
                          f"{(t.p > 0).mean()*100:.0f} | {(t.p <= -sl - FEE + 1e-9).mean()*100:.0f} | {mon.min():+.0f} ({mon.idxmin()}) | {t.p.sum():+.0f} |")
-                if name.startswith("A") and (best is None or t.p.mean() > best[0]):
-                    best = (t.p.mean(), sl, hold, t)
+                if name.startswith("A") and (sl, hold) in ((25, 5), (40, 5), (40, 3), (1000, 5)):
+                    best = (best or []) + [(sl, hold, t)]
         L.append("")
-    if best:
-        _, sl, hold, t = best
+    for sl, hold, t in (best or []):
         t = t.sort_values("d")
-        # сложный процент: $100, на сделку 1/4 депозита ×2, не больше 4 одновременно
-        eq, peak, dd, open_ = 100.0, 100.0, 0.0, []
-        for _, x in t.iterrows():
-            now = pd.Timestamp(x.d, tz="UTC").value // 10**6 + D
-            open_ = [o for o in open_ if o > now]
-            if len(open_) >= 4:
-                continue
-            eq += eq / 4 * 2 * x.p / 100
-            open_.append(x.exit)
-            peak = max(peak, eq); dd = max(dd, 1 - eq / peak)
-        mon = t.groupby(t.d.str[:7]).p.agg(["size", "sum", "mean"]).round(1)
-        L += [f"## Лучший вариант A: стоп {sl}%, держим {hold} дн", "",
-              f"Сложный процент с $100 (1/4 депозита ×2, до 4 сделок одновременно): **${eq:,.0f}**, макс. просадка {dd*100:.0f}%", "",
-              mon.to_markdown(), ""]
+        for k_ in (0.5, 0.25):
+            eq, peak, dd, open_ = 100.0, 100.0, 0.0, []
+            for _, x in t.iterrows():
+                now = pd.Timestamp(x.d, tz="UTC").value // 10**6 + D
+                open_ = [o for o in open_ if o > now]
+                if len(open_) >= 4:
+                    continue
+                eq += eq / 4 * 2 * k_ * x.p / 100
+                open_.append(x.exit)
+                peak = max(peak, eq); dd = max(dd, 1 - eq / peak)
+            L.append(f"A, стоп {sl if sl < 1000 else 'нет'}%, {hold} дн, размер {k_:g} от обычного: $100 → **${eq:,.0f}**, просадка {dd*100:.0f}%")
+        mon = t.groupby(t.d.str[:7]).p.agg(["size", "sum"]).round(0)
+        L += ["", "по месяцам: " + ", ".join(f"{m[5:]}: {int(r_['sum']):+d} ({int(r_['size'])})" for m, r_ in mon.iterrows()), ""]
     open(f"{OUT}/strat.md", "w").write("\n".join(L))
     print("\n".join(L))
 
