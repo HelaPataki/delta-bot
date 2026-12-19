@@ -1,5 +1,6 @@
 """Проверка: какие бесплатные источники новостей (карты сайтов СМИ, публичные Telegram-каналы) доступны с GitHub."""
-import re, requests, time
+import os, re, requests, time
+os.makedirs("results/news_hist", exist_ok=True)
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36"}
 SITES = ["www.coindesk.com", "cointelegraph.com", "www.theblock.co", "decrypt.co", "blockworks.co", "cryptoslate.com",
          "www.dlnews.com", "crypto.news", "beincrypto.com", "u.today", "cryptopotato.com", "bitcoinist.com",
