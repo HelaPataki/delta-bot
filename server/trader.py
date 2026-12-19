@@ -41,7 +41,7 @@ CAL_RESERVE_H = 12
 def prio(s):
     if s["strat"] == "L3":
         return 0 if (s.get("tp_pct") or 0) >= 30 else 4
-    return {"листинг": 1, "разблокировка": 2, "upbit": 2.5, "ФРС": 2.6, "делистинг": 2.7, "лонг": 3, "шорт": 5}.get(s["strat"], 9)
+    return {"листинг": 1, "разблокировка": 2, "upbit": 2.5, "ФРС": 2.6, "делистинг": 2.7, "новости": 2.8, "лонг": 3, "шорт": 5}.get(s["strat"], 9)
 CAL = ("листинг", "разблокировка")
 COLS = ["открыта (Киев)", "закрыта (Киев)", "режим", "стратегия", "монета", "сторона", "вход", "выход", "сумма $",
         "причина", "итог % цены", "итог $", "комиссия $", "фандинг $"]
@@ -271,8 +271,21 @@ def cal_reserved(now):
     return sum(1 for p in cs.get("planned", []) if now < p.get("entry", 0) <= now + CAL_RESERVE_H * 3600)
 
 
-SIZE_K = {"делистинг": 0.5}   # 19.12 (Анастасия): делистинг-шорт — половина обычного залога (риск сквиза)
+SIZE_K = {"делистинг": 0.5, "новости": 0.5}   # 19.12 (Анастасия): делистинг- и новостной шорт — половина залога
 MAX_SAME = {"делистинг": 2}   # и не больше 2 таких сделок одновременно (объявляют пачками, стопы бьют разом)
+
+
+def used(st):
+    """19.12 (Анастасия): слоты по весу — половинная сделка занимает полслота (было: по штукам)."""
+    return sum(SIZE_K.get(p.get("strat"), 1.0) for p in st["pos"])
+
+
+def need(s):
+    return SIZE_K.get(s.get("strat"), 1.0)
+
+
+def slots_txt(st):
+    return f"{used(st):g} из {SLOTS}"
 
 
 def size_for(st, sym, md, strat=None):
@@ -332,8 +345,8 @@ def try_waiting(st, md):
             continue
         keep.append(s)
     st["wait"] = []
-    n_free = SLOTS - len(st["pos"]) - cal_reserved(now)
-    if n_free <= 0:
+    n_free = SLOTS - used(st) - cal_reserved(now)
+    if n_free < 0.5:
         st["wait"] = keep
         return
     for s in keep:
@@ -348,7 +361,7 @@ def decide(st, batch, md, quiet=False):
     for s in batch:
         CUR["id"] = s["id"]
         busy = {p["sym"] for p in st["pos"]} | {o["sym"] for o in st["touch"]}
-        n_open = len(st["pos"])
+        n_open = used(st)
         res = cal_reserved(now) if s["strat"] not in CAL else 0
         head = f"{'🔴 ШОРТ' if s['side'] == 'SELL' else '🟢 ЛОНГ'} {s['strat']} · {s['sym']}"
         if os.path.exists(STOPFILE):
@@ -360,8 +373,8 @@ def decide(st, batch, md, quiet=False):
         if s["strat"] in MAX_SAME and sum(p["strat"] == s["strat"] for p in st["pos"]) >= MAX_SAME[s["strat"]]:
             tg(f"🤖⚪️ {head}: уже открыто {MAX_SAME[s['strat']]} сделки «{s['strat']}» — больше не беру (правило) — пропуск")
             continue
-        if n_open + res >= SLOTS:
-            why = f"заняты все {SLOTS} слота" if n_open >= SLOTS else f"занято {n_open}, ещё {res} держу под календарь (12 ч)"
+        if n_open + res + need(s) > SLOTS + 1e-9:
+            why = f"занято {n_open:g} из {SLOTS} слотов" + (f", ещё {res} держу под календарь (12 ч)" if res else "")
             enqueue(st, s, head, why, quiet)
             continue
         if s["entry"] == "touch":
@@ -537,8 +550,8 @@ def protect(st, s, md, head, tag, entry, qty, margin, opened):
     tg(f"🤖✅ ОТКРЫЛ {head}{tag}\nВход {L.fmt(entry, tick)} · сумма ${p['notional']:.2f} (залог ${margin:.2f}, x{LEV})\n"
        f"Стоп {L.fmt(sl_px, tick)} ({-s['sl_pct'] * sgn:+.1f}%) · {tp_txt}\n"
        + (f"Безубыток после {sgn * s['be_pct']:+g}%\n" if s.get("be_pct") else "")
-       + f"Закрыть по времени: {kyiv(int(close_at * 1000))}\nСлотов занято: {len(st['pos'])} из {SLOTS}")
-    if len(st["pos"]) + cal_reserved(time.time()) >= SLOTS:          # слоты кончились — заявки на уровне снять
+       + f"Закрыть по времени: {kyiv(int(close_at * 1000))}\nСлотов занято: {slots_txt(st)}")
+    if used(st) + cal_reserved(time.time()) >= SLOTS:          # слоты кончились — заявки на уровне снять
         for o in st["touch"]:
             if o.get("oid"):
                 o["slots_full"] = True
@@ -594,7 +607,7 @@ def finish(st, p, reason, exit_px=None):
        f"Вход {L.fmt(p['entry'], tick)} → выход {L.fmt(exit_px, tick) if exit_px else '?'}"
        + (f" · {pct:+.2f}% цены" if pct is not None else "") + f"\nИтог: {usd:+.2f}$"
        + (f" (комиссия {fee:+.2f}$, фандинг {fund:+.2f}$)" if p["mode"] == "live" else "")
-       + f"\nСлотов занято: {len(st['pos'])} из {SLOTS}")
+       + f"\nСлотов занято: {slots_txt(st)}")
     milestone30(st)
 
 
@@ -632,8 +645,8 @@ def manage(st, md_now):
         if not hit and o.get("money_wait") and px is not None and abs(px / o["level"] - 1) <= 0.005:
             hit = True                                       # уровень задели, пока деньги были заняты, — цена ещё у уровня
         if hit:
-            n_open = len(st["pos"])
-            if n_open + cal_reserved(now) >= SLOTS:
+            n_open = used(st)
+            if n_open + cal_reserved(now) + need(o) > SLOTS + 1e-9:
                 tg(f"🤖⚪️ 🟢 ЛОНГ {o['strat']} · {o['sym']}: уровень задет, но слоты заняты — отмена")
             elif open_pos(st, o, md_now, quiet=o.get("money_wait", False)) == "nomoney" and now <= o["expires"]:
                 # 14.12: деньги заняты (шорт/лонг на фандинге 5 мин) — не терять сигнал: ждём денег,
@@ -830,7 +843,7 @@ def daily(st, md):
     txt = [f"🤖📋 Торгующий бот за сутки ({'ТОРГОВЛЯ' if md == 'live' else 'БУМАГА' if md == 'paper' else 'выключен'})",
            f"Сигналов получено: {len(got)} · открыто: {cnt.get('открыл', 0)} · пропущено: {cnt.get('пропуск', 0)} · "
            f"закрыто сделок: {cnt.get('закрыто', 0)}",
-           f"Открытых сделок сейчас: {len(st['pos'])} из {SLOTS}" + (f", ждут уровня: {len(st['touch'])}" if st["touch"] else "")]
+           f"Открытых сделок сейчас: {len(st['pos'])}, слотов занято {slots_txt(st)}" + (f", ждут уровня: {len(st['touch'])}" if st["touch"] else "")]
     for p in st["pos"]:
         txt.append(f"  • {p['strat']} {p['sym']} с {kyiv(int(p['opened'] * 1000), '%d.%m %H:%M')}, до {kyiv(int(p['close_at'] * 1000), '%d.%m %H:%M')}")
     if bal:
@@ -871,7 +884,7 @@ def main():
                 event("сигнал получен", s["id"], f"{s['strat']} {s['sym']} {s['side']} вход {s['entry']}")
             if st["pending"] and md != "off":
                 first = min(x["t"] for x in st["pending"])
-                free = SLOTS - len(st["pos"]) - cal_reserved(time.time())
+                free = SLOTS - used(st) - cal_reserved(time.time())
                 # 11.12: свободно ≥2 слотов — выбирать не из чего, входим сразу (L3: опоздание на 4 мин стоит ~8% прибыли)
                 if time.time() - first >= BATCH_S or free >= 2 or any(x["strat"] in CAL for x in st["pending"]):
                     batch, st["pending"] = st["pending"], []
