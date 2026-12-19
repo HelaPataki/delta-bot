@@ -291,7 +291,7 @@ def analyze():
                 ps.append(rf"(?<![A-Za-z0-9$]){re.escape(b)}(?![A-Za-z0-9])")
             n = nm.get(b)
             if n and len(n) >= 5 and n.lower() not in WORDS and n.upper() not in COMMON:
-                ps.append(rf"(?i)\b{re.escape(n)}\b")
+                ps.append(rf"(?i:\b{re.escape(n)}\b)")
             pats[b] = re.compile("|".join(ps))
         mh = move_hour(s, e["дата"], v)
         t0 = int(pd.Timestamp(e["дата"], tz="UTC").timestamp() * 1000)
