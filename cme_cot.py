@@ -18,7 +18,13 @@ import pandas as pd
 import requests
 
 os.environ.setdefault("START", "2019-09-01")
+import datetime as dt  # noqa: E402
+from zoneinfo import ZoneInfo  # noqa: E402
+
+import round_break as RB  # noqa: E402
 from round_break import klines  # noqa: E402
+
+RB.START = dt.date(2019, 9, 1)          # round_break сам по себе с 2023 года
 
 OUT = "results/cme_cot"
 UA = {"User-Agent": "Mozilla/5.0"}
@@ -100,7 +106,9 @@ def main():
         # ---------- базис ----------
         try:
             y = yahoo(YH[sym])
-            y["t"] = y.t.dt.floor("h")
+            # Yahoo ставит дневной бар на начало торгового дня; цена закрытия — расчёт CME в 16:00 по Чикаго
+            ct = ZoneInfo("America/Chicago")
+            y["t"] = [pd.Timestamp(t.date(), tz=ct).replace(hour=16).tz_convert("UTC").tz_localize(None) for t in y.t]
             y["S"] = px.reindex(y.t, method="ffill").to_numpy()
             y = y.dropna()
             y["дней до экспирации"] = [(last_friday(t) - t.normalize()).days for t in y.t]
