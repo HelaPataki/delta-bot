@@ -393,7 +393,11 @@ def bn_coin(sym):
         # и так и оставалась (максимум, минимум, закрытие и объём — за первую минуту), карта ликвидаций портилась
         last = k.open_time.max() if len(k) else now_ms - DAYS_BACK * 24 * H
         k = pd.concat([k[k.open_time < last - 2 * H], bn_klines(sym, last - 2 * H)], ignore_index=True)
-    mlast = met.t.max() if len(met) else now_ms - 29 * 24 * H
+    # 19.12: докачиваем с последнего часа, где есть И OI, И L/S (минус час с запасом). Раньше брали просто последний
+    # час: если Binance в :01 уже отдал OI, но ещё не L/S (или наоборот), недостающая точка больше не докачивалась,
+    # карта свечи пересчитывалась позже по другим данным — и сигнал INIT 14:00 пришёл только в 15:01 «с опозданием».
+    full = met.dropna(subset=["oi", "glob"]) if len(met) else met
+    mlast = (full.t.max() - H) if len(full) else now_ms - 29 * 24 * H
     oi = bn_hist("/futures/data/openInterestHist", "sumOpenInterest", sym, mlast + 1)
     ls = bn_hist("/futures/data/globalLongShortAccountRatio", "longShortRatio", sym, mlast + 1)
     if oi or ls:
@@ -401,7 +405,7 @@ def bn_coin(sym):
         met = pd.concat([met, add], ignore_index=True)
     cut = now_ms - (DAYS_BACK + 2) * 24 * H
     k = k[k.open_time >= cut].drop_duplicates("open_time", keep="last").sort_values("open_time").reset_index(drop=True)
-    met = met[met.t >= cut].drop_duplicates("t", keep="last").sort_values("t").reset_index(drop=True)
+    met = met[met.t >= cut].groupby("t", as_index=False).last().sort_values("t").reset_index(drop=True)  # не затирать NaN-ом
     k = k[k.open_time + H <= now_ms].reset_index(drop=True)                     # только закрытые свечи
     pd.to_pickle((k, met, CACHE_VER), path)                                     # и в кэш — тоже только закрытые
     return k, met
