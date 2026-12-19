@@ -1,4 +1,3 @@
-Dec 11 06:03:15 delta-bot python[243522]: 11.12 08:03:15 стакан: websocket подключён
 Dec 11 06:29:35 delta-bot python[245255]: 11.12 08:29:35 стакан: websocket подключён
 Dec 11 07:40:54 delta-bot python[249270]: 11.12 09:40:54 стакан: websocket подключён
 Dec 11 07:41:14 delta-bot python[250393]: 11.12 09:41:14 стакан: websocket подключён
@@ -58,3 +57,4 @@ Dec 19 07:26:44 delta-bot python[606664]: 19.12 09:26:44 стакан: websocket
 Dec 19 10:27:56 delta-bot python[612897]: 19.12 12:27:56 стакан: websocket подключён
 Dec 19 13:34:13 delta-bot python[619464]: 19.12 15:34:13 стакан: websocket подключён
 Dec 19 16:25:25 delta-bot python[628040]: 19.12 18:25:25 стакан: websocket подключён
+Dec 19 21:27:16 delta-bot python[643254]: 19.12 23:27:16 стакан: websocket подключён
