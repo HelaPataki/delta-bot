@@ -1,0 +1,348 @@
+"""Новости по монетам на истории 2026: было ли что-то ДО сильного движения (±20% за день) и что было потом (19.12.2026).
+
+ИСТОЧНИКИ (бесплатно, без ключей):
+  • карты сайтов (sitemap) крипто-СМИ: заголовок из адреса/тега, дата — из адреса или lastmod (точность ~день);
+  • архивы публичных Telegram-каналов новостей (t.me/s/...): точное время поста — главное для «до или после».
+ШАГИ:  python news_hist.py collect  → results/news_hist/articles.csv.gz, tg.csv.gz
+       python news_hist.py analyze  → results/news_hist/summary.md, events.csv
+ПРИВЯЗКА К МОНЕТЕ: $TICKER, (TICKER), TICKERUSDT, тикер ≥3 букв словом в ВЕРХНЕМ регистре (кроме обычных слов),
+  либо полное имя проекта (CoinGecko) от 5 букв, не обычное английское слово.
+ВРЕМЯ ДВИЖЕНИЯ: по часовым свечам — час, когда монета прошла половину дневного хода. Новость «до» — за 24 ч до этого часа.
+ТИП НОВОСТИ — по словам (взлом, листинг, делистинг, партнёрство, разблокировка, обновление/мейннет, ETF, выкуп/сжигание,
+  суд/регулятор, эирдроп, кит/перевод); «обзор цены» (surge/soar/plunge/rally/…) — это реакция, не причина.
+Живых ботов не трогает.
+"""
+import datetime as dt
+import html
+import os
+import re
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+import numpy as np
+import pandas as pd
+import requests
+
+os.environ.setdefault("START", "2025-12-01")
+import round_break as RB  # noqa: E402
+
+RB.START = dt.date(2025, 12, 1)
+OUT = "results/news_hist"
+UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36"}
+SINCE = pd.Timestamp("2025-12-20", tz="UTC")
+H = 3_600_000
+D = 86_400_000
+
+SITES = {  # индекс карты сайта
+    "theblock": "https://www.theblock.co/sitemap_tbco_index.xml",
+    "decrypt": "https://decrypt.co/sitemap_index.xml",
+    "cointelegraph": "https://cointelegraph.com/sitemap.xml",
+    "blockworks": "https://blockworks.com/news-sitemap-index.xml",
+    "cryptoslate": "https://cryptoslate.com/sitemap_index.xml",
+    "dlnews": "https://www.dlnews.com/arc/outboundfeeds/sitemap-archive-index/",
+    "crypto.news": "https://crypto.news/sitemap_index.xml",
+    "beincrypto": "https://beincrypto.com/sitemaps/sitemap_index.xml",
+    "cryptopotato": "https://cryptopotato.com/sitemap_index.xml",
+    "bitcoinist": "https://bitcoinist.com/sitemap_index.xml",
+    "newsbtc": "https://www.newsbtc.com/sitemap_index.xml",
+    "coinpedia": "https://coinpedia.org/sitemap_index.xml",
+    "thedefiant": "https://thedefiant.io/sitemap/index.xml",
+    "cryptobriefing": "https://cryptobriefing.com/sitemap_index.xml",
+    "coingape": "https://coingape.com/sitemap_index.xml",
+    "ambcrypto": "https://ambcrypto.com/sitemap_index.xml",
+    "zycrypto": "https://zycrypto.com/sitemap_index.xml",
+    "cryptonews": "https://cryptonews.com/sitemap_index.xml",
+    "protos": "https://protos.com/sitemap_index.xml",
+}
+SKIP_SM = re.compile(r"author|categor|tag|page-|video|predict|price|event|glossary|learn|guide|review|coin-pred|exchange|"
+                     r"people|press|sponsor|web-stor|local|hashtag|content_type|editor|ad-group|top\.xml|wiki|course", re.I)
+TG = ["wublockchainenglish", "WatcherGuru", "BWEnews", "TreeNewsFeed", "binance_announcements", "cointelegraph",
+      "CryptoRankNews", "unfolded", "theblockbeats", "foresightnews", "odaily_news", "whale_alert_io_SKIP"]
+TG = [c for c in TG if not c.endswith("_SKIP")]
+
+
+def get(u, tries=4, **k):
+    for i in range(tries):
+        try:
+            r = requests.get(u, headers=UA, timeout=40, **k)
+            if r.status_code == 429:
+                time.sleep(10 * (i + 1)); continue
+            return r
+        except Exception:  # noqa: BLE001
+            time.sleep(3 * (i + 1))
+    return None
+
+
+def parse_urlset(t):
+    out = []
+    for blk in re.findall(r"<url>(.*?)</url>", t, re.S):
+        loc = re.search(r"<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]]+?)\s*(?:\]\]>)?\s*</loc>", blk)
+        if not loc:
+            continue
+        lm = re.search(r"<(?:news:publication_date|lastmod)>\s*([^<]+?)\s*<", blk)
+        ti = re.search(r"<news:title>\s*(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?\s*</news:title>", blk, re.S)
+        out.append((loc.group(1), lm.group(1) if lm else None, html.unescape(ti.group(1)).strip() if ti else None))
+    return out
+
+
+def site(name, idx):
+    r = get(idx)
+    if r is None or r.status_code != 200:
+        return name, [], f"индекс {getattr(r, 'status_code', 'нет ответа')}"
+    t = r.text
+    sms = re.findall(r"<sitemap>(.*?)</sitemap>", t, re.S)
+    cand = []
+    for s in sms:
+        loc = re.search(r"<loc>\s*([^<]+?)\s*</loc>", s).group(1).replace("http://", "https://")
+        lm = re.search(r"<lastmod>\s*([^<]+?)\s*</lastmod>", s)
+        if SKIP_SM.search(loc.rsplit("/", 1)[-1]) and "news" not in loc.rsplit("/", 1)[-1]:
+            continue
+        if name == "dlnews":
+            m = re.search(r"/(\d{4})-(\d{2})/", loc)
+            if not m or (m.group(1), m.group(2)) < ("2025", "12"):
+                continue
+        lmv = pd.to_datetime(lm.group(1), utc=True, errors="coerce") if lm else None
+        if lmv is not None and lmv is not pd.NaT and lmv < SINCE:
+            continue
+        cand.append((loc, lmv))
+    # без lastmod — идём с конца (у WordPress новые карты в конце), пока даты не уйдут раньше 2026
+    rows, used, old_streak = [], 0, 0
+    order = [c for c in cand if c[1] is not None] + [c for c in reversed(cand) if c[1] is None]
+    for loc, lmv in order:
+        if used >= 160:
+            break
+        r = get(loc); used += 1
+        if r is None or r.status_code != 200:
+            continue
+        got = parse_urlset(r.text)
+        fresh = 0
+        for u, d, ti in got:
+            m = re.search(r"/(20\d\d)-(\d\d)-(\d\d)-", u)
+            ts = pd.Timestamp(f"{m.group(1)}-{m.group(2)}-{m.group(3)}", tz="UTC") if m else \
+                pd.to_datetime(d, utc=True, errors="coerce") if d else pd.NaT
+            if ts is pd.NaT or ts < SINCE:
+                continue
+            fresh += 1
+            slug = u.rstrip("/").rsplit("/", 1)[-1]
+            slug = re.sub(r"^20\d\d-\d\d-\d\d-|-\d{5,}$|^\d{5,}-?", "", slug)
+            rows.append((name, ts, ti or slug.replace("-", " "), u, bool(m) or bool(ti)))
+        if lmv is None:
+            old_streak = old_streak + 1 if fresh == 0 and got else 0
+            if old_streak >= 2:
+                break
+        time.sleep(0.4)
+    return name, rows, f"карт {used}, статей {len(rows)}"
+
+
+def tg_text(t):
+    t = re.sub(r"<br\s*/?>", " ", t)
+    return html.unescape(re.sub(r"<[^>]+>", "", t)).strip()
+
+
+def channel(ch):
+    rows, before, pages, stop = [], None, 0, False
+    while not stop and pages < 4000:
+        r = get(f"https://t.me/s/{ch}", params={"before": before} if before else None)
+        pages += 1
+        if r is None or r.status_code != 200:
+            break
+        posts = re.split(r'<div class="tgme_widget_message_wrap', r.text)[1:]
+        ids = []
+        for p in posts:
+            m = re.search(r'data-post="[^/]+/(\d+)"', p)
+            d = re.search(r'datetime="([^"]+)"', p)
+            if not m or not d:
+                continue
+            ids.append(int(m.group(1)))
+            ts = pd.Timestamp(d.group(1)).tz_convert("UTC")
+            if ts < SINCE:
+                stop = True; continue
+            tx = re.search(r'tgme_widget_message_text[^>]*>(.*?)</div>', p, re.S)
+            if tx:
+                rows.append(("tg:" + ch, ts, tg_text(tx.group(1))[:600], f"https://t.me/{ch}/{m.group(1)}", True))
+        if not ids:
+            break
+        nb = min(ids)
+        if before is not None and nb >= before:
+            break
+        before = nb
+        time.sleep(0.6)
+    return ch, rows, f"страниц {pages}, постов {len(rows)}"
+
+
+def collect():
+    os.makedirs(OUT, exist_ok=True)
+    log = []
+    with ThreadPoolExecutor(8) as ex:
+        res = list(ex.map(lambda kv: site(*kv), SITES.items()))
+    arts = []
+    for n, rows, msg in res:
+        log.append(f"{n}: {msg}"); arts += rows
+    print("\n".join(log), flush=True)
+    a = pd.DataFrame(arts, columns=["src", "ts", "title", "url", "exact"]).drop_duplicates("url")
+    a.to_csv(f"{OUT}/articles.csv.gz", index=False)
+    with ThreadPoolExecutor(6) as ex:
+        res = list(ex.map(channel, TG))
+    tg = []
+    for n, rows, msg in res:
+        log.append(f"tg {n}: {msg}"); tg += rows
+    pd.DataFrame(tg, columns=["src", "ts", "title", "url", "exact"]).drop_duplicates("url").to_csv(f"{OUT}/tg.csv.gz", index=False)
+    open(f"{OUT}/collect_log.txt", "w").write("\n".join(log))
+    print("\n".join(log))
+
+
+# ----------------------------------------------------------------- анализ
+COMMON = set("""APR USD ETF NEW ALL TOP VIP NFT AI ON RE OK FOR THE AND PUMP LINK MOVE SAFE TRUMP WAL EARN LOAN ALPHA SEED
+SPOT MARGIN FUTURES POOL CEO SEC FED CPI GDP USA BTC ETH IPO API DEX CEX TVL ATH OTC DAO KYC AML NOT ONE TWO BIG HOT
+GAS RED KEY JOB WIN CAT DOG ACE ART BOND FUN NEAR SUN FLOW OPEN HIGH LOW DATA COMP MASK BAND BLUR ID HOOK CYBER
+MAGIC PEOPLE WOO GALA DOGS BANANA PORTAL SIGN STORY PLUME RARE SAND AUCTION ENJ ZK BOME TOKEN COIN GOAT SWARMS""".split())
+WORDS = set("""bitcoin ethereum crypto market token tokens price people story magic world power solana chain sign render
+portal maker theta music space phoenix kernel origin nexus fusion matrix shell bonk hyper prime super""".split())
+KIND = [("взлом", r"hack|exploit|drain|stolen|attack|breach|vulnerab"),
+        ("делистинг", r"delist|remove .*trading|monitoring tag|seed tag"),
+        ("листинг", r"\blist(s|ed|ing)?\b|launch(es|ed)? .*(perp|futures|spot|trading)|will add|adds? .*(perp|futures|trading)"),
+        ("разблокировка", r"unlock|vesting"),
+        ("ETF", r"\betf\b|etp\b"),
+        ("выкуп/сжигание", r"buyback|buy back|burn"),
+        ("эирдроп", r"airdrop"),
+        ("партнёрство/интеграция", r"partner|integrat|collaborat|acqui|invest(s|ed|ment) in|raise[sd]? |funding round"),
+        ("обновление/мейннет", r"mainnet|upgrade|launch|v2|v3|roadmap|tokenomics"),
+        ("суд/регулятор", r"\bsec\b|lawsuit|court|regulat|ban\b|charged|probe|investigat"),
+        ("кит/перевод", r"whale|transferred|deposit(ed)? .*(binance|exchange)|moved .* to|withdr"),
+        ("обзор цены", r"surge|soar|rall(y|ies)|plunge|crash|jump|spike|tumble|slump|skyrocket|dump|pump|rocket|"
+                       r"price (analysis|prediction)|gain|drop|falls?|rises?|climb|sink|plummet|%")]
+
+
+def names():
+    out = {}
+    for p in range(1, 9):
+        r = get("https://api.coingecko.com/api/v3/coins/markets",
+                params={"vs_currency": "usd", "order": "market_cap_desc", "per_page": 250, "page": p})
+        if r is None or r.status_code != 200:
+            time.sleep(30); continue
+        for c in r.json():
+            out.setdefault(c["symbol"].upper(), c["name"])
+        time.sleep(8)
+    return out
+
+
+def kind_of(t):
+    tl = t.lower()
+    ks = [k for k, rx in KIND if re.search(rx, tl)]
+    cause = [k for k in ks if k != "обзор цены"]
+    return (cause[0] if cause else ("обзор цены" if ks else "прочее")), ks
+
+
+def move_hour(sym, day, v):
+    try:
+        k = KL.get(sym)
+        if k is None:
+            return None
+        t0 = int(pd.Timestamp(day, tz="UTC").timestamp() * 1000)
+        prev = k[k.open_time < t0].tail(1)
+        if prev.empty:
+            return None
+        base = float(prev.close.iloc[0])
+        d = k[(k.open_time >= t0) & (k.open_time < t0 + D)]
+        ch = (d.close.astype(float) / base - 1) * 100
+        hit = d[(ch >= v / 2) if v > 0 else (ch <= v / 2)]
+        return int(hit.open_time.iloc[0]) if len(hit) else t0 + 12 * H
+    except Exception:  # noqa: BLE001
+        return None
+
+
+KL = {}
+
+
+def analyze():
+    from news_moves import base
+    ev = pd.read_csv("results/news_moves/moves.csv")
+    a = pd.concat([pd.read_csv(f"{OUT}/articles.csv.gz"), pd.read_csv(f"{OUT}/tg.csv.gz")])
+    a["ts"] = pd.to_datetime(a.ts, utc=True, format="mixed")
+    a["ms"] = a.ts.map(lambda x: int(x.timestamp() * 1000))
+    a["title"] = a.title.fillna("").astype(str)
+    a["tg"] = a.src.str.startswith("tg:")
+    nm = names()
+    print("имён CoinGecko", len(nm), flush=True)
+    syms = sorted(ev["монета"].unique())
+
+    def kl(s):
+        try:
+            k = RB.klines(s, "1h")
+            return s, None if k is None else k[["open_time", "close"]]
+        except Exception:  # noqa: BLE001
+            return s, None
+    with ThreadPoolExecutor(8) as ex:
+        KL.update(dict(ex.map(kl, syms)))
+    print("часовых свечей", sum(v is not None for v in KL.values()), "/", len(syms), flush=True)
+
+    titles = a.title.to_numpy(); ms = a.ms.to_numpy(); tgf = a.tg.to_numpy(); srcs = a.src.to_numpy(); urls = a.url.to_numpy()
+    order = np.argsort(ms); ms_s = ms[order]
+    pats = {}
+    rows = []
+    for _, e in ev.iterrows():
+        s, v = e["монета"], float(e["ход дня %"])
+        b = base(s)
+        if b not in pats:
+            ps = [rf"\${re.escape(b)}\b", rf"\({re.escape(b)}\)", rf"\b{re.escape(b)}USDT\b"]
+            if len(b) >= 3 and b not in COMMON:
+                ps.append(rf"(?<![A-Za-z0-9$]){re.escape(b)}(?![A-Za-z0-9])")
+            n = nm.get(b)
+            if n and len(n) >= 5 and n.lower() not in WORDS and n.upper() not in COMMON:
+                ps.append(rf"(?i)\b{re.escape(n)}\b")
+            pats[b] = re.compile("|".join(ps))
+        mh = move_hour(s, e["дата"], v)
+        t0 = int(pd.Timestamp(e["дата"], tz="UTC").timestamp() * 1000)
+        ref = mh if mh is not None else t0 + 12 * H
+        lo, hi = np.searchsorted(ms_s, ref - 48 * H), np.searchsorted(ms_s, ref + 24 * H)
+        hits = []
+        for j in order[lo:hi]:
+            if pats[b].search(titles[j]):
+                hits.append(j)
+        before = [j for j in hits if ref - 24 * H <= ms[j] < ref and (tgf[j] or ms[j] < ref - 0)]
+        # статьи СМИ с датой без времени: «до» только если дата раньше дня движения
+        before = [j for j in before if tgf[j] or ms[j] < t0]
+        after = [j for j in hits if ms[j] >= ref and ms[j] < ref + 24 * H]
+        kb = [kind_of(titles[j]) for j in before]
+        cause = [k for k, _ in kb if k not in ("обзор цены", "прочее")]
+        grp = ("до движения: " + pd.Series(cause).mode().iloc[0]) if cause else \
+            ("до: только обзоры/прочее" if before else ("новости только после" if after else "новостей нет"))
+        if e["тип"] == "весь рынок":
+            grp = "весь рынок"
+        rows.append({**e.to_dict(), "час движения": pd.to_datetime(ref, unit="ms").strftime("%m-%d %H:%M") if mh else "",
+                     "группа": grp, "новостей до": len(before), "после": len(after),
+                     "пример до": " || ".join(f"[{srcs[j]}] {titles[j][:120]}" for j in before[:2]),
+                     "пример после": " || ".join(f"[{srcs[j]}] {titles[j][:120]}" for j in after[:2])})
+    r = pd.DataFrame(rows)
+    r.to_csv(f"{OUT}/events.csv", index=False)
+
+    def tab(df):
+        g = df.groupby("группа")
+        t = pd.DataFrame({"n": g.size()})
+        for c in ("+1д %", "+3д %", "+7д %"):
+            t[c + " медиана"] = g[c].median().round(1)
+            t[c + " >0"] = (g[c].apply(lambda x: (x > 0).mean() * 100)).round(0)
+        t["+7д % среднее"] = g["+7д %"].mean().round(1)
+        return t.sort_values("n", ascending=False)
+
+    ins = open(f"{OUT}/collect_log.txt").read().splitlines() if os.path.exists(f"{OUT}/collect_log.txt") else []
+    L = ["# Новости до/после сильных движений 2026", "",
+         f"Новостей собрано: СМИ {int((~a.tg).sum())}, Telegram {int(a.tg.sum())}. Событий: {len(r)}.", "",
+         "Источники: " + "; ".join(ins), ""]
+    for d in ("рост", "падение"):
+        L += [f"## {d}", "", tab(r[r["направление"] == d]).to_markdown(), ""]
+        L += [f"### {d}, топ-200 по обороту", "", tab(r[(r["направление"] == d) & (r["место по обороту"] < 200)]).to_markdown(), ""]
+    L += ["## Примеры «до движения»", "",
+          r[r["группа"].str.startswith("до движения")].sort_values("ход дня %", key=abs, ascending=False)
+          .head(30)[["дата", "монета", "ход дня %", "час движения", "группа", "пример до", "+3д %", "+7д %"]].to_markdown(index=False), ""]
+    open(f"{OUT}/summary.md", "w").write("\n".join(L))
+    print("\n".join(L[:60]))
+
+
+if __name__ == "__main__":
+    step = sys.argv[1] if len(sys.argv) > 1 else "all"
+    if step in ("collect", "all"):
+        collect()
+    if step in ("analyze", "all"):
+        analyze()
