@@ -407,7 +407,7 @@ def strat():
         L.append("")
     for sl, hold, t in (best or []):
         t = t.sort_values("d")
-        for k_ in (0.5, 0.25):
+        for k_ in (1, 0.5, 0.25):
             eq, peak, dd, open_ = 100.0, 100.0, 0.0, []
             for _, x in t.iterrows():
                 now = pd.Timestamp(x.d, tz="UTC").value // 10**6 + D
