@@ -225,7 +225,8 @@ PARTS = [("Торгующий бот", os.path.join(DATA, "trader_state.json"), 
          ("Ежемесячная самопроверка", os.path.join(DATA, "selfcheck_alive.txt"), 40 * 60),
          ("Бумажный спот-листинг", os.path.join(DATA, "spotlist_state.json"), 40 * 60),
          ("Upbit-шорт", os.path.join(DATA, "upbit_state.json"), 10 * 60),
-         ("Делистинг-шорт", os.path.join(DATA, "delist_state.json"), 10 * 60)]
+         ("Делистинг-шорт", os.path.join(DATA, "delist_state.json"), 10 * 60),
+         ("Сделка по ФРС", os.path.join(DATA, "fomc_state.json"), 10 * 60)]
 
 
 def parity_line():
