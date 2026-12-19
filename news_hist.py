@@ -142,9 +142,13 @@ def tg_text(t):
 
 def channel(ch):
     rows, before, pages, stop = [], None, 0, False
-    while not stop and pages < 4000:
+    t_start = time.time()
+    while not stop and pages < 4000 and time.time() - t_start < 150 * 60:
         r = get(f"https://t.me/s/{ch}", params={"before": before} if before else None)
         pages += 1
+        if pages % 100 == 0:
+            print(ch, pages, rows[-1][1] if rows else "-", flush=True)
+            pd.DataFrame(rows, columns=["src", "ts", "title", "url", "exact"]).to_csv(f"{OUT}/tg_{ch}.csv.gz", index=False)
         if r is None or r.status_code != 200:
             break
         posts = re.split(r'<div class="tgme_widget_message_wrap', r.text)[1:]
@@ -167,11 +171,14 @@ def channel(ch):
         if before is not None and nb >= before:
             break
         before = nb
-        time.sleep(0.6)
+        time.sleep(0.3)
+    os.makedirs(OUT, exist_ok=True)
+    pd.DataFrame(rows, columns=["src", "ts", "title", "url", "exact"]).to_csv(f"{OUT}/tg_{ch}.csv.gz", index=False)
+    open(f"{OUT}/log_tg_{ch}.txt", "w").write(f"tg {ch}: страниц {pages}, постов {len(rows)}, до {rows[-1][1] if rows else '-'}")
     return ch, rows, f"страниц {pages}, постов {len(rows)}"
 
 
-def collect():
+def collect_sites():
     os.makedirs(OUT, exist_ok=True)
     log = []
     with ThreadPoolExecutor(8) as ex:
@@ -182,14 +189,7 @@ def collect():
     print("\n".join(log), flush=True)
     a = pd.DataFrame(arts, columns=["src", "ts", "title", "url", "exact"]).drop_duplicates("url")
     a.to_csv(f"{OUT}/articles.csv.gz", index=False)
-    with ThreadPoolExecutor(6) as ex:
-        res = list(ex.map(channel, TG))
-    tg = []
-    for n, rows, msg in res:
-        log.append(f"tg {n}: {msg}"); tg += rows
-    pd.DataFrame(tg, columns=["src", "ts", "title", "url", "exact"]).drop_duplicates("url").to_csv(f"{OUT}/tg.csv.gz", index=False)
-    open(f"{OUT}/collect_log.txt", "w").write("\n".join(log))
-    print("\n".join(log))
+    open(f"{OUT}/log_sites.txt", "w").write("\n".join(log))
 
 
 # ----------------------------------------------------------------- анализ
@@ -258,7 +258,8 @@ KL = {}
 def analyze():
     from news_moves import base
     ev = pd.read_csv("results/news_moves/moves.csv")
-    a = pd.concat([pd.read_csv(f"{OUT}/articles.csv.gz"), pd.read_csv(f"{OUT}/tg.csv.gz")])
+    import glob
+    a = pd.concat([pd.read_csv(f) for f in [f"{OUT}/articles.csv.gz"] + sorted(glob.glob(f"{OUT}/tg_*.csv.gz"))])
     a["ts"] = pd.to_datetime(a.ts, utc=True, format="mixed")
     a["ms"] = a.ts.map(lambda x: int(x.timestamp() * 1000))
     a["title"] = a.title.fillna("").astype(str)
@@ -326,7 +327,7 @@ def analyze():
         t["+7д % среднее"] = g["+7д %"].mean().round(1)
         return t.sort_values("n", ascending=False)
 
-    ins = open(f"{OUT}/collect_log.txt").read().splitlines() if os.path.exists(f"{OUT}/collect_log.txt") else []
+    ins = sum((open(f).read().splitlines() for f in sorted(glob.glob(f"{OUT}/log_*.txt"))), [])
     L = ["# Новости до/после сильных движений 2026", "",
          f"Новостей собрано: СМИ {int((~a.tg).sum())}, Telegram {int(a.tg.sum())}. Событий: {len(r)}.", "",
          "Источники: " + "; ".join(ins), ""]
@@ -342,7 +343,9 @@ def analyze():
 
 if __name__ == "__main__":
     step = sys.argv[1] if len(sys.argv) > 1 else "all"
-    if step in ("collect", "all"):
-        collect()
+    if step == "sites":
+        collect_sites()
+    if step.startswith("tg:"):
+        channel(step[3:])
     if step in ("analyze", "all"):
         analyze()
