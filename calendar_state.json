@@ -937,7 +937,7 @@
    "opened": 1797638400.0014818,
    "be": false,
    "be_sent": false,
-   "checked_to": 1797692400
+   "checked_to": 1797699600
   }
  ],
  "done": [
@@ -961,7 +961,7 @@
   "U:HUSDT:2026-12-24"
  ],
  "last_daily": "2026-12-19",
- "last_digest": "2026-12-18",
+ "last_digest": "2026-12-19",
  "reminded": [
   "L:PREDICTUSDT:1792915200"
  ],
