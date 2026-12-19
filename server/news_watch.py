@@ -290,10 +290,12 @@ def main():
             now = time.time()
             rows = []
             for ch in TG:
-                t1 = time.time(); got = poll_channel(ch, st); rows += got
-                if not st.get("warm"):
+                t1 = time.time(); got = poll_channel(ch, st)
+                if st.get("warm"):
+                    rows += got
+                else:
                     log(f"новости: {ch} — постов {len(got)}, {time.time() - t1:.0f} с, ошибок {st['errors'].get(ch, 0)}")
-                    add_posts(got); got.clear(); save_state(st)
+                    add_posts(got); save_state(st)
             if now - t_sm > 600:
                 t1 = time.time(); sm = poll_sitemaps(st); rows += sm; t_sm = now
                 if not st.get("warm"):
