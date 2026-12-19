@@ -77,7 +77,7 @@ def save_state(st):
 
 def fetch(url, **p):
     try:
-        r = S.get(url, params=p or None, timeout=25)
+        r = S.get(url, params=p or None, timeout=(8, 15))
         return r.text if r.status_code == 200 else None
     except requests.RequestException:
         return None
@@ -281,15 +281,24 @@ def main():
         tg("📰 Шорт по новостям включён: монета упала за сутки на 20%+ и о ней пишут новости → шорт в 02:00 по Киеву "
            f"(00:00 UTC), стоп {STOP:g}%, без тейка, выход через {HOLD_D} дней, половина залога. "
            "Общие обвалы рынка и делистинги не берём.")
+    st["warm"] = False
+    log("новости: старт, каналов", len(TG), "сайтов", len(SITEMAPS))
+    save_state(st)
     t_sm = 0
     while True:
         try:
             now = time.time()
             rows = []
             for ch in TG:
-                rows += poll_channel(ch, st)
+                t1 = time.time(); got = poll_channel(ch, st); rows += got
+                if not st.get("warm"):
+                    log(f"новости: {ch} — постов {len(got)}, {time.time() - t1:.0f} с, ошибок {st['errors'].get(ch, 0)}")
+                    add_posts(got); got.clear(); save_state(st)
             if now - t_sm > 600:
-                rows += poll_sitemaps(st); t_sm = now
+                t1 = time.time(); sm = poll_sitemaps(st); rows += sm; t_sm = now
+                if not st.get("warm"):
+                    log(f"новости: сайты СМИ — статей {len(sm)}, {time.time() - t1:.0f} с")
+            st["warm"] = True
             add_posts(rows)
             day_end = int(now // D * D)
             if st.get("done_day") != day_end and now - day_end >= 20:
