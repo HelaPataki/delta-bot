@@ -396,6 +396,10 @@ def strat():
         for sl in (15, 25, 40, 1000):
             for hold in (3, 5, 7):
                 res = [(e["дата"], *x) for _, e in sub.iterrows() if (x := trade(e, delay, sl, hold)) is not None]
+                if name.startswith("A") and (sl, hold) == (40, 5):
+                    pd.DataFrame([(e["монета"], int(e["t0"]) + D, *x) for _, e in sub.iterrows()
+                                  if (x := trade(e, delay, sl, hold)) is not None],
+                                 columns=["монета", "вход", "r", "выход_день"]).to_csv(f"{OUT}/news_short_trades.csv", index=False)
                 if not res:
                     continue
                 t = pd.DataFrame(res, columns=["d", "p", "exit"])
