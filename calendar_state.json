@@ -936,7 +936,8 @@
    "price": 0.004364,
    "opened": 1797638400.0014818,
    "be": false,
-   "be_sent": false
+   "be_sent": false,
+   "checked_to": 1797638400
   }
  ],
  "done": [
