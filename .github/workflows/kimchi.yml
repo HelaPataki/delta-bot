@@ -1,0 +1,48 @@
+name: Kimchi premium per coin
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+env:
+  DIR: results/kimchi
+jobs:
+  shard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - run: python kimchi.py
+        env:
+          SHARD: ${{ matrix.shard }}
+          NSHARDS: "8"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part${{ matrix.shard }}
+          path: ${{ env.DIR }}/parts/data${{ matrix.shard }}.csv.gz
+  combine:
+    needs: shard
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part*
+          path: ${{ env.DIR }}/parts
+          merge-multiple: true
+      - run: python kimchi.py
+        env:
+          MODE: combine
+      - run: |
+          git config user.name delta-bot; git config user.email delta-bot@users.noreply.github.com
+          git add $DIR/kimchi_summary.md $DIR/events.csv.gz && git commit -m "kimchi results" && for i in 1 2 3 4 5 6; do git pull --rebase -q && git push && break; sleep 9; done
