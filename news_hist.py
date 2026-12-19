@@ -311,7 +311,11 @@ def analyze():
             ("до: только обзоры/прочее" if before else ("новости только после" if after else "новостей нет"))
         if e["тип"] == "весь рынок":
             grp = "весь рынок"
-        rows.append({**e.to_dict(), "час движения": pd.to_datetime(ref, unit="ms").strftime("%m-%d %H:%M") if mh else "",
+        cov = sorted(ms[j] for j in hits if ref - 24 * H <= ms[j] < ref + 24 * H)
+        rows.append({**e.to_dict(), "первая новость ms": cov[0] if cov else None,
+                     "новостей к закрытию дня": sum(1 for x in cov if x < t0 + D),
+                     "делистинг рядом": any(re.search(r"delist|下架", titles[j], re.I) for j in hits),
+                     "час движения": pd.to_datetime(ref, unit="ms").strftime("%m-%d %H:%M") if mh else "",
                      "группа": grp, "новостей до": len(before), "после": len(after),
                      "пример до": " || ".join(f"[{srcs[j]}] {titles[j][:120]}" for j in before[:2]),
                      "пример после": " || ".join(f"[{srcs[j]}] {titles[j][:120]}" for j in after[:2])})
@@ -341,10 +345,93 @@ def analyze():
     print("\n".join(L[:60]))
 
 
+def strat():
+    """Шорт после падения ≥20% за день, о котором пишут новости (не делистинг). Контроль — такие же падения без новостей."""
+    r = pd.read_csv(f"{OUT}/events.csv")
+    r = r[r["направление"] == "падение"].copy()
+    r["t0"] = pd.to_datetime(r["дата"], utc=True).map(lambda x: int(x.timestamp() * 1000))
+    deli = r["делистинг рядом"].astype(bool) | r["тип"].astype(str).str.contains("делистинг")
+    news_any = r["группа"].isin(["новости только после", "до: только обзоры/прочее"]) | r["группа"].str.startswith("до движения")
+    groups = {
+        "A: новости к закрытию дня (вход в 00:00 UTC)": (r, news_any & ~deli & (r["новостей к закрытию дня"] > 0) & (r["тип"] != "весь рынок"), 0),
+        "B: новости за сутки (вход через день)": (r, news_any & ~deli & (r["тип"] != "весь рынок"), 1),
+        "контроль: без новостей (вход в 00:00)": (r, (r["группа"] == "новостей нет") & ~deli, 0),
+        "контроль: без новостей (вход через день)": (r, (r["группа"] == "новостей нет") & ~deli, 1),
+        "все падения кроме рынка/делистинга (00:00)": (r, ~deli & (r["тип"] != "весь рынок"), 0)}
+    syms = sorted(r["монета"].unique())
+
+    def kd(s_):
+        try:
+            k = RB.klines(s_, "1d")
+            return s_, None if k is None else k[["open_time", "open", "high", "low", "close"]].astype(float)
+        except Exception:  # noqa: BLE001
+            return s_, None
+    with ThreadPoolExecutor(8) as ex:
+        K = dict(ex.map(kd, syms))
+    FEE = 0.1  # % туда-обратно с проскальзыванием
+
+    def trade(e, delay, sl, hold):
+        k = K.get(e["монета"])
+        if k is None:
+            return None
+        i0 = k.index[k.open_time == e["t0"] + (1 + delay) * D]
+        if not len(i0):
+            return None
+        i0 = i0[0]
+        entry = k.open[i0]
+        for i in range(i0, min(i0 + hold, len(k))):
+            if k.high[i] >= entry * (1 + sl / 100):
+                return -sl - FEE, int(k.open_time[i])
+        last = min(i0 + hold, len(k)) - 1
+        return (1 - k.close[last] / entry) * 100 - FEE, int(k.open_time[last])
+
+    L = ["# Шорт после падения ≥20% с новостями (2026)", "",
+         "Вход: открытие следующего дня (00:00 UTC = 02:00 Киев) или днём позже. Стоп по максимуму дня (если стоп и выход "
+         "в один день — считаем стоп). Комиссия+проскальзывание 0.1%. Фандинг не учтён (у падающих монет шортисты часто платят).", ""]
+    best = None
+    for name, (df, mask, delay) in groups.items():
+        sub = df[mask]
+        L += [f"## {name} — событий {len(sub)}", "", "| стоп % | держим дн | сделок | среднее % | медиана % | win % | стопов % | худший месяц (сумма %) | сумма % |",
+              "|---|---|---|---|---|---|---|---|---|"]
+        for sl in (15, 25, 40, 1000):
+            for hold in (3, 5, 7):
+                res = [(e["дата"], *x) for _, e in sub.iterrows() if (x := trade(e, delay, sl, hold)) is not None]
+                if not res:
+                    continue
+                t = pd.DataFrame(res, columns=["d", "p", "exit"])
+                mon = t.groupby(t.d.str[:7]).p.sum()
+                L.append(f"| {sl if sl < 1000 else 'нет'} | {hold} | {len(t)} | {t.p.mean():+.1f} | {t.p.median():+.1f} | "
+                         f"{(t.p > 0).mean()*100:.0f} | {(t.p <= -sl - FEE + 1e-9).mean()*100:.0f} | {mon.min():+.0f} ({mon.idxmin()}) | {t.p.sum():+.0f} |")
+                if name.startswith("A") and (best is None or t.p.mean() > best[0]):
+                    best = (t.p.mean(), sl, hold, t)
+        L.append("")
+    if best:
+        _, sl, hold, t = best
+        t = t.sort_values("d")
+        # сложный процент: $100, на сделку 1/4 депозита ×2, не больше 4 одновременно
+        eq, peak, dd, open_ = 100.0, 100.0, 0.0, []
+        for _, x in t.iterrows():
+            now = pd.Timestamp(x.d, tz="UTC").value // 10**6 + D
+            open_ = [o for o in open_ if o > now]
+            if len(open_) >= 4:
+                continue
+            eq += eq / 4 * 2 * x.p / 100
+            open_.append(x.exit)
+            peak = max(peak, eq); dd = max(dd, 1 - eq / peak)
+        mon = t.groupby(t.d.str[:7]).p.agg(["size", "sum", "mean"]).round(1)
+        L += [f"## Лучший вариант A: стоп {sl}%, держим {hold} дн", "",
+              f"Сложный процент с $100 (1/4 депозита ×2, до 4 сделок одновременно): **${eq:,.0f}**, макс. просадка {dd*100:.0f}%", "",
+              mon.to_markdown(), ""]
+    open(f"{OUT}/strat.md", "w").write("\n".join(L))
+    print("\n".join(L))
+
+
 if __name__ == "__main__":
     step = sys.argv[1] if len(sys.argv) > 1 else "all"
     if step == "sites":
         collect_sites()
+    if step == "strat":
+        strat()
     if step.startswith("tg:"):
         channel(step[3:])
     if step in ("analyze", "all"):
