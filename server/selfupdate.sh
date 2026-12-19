@@ -33,12 +33,12 @@ push_stats() {
   [ -f /home/runner/.ssh/delta_deploy ] || return 0
   cd "$SRC" || return 1
   mkdir -p server_data
-  cp "$DATA"/*.csv "$DATA"/heartbeat.txt "$DATA"/version.txt "$DATA"/funding_test_state.json "$DATA"/bn_selftest.txt server_data/ 2>/dev/null || true
+  cp "$DATA"/*.csv "$DATA"/heartbeat.txt "$DATA"/version.txt "$DATA"/funding_test_state.json "$DATA"/bn_selftest.txt "$DATA"/delist_state.json server_data/ 2>/dev/null || true
   cp "$DATA"/book_state.json server_data/ 2>/dev/null || true
   ls -l "$DATA"/book > server_data/book_files.txt 2>/dev/null || true
   mkdir -p server_data/book; for f in "$DATA"/book/*_liq.csv.gz "$DATA"/book/*_walls.csv.gz "$DATA"/book/*_wide.csv.gz; do b=$(basename "$f"); case "$b" in *_liq.csv.gz) cp "$f" server_data/book/; continue;; "$(date -u +%F)"*) continue;; esac; [ -f "server_data/book/$b" ] || cp "$f" server_data/book/; done 2>/dev/null || true   # ликвидации, стены, широкий стакан
   journalctl -u delta-book -n 60 --no-pager > server_data/book_log.txt 2>/dev/null || true
-  { for u in delta-fundtest delta-trader delta-update delta-calendar delta-live delta-l3; do echo "== $u"; systemctl show "$u" -p NRestarts,ExecMainStatus,ExecMainStartTimestamp,MemoryCurrent 2>/dev/null
+  { for u in delta-fundtest delta-trader delta-update delta-calendar delta-live delta-l3 delta-delist; do echo "== $u"; systemctl show "$u" -p NRestarts,ExecMainStatus,ExecMainStartTimestamp,MemoryCurrent 2>/dev/null
       journalctl -u "$u" --since "-3h" --no-pager 2>/dev/null | tail -n 80; done
     echo "== kernel (oom)"; journalctl -k --since "-6h" --no-pager 2>/dev/null | grep -iE "oom|killed process" | tail -n 20
     echo "== memory"; free -m; } > server_data/services_log.txt 2>&1 || true

@@ -41,7 +41,7 @@ CAL_RESERVE_H = 12
 def prio(s):
     if s["strat"] == "L3":
         return 0 if (s.get("tp_pct") or 0) >= 30 else 4
-    return {"листинг": 1, "разблокировка": 2, "upbit": 2.5, "лонг": 3, "шорт": 5}.get(s["strat"], 9)
+    return {"листинг": 1, "разблокировка": 2, "upbit": 2.5, "делистинг": 2.7, "лонг": 3, "шорт": 5}.get(s["strat"], 9)
 CAL = ("листинг", "разблокировка")
 COLS = ["открыта (Киев)", "закрыта (Киев)", "режим", "стратегия", "монета", "сторона", "вход", "выход", "сумма $",
         "причина", "итог % цены", "итог $", "комиссия $", "фандинг $"]
@@ -271,7 +271,11 @@ def cal_reserved(now):
     return sum(1 for p in cs.get("planned", []) if now < p.get("entry", 0) <= now + CAL_RESERVE_H * 3600)
 
 
-def size_for(st, sym, md):
+SIZE_K = {"делистинг": 0.5}   # 19.12 (Анастасия): делистинг-шорт — половина обычного залога (риск сквиза)
+MAX_SAME = {"делистинг": 2}   # и не больше 2 таких сделок одновременно (объявляют пачками, стопы бьют разом)
+
+
+def size_for(st, sym, md, strat=None):
     """(залог $, сумма позиции $) или (None, причина)."""
     if md == "paper":
         eq = st.get("paper_eq", 110.0)
@@ -283,7 +287,7 @@ def size_for(st, sym, md):
             return None, "биржа не ответила (баланс)"
         eq, avail = a
     base = max(0.0, eq - RESERVE)
-    margin = min(base / SLOTS, avail - RESERVE - 0.3)
+    margin = min(base / SLOTS * SIZE_K.get(strat, 1.0), avail - RESERVE - 0.3)
     rl = L.rules(sym)
     if not rl:
         return None, "нет правил монеты"
@@ -352,6 +356,9 @@ def decide(st, batch, md, quiet=False):
             continue
         if s["sym"] in busy:
             tg(f"🤖⚪️ {head}: по монете уже есть сделка бота — пропуск")
+            continue
+        if s["strat"] in MAX_SAME and sum(p["strat"] == s["strat"] for p in st["pos"]) >= MAX_SAME[s["strat"]]:
+            tg(f"🤖⚪️ {head}: уже открыто {MAX_SAME[s['strat']]} сделки «{s['strat']}» — больше не беру (правило) — пропуск")
             continue
         if n_open + res >= SLOTS:
             why = f"заняты все {SLOTS} слота" if n_open >= SLOTS else f"занято {n_open}, ещё {res} держу под календарь (12 ч)"
@@ -467,7 +474,7 @@ def open_pos(st, s, md, filled=None, quiet=False):
         if ex.get(sym) and not test_pos_same_side(sym, side, ex[sym]):
             tg(f"🤖⚪️ {head}: на бирже уже есть позиция по монете (не моя) — пропуск")
             return
-    sz, why = size_for(st, sym, md)
+    sz, why = size_for(st, sym, md, s["strat"])
     if sz is None:
         if why.startswith("мало свободных денег"):     # деньги заняты (шорт на фандинге 5 мин) — в очередь
             LAST_WHY["txt"] = why
