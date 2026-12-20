@@ -278,10 +278,22 @@ def guard_liq(p, why=""):
         tg(f"⚠️ {p['sym']}: не смог добавить маржу ${add:.2f} ({str(jj)[:120]}) — ликвидация {liq:g} ближе стопа {p['sl']:g}")
         return
     p["margin"] = p.get("margin", 0) + add
-    j2 = ask("/fapi/v2/positionRisk") or []
-    nl = next((float(x.get("liquidationPrice") or 0) for x in j2 if x["symbol"] == p["sym"] and float(x.get("positionAmt") or 0)), 0)
+    nl = liq
+    for _ in range(4):                                         # биржа пересчитывает ликвидацию не мгновенно
+        time.sleep(1)
+        j2 = ask("/fapi/v2/positionRisk") or []
+        nl = next((float(x.get("liquidationPrice") or 0) for x in j2 if x["symbol"] == p["sym"] and float(x.get("positionAmt") or 0)), 0)
+        if nl and nl != liq:
+            break
+    ok = (sgn < 0 and nl > p["sl"]) or (sgn > 0 and 0 < nl < p["sl"])
+    if p.get("liq_told") and ok:                               # 20.12: после перезаходов (пропуск фандинга) — молча
+        log(f"guard_liq {p['sym']}: +${add:.2f} маржи, ликвидация {liq:g} → {nl:g}")
+        return
+    p["liq_told"] = True
     tg(f"🛡 {p['sym']}: ликвидация была {liq:g} — ближе стопа {p['sl']:g}{why}. Добавил ${add:.2f} маржи, "
-       f"ликвидация теперь {nl:g}: сработает стоп, а не ликвидация.")
+       f"ликвидация теперь {nl:g}" + (": сработает стоп, а не ликвидация." if ok else " — всё ещё ближе стопа, проверю ещё раз."))
+    if not ok:
+        p["liq_chk"] = None
 
 
 def cancel_algos(sym):
