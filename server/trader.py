@@ -779,7 +779,7 @@ def upbit_skip(st, md):
             continue
         cancel_algos(p["sym"])
         p["skip_state"] = "closed"
-        done.append((p, r, float(j.get("avgPrice") or 0)))
+        done.append((p, r, float(j.get("avgPrice") or 0) or (price(p["sym"]) or 0)))   # avgPrice в ответе бывает 0
     save(st)
     if not done:
         return
