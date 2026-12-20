@@ -268,6 +268,8 @@ def guard_liq(p, why=""):
         return
     add = round(min(need, acc[1] - RESERVE), 2)
     if add < 0.5:
+        if need < 0.5:                                         # маржа уже добавлена, биржа просто ещё не пересчитала
+            return
         tg(f"⚠️ {p['sym']}: ликвидация {liq:g} ближе стопа {p['sl']:g}, а свободных денег добавить маржу нет")
         return
     q = {"symbol": p["sym"], "amount": f"{add:.2f}", "type": 1}
@@ -292,7 +294,8 @@ def guard_liq(p, why=""):
     p["liq_told"] = True
     tg(f"🛡 {p['sym']}: ликвидация была {liq:g} — ближе стопа {p['sl']:g}{why}. Добавил ${add:.2f} маржи, "
        f"ликвидация теперь {nl:g}" + (": сработает стоп, а не ликвидация." if ok else " — всё ещё ближе стопа, проверю ещё раз."))
-    if not ok:
+    if not ok and p.get("liq_try", 0) < 2:
+        p["liq_try"] = p.get("liq_try", 0) + 1
         p["liq_chk"] = None
 
 
