@@ -2,42 +2,40 @@
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-19 22:28:03 UTC
 ExecMainStatus=0
-MemoryCurrent=12955648
+MemoryCurrent=12771328
 -- No entries --
 == delta-trader
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-19 22:28:12 UTC
 ExecMainStatus=0
-MemoryCurrent=24047616
+MemoryCurrent=24014848
 -- No entries --
 == delta-update
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-19 22:28:15 UTC
 ExecMainStatus=0
-MemoryCurrent=66220032
-Dec 20 01:59:21 delta-bot bash[648064]: 2026-12-20 01:59:21 статистика отправлена
+MemoryCurrent=61353984
 Dec 20 02:29:28 delta-bot bash[648064]: 2026-12-20 02:29:28 статистика отправлена
 Dec 20 02:59:36 delta-bot bash[648064]: 2026-12-20 02:59:36 статистика отправлена
 Dec 20 03:29:44 delta-bot bash[648064]: 2026-12-20 03:29:44 статистика отправлена
 Dec 20 03:59:52 delta-bot bash[648064]: 2026-12-20 03:59:52 статистика отправлена
+Dec 20 04:29:59 delta-bot bash[648064]: 2026-12-20 04:29:59 статистика отправлена
 == delta-calendar
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-19 22:27:59 UTC
 ExecMainStatus=0
-MemoryCurrent=17264640
-Dec 20 01:40:00 delta-bot python[647235]: 20.12 03:40:00 старт calendar_live.py
-Dec 20 01:40:00 delta-bot python[653537]: 03:40:00 монет Binance в Coinalyze: 517
+MemoryCurrent=12648448
 Dec 20 02:40:00 delta-bot python[647235]: 20.12 04:40:00 старт calendar_live.py
 Dec 20 02:40:00 delta-bot python[654830]: 04:40:00 монет Binance в Coinalyze: 517
 Dec 20 03:40:00 delta-bot python[647235]: 20.12 05:40:00 старт calendar_live.py
 Dec 20 03:40:01 delta-bot python[656129]: 05:40:01 монет Binance в Coinalyze: 517
+Dec 20 04:40:00 delta-bot python[647235]: 20.12 06:40:00 старт calendar_live.py
+Dec 20 04:40:00 delta-bot python[657460]: 06:40:00 монет Binance в Coinalyze: 517
 == delta-live
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-19 22:28:06 UTC
 ExecMainStatus=0
-MemoryCurrent=5197824
-Dec 20 01:45:00 delta-bot python[647679]: 20.12 03:45:00 старт live.py
-Dec 20 01:45:24 delta-bot python[653908]: 03:45:24 монет в работе: 339 (капитализация $10M–$400M)
+MemoryCurrent=3309568
 Dec 20 02:55:08 delta-bot python[653908]: 04:55:08 фандинг получен для 339, кандидатов по фандингу 69
 Dec 20 02:55:09 delta-bot python[653908]: 04:55:09 кандидатов в шорт: 4
 Dec 20 03:18:02 delta-bot python[653908]: 05:18:02 кандидатов в лонг: 14, близких к порогу: 60 (из 339 с данными)
@@ -64,7 +62,7 @@ Dec 20 04:01:12 delta-bot python[653908]: 06:01:12 почти-лонг: LAUSDT �
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-19 22:28:04 UTC
 ExecMainStatus=0
-MemoryCurrent=131735552
+MemoryCurrent=131534848
 Dec 20 02:01:29 delta-bot python[647550]: 04:01:29   видел BIGTIMEUSDT (сверху/снизу/L/S): 03:00 3.69/1.79/0.626 ✔ · 04:00 3.14/2.93/0.626 ✔
 Dec 20 02:01:29 delta-bot python[647550]: 04:01:29   видел CFGUSDT (сверху/снизу/L/S): 03:00 3.11/0.38/0.803 · 04:00 2.36/0.38/0.796
 Dec 20 02:01:29 delta-bot python[647550]: 04:01:29   видел VANAUSDT (сверху/снизу/L/S): 03:00 2.16/0.59/0.806 · 04:00 1.89/0.71/0.817
@@ -101,22 +99,22 @@ Dec 20 04:10:17 delta-bot python[647550]: 06:10:17 проверка Binance: м�
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-19 22:28:00 UTC
 ExecMainStatus=0
-MemoryCurrent=9089024
+MemoryCurrent=8978432
 -- No entries --
 == delta-fomc
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-19 22:28:01 UTC
 ExecMainStatus=0
-MemoryCurrent=2617344
+MemoryCurrent=2039808
 -- No entries --
 == delta-news
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-19 22:28:08 UTC
 ExecMainStatus=0
-MemoryCurrent=27480064
+MemoryCurrent=26992640
 -- No entries --
 == kernel (oom)
 == memory
                total        used        free      shared  buff/cache   available
-Mem:             955         593         118           8         404         361
-Swap:           2399         311        2088
+Mem:             955         609         129           8         377         346
+Swap:           2399         313        2086
