@@ -242,6 +242,48 @@ def algo(sym, pside, otype, trigger=None, qty=None, activate=None, callback=None
     return (j.get("algoId") if c == 200 else None), (c, j)
 
 
+def guard_liq(p, why=""):
+    """20.12 (OUSDT: ликвидация 0,6440 оказалась НИЖЕ стопа 0,7471 после перезахода): при изолированной марже x2 стоп
+    40% почти совпадает с ликвидацией, а перезаход по более низкой цене двигает ликвидацию ещё ближе. Если ликвидация
+    ближе к цене, чем стоп + 5%, добавляем позиции маржу, чтобы ликвидация ушла за стоп (стоп срабатывает раньше)."""
+    if p.get("mode") != "live" or not p.get("sl"):
+        return
+    j = ask("/fapi/v2/positionRisk")
+    if not j:
+        return
+    row = [x for x in j if x["symbol"] == p["sym"] and float(x.get("positionAmt") or 0)]
+    if not row:
+        return
+    r = row[0]
+    liq, entry = float(r.get("liquidationPrice") or 0), float(r["entryPrice"])
+    qty, im = abs(float(r["positionAmt"])), float(r.get("isolatedWallet") or r.get("isolatedMargin") or 0)
+    sgn = 1 if p["side"] == "BUY" else -1
+    target = p["sl"] * (1 - sgn * 0.05)                       # ликвидация хотя бы на 5% дальше стопа
+    if liq <= 0 or (sgn < 0 and liq >= target) or (sgn > 0 and liq <= target):
+        return
+    loss = qty * abs(target - entry)                          # убыток до целевой цены ликвидации
+    need = loss + qty * target * 0.015 - im + 0.5             # + поддерживающая маржа (~1,5%) и запас
+    acc = account()
+    if not acc:
+        return
+    add = round(min(need, acc[1] - RESERVE), 2)
+    if add < 0.5:
+        tg(f"⚠️ {p['sym']}: ликвидация {liq:g} ближе стопа {p['sl']:g}, а свободных денег добавить маржу нет")
+        return
+    q = {"symbol": p["sym"], "amount": f"{add:.2f}", "type": 1}
+    if dual():
+        q["positionSide"] = pos_side(p["side"])
+    c, jj, _, _ = L.signed("POST", "/fapi/v1/positionMargin", q)
+    if c != 200:
+        tg(f"⚠️ {p['sym']}: не смог добавить маржу ${add:.2f} ({str(jj)[:120]}) — ликвидация {liq:g} ближе стопа {p['sl']:g}")
+        return
+    p["margin"] = p.get("margin", 0) + add
+    j2 = ask("/fapi/v2/positionRisk") or []
+    nl = next((float(x.get("liquidationPrice") or 0) for x in j2 if x["symbol"] == p["sym"] and float(x.get("positionAmt") or 0)), 0)
+    tg(f"🛡 {p['sym']}: ликвидация была {liq:g} — ближе стопа {p['sl']:g}{why}. Добавил ${add:.2f} маржи, "
+       f"ликвидация теперь {nl:g}: сработает стоп, а не ликвидация.")
+
+
 def cancel_algos(sym):
     L.signed("DELETE", "/fapi/v1/algoOpenOrders", {"symbol": sym})
 
@@ -814,6 +856,7 @@ def upbit_skip(st, md):
         p["sl_id"] = sl_id
         p.pop("skip_state", None)
         p["skips"] = p.get("skips", 0) + 1
+        p["entry_n"] = p.get("entry_n", 0) + 1           # новая цена входа → снова проверить ликвидацию против стопа
         tick = L.rules(p["sym"])[0]
         tg(f"💸 {NAME[p['strat']]} · {p['sym']}: выплату фандинга {r:+.2f}% пропустил — закрыл {L.fmt(px_out, tick) if px_out else '?'}, "
            f"открыл снова {L.fmt(px_in, tick)}. Стоп прежний ({L.fmt(p['sl'], tick)}), выход {kyiv(int(p['close_at'] * 1000))}.")
@@ -898,6 +941,11 @@ def main():
                 st["pending"] = []
             if md == "live":
                 upbit_skip(st, md)
+                for p_ in st["pos"]:
+                    if p_.get("mode") == "live" and p_.get("liq_chk") != p_.get("entry_n", 0) and not p_.get("skip_state"):
+                        p_["liq_chk"] = p_.get("entry_n", 0)
+                        guard_liq(p_)
+                        save(st)
             if time.time() - last_manage >= (2 if any(o.get("oid") for o in st["touch"]) else 5 if st["touch"] else 15):
                 manage(st, md)
                 last_manage = time.time()
