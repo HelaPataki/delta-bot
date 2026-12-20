@@ -271,7 +271,7 @@ def cal_reserved(now):
     return sum(1 for p in cs.get("planned", []) if now < p.get("entry", 0) <= now + CAL_RESERVE_H * 3600)
 
 
-SIZE_K = {"делистинг": 0.5, "новости": 0.5}   # 19.12 (Анастасия): делистинг- и новостной шорт — половина залога
+SIZE_K = {"делистинг": 0.5, "новости": 0.25}   # 19.12 делистинг — полслота; 20.12 (Анастасия) новости — четверть слота (1/16)
 MAX_SAME = {"делистинг": 2}   # и не больше 2 таких сделок одновременно (объявляют пачками, стопы бьют разом)
 
 
@@ -346,7 +346,7 @@ def try_waiting(st, md):
         keep.append(s)
     st["wait"] = []
     n_free = SLOTS - used(st) - cal_reserved(now)
-    if n_free < 0.5:
+    if n_free < min(SIZE_K.values()) - 1e-9:
         st["wait"] = keep
         return
     for s in keep:
