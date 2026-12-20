@@ -428,12 +428,98 @@ def strat():
     print("\n".join(L))
 
 
+def grid():
+    """Сетка выходов для шорта по новостям (группа A): срок 1–10 дн × тейк × стоп; по дневным свечам, и по часовым для точности."""
+    r = pd.read_csv(f"{OUT}/events.csv")
+    r = r[r["направление"] == "падение"].copy()
+    r["t0"] = pd.to_datetime(r["дата"], utc=True).map(lambda x: int(x.timestamp() * 1000))
+    deli = r["делистинг рядом"].astype(bool) | r["тип"].astype(str).str.contains("делистинг")
+    news_any = r["группа"].isin(["новости только после", "до: только обзоры/прочее"]) | r["группа"].str.startswith("до движения")
+    A = r[news_any & ~deli & (r["новостей к закрытию дня"] > 0) & (r["тип"] != "весь рынок")]
+    C = r[(r["группа"] == "новостей нет") & ~deli]
+
+    def kh(s_):
+        try:
+            k = RB.klines(s_, "1h")
+            return s_, None if k is None else k[["open_time", "open", "high", "low", "close"]].astype(float).reset_index(drop=True)
+        except Exception:  # noqa: BLE001
+            return s_, None
+    with ThreadPoolExecutor(8) as ex:
+        K = dict(ex.map(kh, sorted(set(A["монета"]) | set(C["монета"]))))
+    FEE = 0.1
+
+    def path(e):
+        k = K.get(e["монета"])
+        if k is None:
+            return None
+        t = e["t0"] + D
+        i0 = k.index[k.open_time == t]
+        if not len(i0):
+            return None
+        i0 = i0[0]
+        return k.iloc[i0:i0 + 10 * 24], k.open[i0]
+
+    def sim(P, sl, tp, hold_h, trail=None):
+        out = []
+        for seg, entry in P:
+            seg = seg.iloc[:hold_h]
+            res, best = None, entry
+            for o, h, l, c in zip(seg.open, seg.high, seg.low, seg.close):
+                if h >= entry * (1 + sl / 100):
+                    res = -sl; break
+                if tp and l <= entry * (1 - tp / 100):
+                    res = tp; break
+                best = min(best, l)
+                if trail and best <= entry * (1 - trail[0] / 100) and h >= best * (1 + trail[1] / 100):
+                    res = (1 - best * (1 + trail[1] / 100) / entry) * 100; break
+            if res is None:
+                res = (1 - seg.close.iloc[-1] / entry) * 100
+            out.append(res - FEE)
+        return np.array(out)
+    PA = [x for _, e in A.iterrows() if (x := path(e)) is not None]
+    PC = [x for _, e in C.iterrows() if (x := path(e)) is not None]
+    months = [pd.to_datetime(e["t0"], unit="ms").strftime("%m") for _, e in A.iterrows() if path(e) is not None]
+    L = ["# Шорт по новостям: когда выходить (часовые свечи, 2026)", "",
+         f"Сделок {len(PA)} (контроль без новостей {len(PC)}). Вход 00:00 UTC после дня падения. Комиссия 0,1%.", "",
+         "## Срок × стоп (без тейка): средняя сделка % / доля в плюсе / худший месяц (сумма)", ""]
+    hdr = "| стоп \\ дней | " + " | ".join(str(d) for d in (1, 2, 3, 4, 5, 6, 7, 10)) + " |"
+    for name, P in (("с новостями", PA), ("контроль", PC)):
+        L += [f"### {name}", "", hdr, "|---" * 9 + "|"]
+        for sl in (25, 40, 60):
+            cells = []
+            for d in (1, 2, 3, 4, 5, 6, 7, 10):
+                x = sim(P, sl, None, d * 24)
+                if name == "с новостями":
+                    mm = pd.Series(x).groupby(months).sum().min()
+                    cells.append(f"{x.mean():+.1f} / {(x > 0).mean()*100:.0f}% / {mm:+.0f}")
+                else:
+                    cells.append(f"{x.mean():+.1f}")
+            L.append(f"| {sl} | " + " | ".join(cells) + " |")
+        L.append("")
+    L += ["## Тейк (стоп 40%): средняя сделка % при сроке 3 / 5 / 7 дней", "", "| тейк % | 3 дн | 5 дн | 7 дн | в плюсе (5 дн) |", "|---|---|---|---|---|"]
+    for tp in (10, 15, 20, 25, 30, 40, 50):
+        xs = [sim(PA, 40, tp, d * 24) for d in (3, 5, 7)]
+        L.append(f"| {tp} | {xs[0].mean():+.1f} | {xs[1].mean():+.1f} | {xs[2].mean():+.1f} | {(xs[1] > 0).mean()*100:.0f}% |")
+    L += ["", "## Трейлинг (стоп 40%, срок 7 дн): включается после падения на X%, выход при отскоке на Y% от минимума", "",
+          "| X % | Y % | средняя % | в плюсе |", "|---|---|---|---|"]
+    for a_ in (10, 20, 30):
+        for b_ in (10, 15, 20):
+            x = sim(PA, 40, None, 7 * 24, (a_, b_))
+            L.append(f"| {a_} | {b_} | {x.mean():+.1f} | {(x > 0).mean()*100:.0f}% |")
+    x5 = sim(PA, 40, None, 5 * 24)
+    L += ["", f"Для сравнения текущее правило (стоп 40%, 5 дней, по часовым свечам): {x5.mean():+.1f}% в среднем, в плюсе {(x5 > 0).mean()*100:.0f}%."]
+    open(f"{OUT}/exit_grid.md", "w").write("\n".join(L))
+    print("\n".join(L))
+
+
 if __name__ == "__main__":
     step = sys.argv[1] if len(sys.argv) > 1 else "all"
     if step == "sites":
         collect_sites()
     if step == "strat":
         strat()
+    if step == "grid":
+        grid()
     if step.startswith("tg:"):
         channel(step[3:])
     if step in ("analyze", "all"):
