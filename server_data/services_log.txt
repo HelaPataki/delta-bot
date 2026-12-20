@@ -2,43 +2,41 @@
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-19 22:28:03 UTC
 ExecMainStatus=0
-MemoryCurrent=12800000
+MemoryCurrent=12795904
 Dec 20 00:05:00 delta-bot python[647487]: 20.12 02:05:00 📝 Фандинг на бумаге (без денег) · 02:00 · ШОРТ INITUSDT (-2.61%/8ч): +2.31% → +4.98$ на $215, закрыто через 5 мин.
 Dec 20 00:05:00 delta-bot python[647487]: Всего на бумаге: 8 сделок, итог +6.56$
 == delta-trader
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-19 22:28:12 UTC
 ExecMainStatus=0
-MemoryCurrent=22343680
+MemoryCurrent=22351872
 -- No entries --
 == delta-update
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-19 22:28:15 UTC
 ExecMainStatus=0
-MemoryCurrent=76795904
-Dec 19 22:58:31 delta-bot bash[648064]: 2026-12-19 22:58:31 статистика отправлена
+MemoryCurrent=76984320
 Dec 19 23:28:39 delta-bot bash[648064]: 2026-12-19 23:28:39 статистика отправлена
 Dec 19 23:58:47 delta-bot bash[648064]: 2026-12-19 23:58:47 статистика отправлена
 Dec 20 00:28:58 delta-bot bash[648064]: 2026-12-20 00:28:58 статистика отправлена
 Dec 20 00:59:06 delta-bot bash[648064]: 2026-12-20 00:59:06 статистика отправлена
+Dec 20 01:29:13 delta-bot bash[648064]: 2026-12-20 01:29:13 статистика отправлена
 == delta-calendar
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-19 22:27:59 UTC
 ExecMainStatus=0
-MemoryCurrent=17330176
-Dec 19 22:40:00 delta-bot python[647235]: 20.12 00:40:00 старт calendar_live.py
-Dec 19 22:40:00 delta-bot python[648363]: 00:40:00 монет Binance в Coinalyze: 517
+MemoryCurrent=20742144
 Dec 19 23:40:00 delta-bot python[647235]: 20.12 01:40:00 старт calendar_live.py
 Dec 19 23:40:00 delta-bot python[649694]: 01:40:00 монет Binance в Coinalyze: 517
 Dec 20 00:40:00 delta-bot python[647235]: 20.12 02:40:00 старт calendar_live.py
 Dec 20 00:40:00 delta-bot python[651870]: 02:40:00 монет Binance в Coinalyze: 517
+Dec 20 01:40:00 delta-bot python[647235]: 20.12 03:40:00 старт calendar_live.py
+Dec 20 01:40:00 delta-bot python[653537]: 03:40:00 монет Binance в Coinalyze: 517
 == delta-live
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-19 22:28:06 UTC
 ExecMainStatus=0
-MemoryCurrent=11718656
-Dec 19 22:55:08 delta-bot python[645648]: 00:55:08 фандинг получен для 341, кандидатов по фандингу 39
-Dec 19 22:55:08 delta-bot python[645648]: 00:55:08 кандидатов в шорт: 5
+MemoryCurrent=43483136
 Dec 19 23:18:02 delta-bot python[645648]: 01:18:02 кандидатов в лонг: 15, близких к порогу: 16 (из 341 с данными)
 Dec 20 00:01:10 delta-bot python[645648]: 02:01:10 проверка после закрытия: 15 монет
 Dec 20 00:01:10 delta-bot python[645648]: 02:01:10 сигналы: шорт [], лонг []
@@ -53,6 +51,8 @@ Dec 20 00:01:11 delta-bot python[645648]: 02:01:11 почти-шорт: INITUSDT
 Dec 20 00:01:11 delta-bot python[645648]: 02:01:11 проверка после закрытия: 16 монет
 Dec 20 00:01:11 delta-bot python[645648]: 02:01:11 сигналы: шорт [], лонг []
 Dec 20 00:01:11 delta-bot python[645648]: 02:01:11 почти-лонг: MAGICUSDT объём x1.5 дельта -13% → мимо: объём, дельта | 0GUSDT объём x2.2 дельта -10% → мимо: объём, дельта | GENIUSUSDT объём x1.5 дельта -12% → мимо: объём, дельта
+Dec 20 01:45:00 delta-bot python[647679]: 20.12 03:45:00 старт live.py
+Dec 20 01:45:24 delta-bot python[653908]: 03:45:24 монет в работе: 339 (капитализация $10M–$400M)
 == delta-l3
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-19 22:28:04 UTC
@@ -105,22 +105,22 @@ Dec 20 01:10:14 delta-bot python[647550]: 03:10:14 проверка Binance: м�
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-19 22:28:00 UTC
 ExecMainStatus=0
-MemoryCurrent=9474048
+MemoryCurrent=9523200
 -- No entries --
 == delta-fomc
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-19 22:28:01 UTC
 ExecMainStatus=0
-MemoryCurrent=3444736
+MemoryCurrent=3452928
 -- No entries --
 == delta-news
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-19 22:28:08 UTC
 ExecMainStatus=0
-MemoryCurrent=27959296
+MemoryCurrent=27987968
 Dec 20 00:01:25 delta-bot python[647744]: 20.12 02:01:25 новости: 2026-12-19 взял ['OUSDT'] | JELLYJELLYUSDT -66% — новостей нет, пропуск; WOOUSDT -24% — новостей нет, пропуск
 == kernel (oom)
 == memory
                total        used        free      shared  buff/cache   available
-Mem:             955         573         150           8         389         382
-Swap:           2399         285        2114
+Mem:             955         602         112           8         398         352
+Swap:           2399         284        2115
