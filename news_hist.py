@@ -513,6 +513,54 @@ def grid():
     print("\n".join(L))
 
 
+def fund():
+    """20.12 (OUSDT платил −0,41%/ч): фандинг в шорте по новостям и делистинг-шорте. Архив fundingRate (помесячный, текущего
+    месяца в архиве нет). Шорт получает ставку (минус — платит). Пропуск выплат ≤ −0,3%: +|ставка| − 0,1% комиссии
+    (ход цены через выплату ≈ 0, как в исследовании Upbit). Выход по стопу внутри дня не известен по часу → выплаты
+    считаем до конца срока/дня стопа (чуть завышает фандинг)."""
+    from spot_listing2 import funding
+    n = pd.read_csv(f"{OUT}/news_short_trades.csv")
+    N = pd.DataFrame({"стратегия": "новости", "монета": n["монета"], "вход": n["вход"], "выход": n["выход_день"] + D, "r": n["r"]})
+    t = pd.read_csv("results/delist_short/trades.csv").merge(pd.read_csv("results/delist_short/profile.csv"), on=["монета", "тип", "год"])
+    t = t[t["падение 1-й час %"] <= -3]
+    ann = pd.to_datetime(t["объявление (UTC)"], utc=True).map(lambda x: int(x.timestamp() * 1000))
+    DL = pd.DataFrame({"стратегия": "делистинг", "монета": t["монета"].values, "вход": (ann + H).values,
+                       "выход": (ann + (t["дней до делиста"] * D).astype("int64") - H).values, "r": t["+1ч до делиста стоп 25"].values,
+                       "год": t["год"].values})
+    N["год"] = pd.to_datetime(N["вход"], unit="ms").dt.year
+    A = pd.concat([N, DL], ignore_index=True)
+
+    def one(r):
+        f = funding(r["монета"], int(r["вход"]), int(r["выход"]))
+        if f is None:
+            return None
+        f = f[(f.t >= r["вход"]) & (f.t < r["выход"])]
+        rr = f.r * 100
+        return rr.sum(), rr[rr <= -0.3].sum(), int((rr <= -0.3).sum()), len(f), rr.min() if len(rr) else 0.0, \
+            int(pd.to_datetime(r["вход"], unit="ms").strftime("%Y%m") < pd.Timestamp.utcnow().strftime("%Y%m"))
+    with ThreadPoolExecutor(8) as ex:
+        res = list(ex.map(one, A.to_dict("records")))
+    A["есть"] = [x is not None for x in res]
+    for i, c in enumerate(["фандинг %", "плохие %", "плохих", "выплат", "худшая %", "архив"]):
+        A[c] = [x[i] if x is not None else np.nan for x in res]
+    A = A[A["есть"] & (A["архив"] == 1)].copy()
+    A["с фандингом"] = A["r"] + A["фандинг %"]
+    A["с пропуском"] = A["с фандингом"] - A["плохие %"] - 0.1 * A["плохих"]
+    A.to_csv(f"{OUT}/funding_news_delist.csv", index=False)
+    L = ["# Фандинг в шорте по новостям и делистинг-шорте", "", fund.__doc__.strip(), ""]
+    for st_ in ("новости", "делистинг"):
+        X = A[A["стратегия"] == st_]
+        g = X.groupby("год")
+        tb = pd.DataFrame({"сделок": g.size(), "без фандинга %": g["r"].mean(), "фандинг %": g["фандинг %"].mean(),
+                           "с фандингом %": g["с фандингом"].mean(), "с пропуском ≤−0,3% %": g["с пропуском"].mean(),
+                           "сделок с плохими выплатами": g["плохих"].apply(lambda x: (x > 0).sum())}).round(2)
+        tb.loc["все"] = [len(X), X["r"].mean(), X["фандинг %"].mean(), X["с фандингом"].mean(), X["с пропуском"].mean(), (X["плохих"] > 0).sum()]
+        L += [f"## {st_}", "", tb.round(2).to_markdown(), "", "Худшие по фандингу:", "",
+              X.nsmallest(8, "фандинг %")[["монета", "год", "r", "фандинг %", "выплат", "худшая %", "с пропуском"]].round(2).to_markdown(index=False), ""]
+    open(f"{OUT}/funding_summary.md", "w").write("\n".join(L))
+    print("\n".join(L))
+
+
 if __name__ == "__main__":
     step = sys.argv[1] if len(sys.argv) > 1 else "all"
     if step == "sites":
@@ -521,6 +569,8 @@ if __name__ == "__main__":
         strat()
     if step == "grid":
         grid()
+    if step == "fund":
+        fund()
     if step.startswith("tg:"):
         channel(step[3:])
     if step in ("analyze", "all"):

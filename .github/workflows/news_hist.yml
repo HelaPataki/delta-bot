@@ -37,14 +37,14 @@ jobs:
           git config user.name delta-bot; git config user.email delta-bot@users.noreply.github.com
           git add results/news_hist && git commit -m "news ${{ matrix.part }}" && for i in $(seq 1 15); do git pull --rebase -q && git push && break; sleep $((RANDOM % 20 + 5)); done
   analyze:
-    if: inputs.step == 'analyze' || inputs.step == 'strat' || inputs.step == 'grid'
+    if: inputs.step == 'analyze' || inputs.step == 'strat' || inputs.step == 'grid' || inputs.step == 'fund'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: pip install -r requirements.txt && if [ "${{ inputs.step }}" = analyze ]; then python news_hist.py analyze; fi && if [ "${{ inputs.step }}" = grid ]; then python news_hist.py grid; else python news_hist.py strat; fi
+      - run: pip install -r requirements.txt && if [ "${{ inputs.step }}" = analyze ]; then python news_hist.py analyze; fi && if [ "${{ inputs.step }}" = grid ]; then python news_hist.py grid; elif [ "${{ inputs.step }}" = fund ]; then python news_hist.py fund; else python news_hist.py strat; fi
       - if: always()
         run: |
           git config user.name delta-bot; git config user.email delta-bot@users.noreply.github.com
