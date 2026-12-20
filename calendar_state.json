@@ -923,23 +923,7 @@
    "protocol": "cyberconnect"
   }
  ],
- "open": [
-  {
-   "id": "U:HUSDT:2026-12-24",
-   "kind": "разблокировка",
-   "sym": "HUSDT",
-   "entry": 1797638400,
-   "date": "2026-12-24",
-   "size": 4.1,
-   "protocol": "humanity",
-   "exit": 1798156800,
-   "price": 0.004364,
-   "opened": 1797638400.0014818,
-   "be": false,
-   "be_sent": false,
-   "checked_to": 1797757200
-  }
- ],
+ "open": [],
  "done": [
   "U:HUSDT:2026-11-24",
   "U:MONUSDT:2026-11-25",
