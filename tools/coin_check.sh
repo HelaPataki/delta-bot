@@ -7,4 +7,6 @@ curl -s "$B/futures/data/takerlongshortRatio?symbol=${SYM:-OUSDT}&period=1h&limi
 curl -s "$B/fapi/v1/ticker/24hr?symbol=${SYM:-OUSDT}" | python3 -c "import sys,json;x=json.load(sys.stdin);print('24h',x['priceChangePercent'],x['lastPrice'],x['lowPrice'],round(float(x['quoteVolume'])/1e6,1))"
 curl -s "https://api.binance.com/api/v3/ticker/24hr?symbol=${SYM:-OUSDT}" | head -c 300; echo
 echo "--- делистинги (последние 6)"
-curl -s -H "User-Agent: Mozilla/5.0" "https://www.binance.com/bapi/composite/v1/public/cms/article/list/query?type=1&pageNo=1&pageSize=6&catalogId=161" | python3 -c "import sys,json,datetime as d;[print('DL',a['id'],d.datetime.utcfromtimestamp(a['releaseDate']/1000).strftime('%d.%m %H:%M UTC'),a['title'][:90]) for a in json.load(sys.stdin)['data']['catalogs'][0]['articles']]"
+curl -s -o /tmp/dl.json -w "DL http %{http_code}\n" -H "User-Agent: Mozilla/5.0" -H "lang: en" "https://www.binance.com/bapi/composite/v1/public/cms/article/list/query?type=1&pageNo=1&pageSize=6&catalogId=161"
+python3 -c "import json,datetime as d;[print('DL',a['id'],d.datetime.utcfromtimestamp(a['releaseDate']/1000).strftime('%d.%m %H:%M UTC'),a['title'][:90]) for a in json.load(open('/tmp/dl.json'))['data']['catalogs'][0]['articles']]" || head -c 300 /tmp/dl.json
+journalctl -u delta-delist --since "-4h" --no-pager 2>/dev/null | tail -15 || true
