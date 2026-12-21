@@ -1,0 +1,52 @@
+name: Pumps 2026 — conditional short
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt requests
+      - run: MODE=w3_prep python daily_edges.py
+      - uses: actions/upload-artifact@v4
+        with: {name: syms, path: results/daily_edges/w3_syms.txt}
+  wick:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with: {name: syms, path: /tmp/s}
+      - run: W3START=2025-12-01 W3SYMS=/tmp/s/w3_syms.txt MODE=pump3 SHARD=${{ matrix.shard }} NSHARDS=20 python daily_edges.py
+      - uses: actions/upload-artifact@v4
+        with: {name: "w${{ matrix.shard }}", path: "results/daily_edges/parts3/w${{ matrix.shard }}.csv.gz"}
+  combine:
+    needs: wick
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with: {pattern: "w*", path: results/daily_edges/parts3, merge-multiple: true}
+      - uses: actions/download-artifact@v4
+        with: {name: syms, path: results/daily_edges}
+      - run: W3TAG=_2026all MODE=pump3_combine python daily_edges.py
+      - run: |
+          git config user.name delta-bot; git config user.email delta-bot@users.noreply.github.com
+          git add -f results/daily_edges/pump3_2026all_all.csv.gz && git commit -m "pump3 run" || echo nothing
+          for i in 1 2 3 4 5; do git pull --rebase --autostash -q && git push && break; sleep 10; done

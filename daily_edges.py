@@ -253,6 +253,67 @@ def wick3_coin(sym):
     return out
 
 
+def pump3_coin(sym):
+    """Зеркало шпилек: свеча проколола вверх +X% от закрытия прошлой минуты → условный ордер на продажу (шорт)."""
+    parts = [x for x in (mins_month_v(sym, m) for m in Hst.months(W3START, dt.date(2026, 11, 30))) if x is not None]
+    if not parts:
+        return []
+    k = pd.concat(parts).drop_duplicates("t").sort_values("t").reset_index(drop=True)
+    t, o, h, l, c, qv = (k[x].to_numpy() for x in ("t", "o", "h", "l", "c", "qv"))
+    bt, bo, bl, bc = btc_1m()
+    n = len(k); out = []
+    vol60 = pd.Series(qv).rolling(60, min_periods=30).mean().shift(1).to_numpy()
+    turn24 = pd.Series(qv).rolling(1440, min_periods=600).sum().shift(1).to_numpy()
+    prev = np.r_[np.nan, c[:-1]]
+    for X in (5, 10):
+        lvl = prev * (1 + X / 100)
+        hit = np.nonzero(h >= lvl)[0]
+        last = -10**12
+        for i in hit:
+            if t[i] - last < 3600_000 or i < 1440:
+                continue
+            last = t[i]
+            base = max(lvl[i], o[i])
+            j = int(np.searchsorted(bt, t[i]))
+            btc_max = (bc[j] / bo[j] - 1) * 100 if j < len(bt) and bt[j] == t[i] else np.nan
+            row = {"symbol": sym, "t": int(t[i]), "X": X, "выше уровня %": (h[i] / lvl[i] - 1) * 100,
+                   "монета 24ч до %": (c[i - 1] / c[i - 1441] - 1) * 100,
+                   "объём минуты x": qv[i] / vol60[i] if vol60[i] > 0 else np.nan, "оборот 24ч $M": turn24[i] / 1e6,
+                   "BTC минута %": btc_max}
+            for fname, (e, fee, ok) in {"лимит": (base, 0.07, h[i] >= lvl[i] * 1.001), "условный": (base * 0.998, 0.1, True)}.items():
+                for Y, Z, T in ((4, 10, 60), (4, 10, 240), (10, 20, 240), (10, 20, 1440)):
+                    key = f"r {fname} t{Y}/s{Z}/{T}м"
+                    if not ok:
+                        row[key] = np.nan; continue
+                    end = min(n, i + T)
+                    hh, ll, cc = h[i:end], l[i:end], c[i:end]
+                    st = np.nonzero(hh[1:] >= e * (1 + Z / 100))[0] + 1
+                    tk = np.nonzero(ll[1:] <= e * (1 - Y / 100))[0] + 1
+                    a = st[0] if len(st) else 10**9; b = tk[0] if len(tk) else 10**9
+                    r = -Z if (a <= b and a < 10**9) else (Y if b < 10**9 else -(cc[-1] / e - 1) * 100)
+                    row[key] = r - fee
+            out.append(row)
+    return out
+
+
+def pump3():
+    k_, n_ = int(os.environ.get("SHARD", 0)), int(os.environ.get("NSHARDS", 1))
+    R = []
+    for s in w3_syms()[k_::n_]:
+        try:
+            r = pump3_coin(s); R += r; print(s, len(r), flush=True)
+        except Exception as e:  # noqa: BLE001
+            print(s, repr(e), file=sys.stderr, flush=True)
+    os.makedirs(f"{OUT}/parts3", exist_ok=True)
+    pd.DataFrame(R).to_csv(f"{OUT}/parts3/w{k_}.csv.gz", index=False)
+
+
+def pump3_combine():
+    A = pd.concat(pd.read_csv(f) for f in glob.glob(f"{OUT}/parts3/w*.csv.gz"))
+    A.to_csv(f"{OUT}/pump3{W3TAG}_all.csv.gz", index=False)
+    print(len(A))
+
+
 def wick3():
     k_, n_ = int(os.environ.get("SHARD", 0)), int(os.environ.get("NSHARDS", 1))
     R = []
@@ -405,4 +466,4 @@ def wick_combine():
 
 
 if __name__ == "__main__":
-    {"hours": hours, "wick": wick, "wick_combine": wick_combine, "wick2": wick2, "wick2_combine": wick2_combine, "wick3": wick3, "w3_prep": w3_prep, "wick3_combine": wick3_combine}[os.environ.get("MODE", "hours")]()
+    {"hours": hours, "wick": wick, "wick_combine": wick_combine, "wick2": wick2, "wick2_combine": wick2_combine, "wick3": wick3, "pump3": pump3, "pump3_combine": pump3_combine, "w3_prep": w3_prep, "wick3_combine": wick3_combine}[os.environ.get("MODE", "hours")]()
