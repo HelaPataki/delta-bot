@@ -1,0 +1,16 @@
+name: Migrations — fetch announcements (tokyo)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: [self-hosted, tokyo]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: PAT='swap|rebrand|migrat|redenominat|renam|ticker change|token split|contract address' NAME=migr CATS=49,48,161 /home/runner/venv/bin/python levtier_fetch.py
+      - run: |
+          git config user.name delta-bot; git config user.email delta-bot@users.noreply.github.com
+          git add -f results/levtier/migr.json && git commit -m "migr announcements" || echo nothing
+          for i in 1 2 3 4 5; do git pull --rebase --autostash -q && git push && break; sleep 10; done

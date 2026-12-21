@@ -6,7 +6,9 @@ import requests
 CMS = "https://www.binance.com/bapi/composite/v1/public/cms/article"
 OUT = "results/levtier"
 H = {"User-Agent": "Mozilla/5.0", "lang": "en"}
-PAT = re.compile(r"leverage|margin tier", re.I)
+PAT = re.compile(os.environ.get("PAT", r"leverage|margin tier"), re.I)
+NAME = os.environ.get("NAME", "announcements")
+CATS = tuple(int(x) for x in os.environ.get("CATS", "49,161,50,51,93,157,128").split(","))
 
 
 def get(path, **p):
@@ -25,7 +27,7 @@ def get(path, **p):
 def main():
     os.makedirs(OUT, exist_ok=True)
     rows = []
-    for cat in (49, 161, 50, 51, 93, 157, 128):
+    for cat in CATS:
         n = 0
         for page in range(1, 400):
             d = get("list/query", type=1, pageNo=page, pageSize=50, catalogId=cat)
@@ -40,12 +42,12 @@ def main():
         print("каталог", cat, "статей", n, "нашли всего", len(rows), flush=True)
     seen = set(); uniq = [r for r in rows if not (r["code"] in seen or seen.add(r["code"]))]
     for r in uniq:
-        if re.search(r"futures|usd.?s?-?m|perpetual", r["title"], re.I):
+        if True:
             d = get("detail/query", articleCode=r["code"]) or {}
             body = d.get("body") or d.get("content") or ""
             r["body"] = re.sub(r"<[^>]+>", " ", body if isinstance(body, str) else json.dumps(body, ensure_ascii=False))[:20000]
             time.sleep(0.5)
-    json.dump(uniq, open(f"{OUT}/announcements.json", "w"), ensure_ascii=False)
+    json.dump(uniq, open(f"{OUT}/{NAME}.json", "w"), ensure_ascii=False)
     print("уникальных", len(uniq), "с текстом", sum(1 for r in uniq if r.get("body")))
 
 
