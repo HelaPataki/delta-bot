@@ -1,16 +1,6 @@
 {
- "last_T": 1797811200,
+ "last_T": 1797825600,
  "orders": [],
- "shorts": [
-  {
-   "sym": "PHAUSDT",
-   "close_at": 1797897970,
-   "entry_t": 1797811271,
-   "entry": 0.0269,
-   "T": 1797811200,
-   "entry_bar": 1797811260,
-   "checked": 1797811320
-  }
- ],
+ "shorts": [],
  "longs": []
 }
