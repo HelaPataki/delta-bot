@@ -38,7 +38,7 @@ def main():
             continue
         typ = "ребрендинг" if re.search(r"rebrand|renam|ticker", t, re.I) else ("деноминация" if re.search(r"redenom|split", t, re.I) else "миграция")
         ev.append({"symbol": s, "pub": int(a["ts"]), "тип": typ, "title": t[:110]})
-    E = pd.DataFrame(ev).drop_duplicates(["symbol"]).sort_values("pub")
+    E = pd.DataFrame(ev).sort_values("pub").drop_duplicates(["symbol"])
     print("событий", len(E), E["тип"].value_counts().to_dict())
 
     def load(e):
