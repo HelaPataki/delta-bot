@@ -1,0 +1,50 @@
+name: Daily edges — hours and wicks
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  hours:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - run: MODE=hours python daily_edges.py
+      - uses: actions/upload-artifact@v4
+        with: {name: hours, path: results/daily_edges/hours_summary.md}
+  wick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - run: MODE=wick SHARD=${{ matrix.shard }} NSHARDS=10 python daily_edges.py
+      - uses: actions/upload-artifact@v4
+        with: {name: "w${{ matrix.shard }}", path: "results/daily_edges/parts/w${{ matrix.shard }}.csv.gz"}
+  combine:
+    needs: [hours, wick]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with: {name: hours, path: results/daily_edges}
+      - uses: actions/download-artifact@v4
+        with: {pattern: "w*", path: results/daily_edges/parts, merge-multiple: true}
+      - run: MODE=wick_combine python daily_edges.py
+      - run: |
+          git config user.name delta-bot; git config user.email delta-bot@users.noreply.github.com
+          git add results/daily_edges/*.md && git commit -m "daily_edges run" || echo nothing
+          for i in 1 2 3 4 5; do git pull --rebase -q && git push && break; sleep 10; done
