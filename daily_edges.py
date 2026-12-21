@@ -198,26 +198,9 @@ def w3_syms():
 
 def w3_prep():
     """Все USDT-перпы Binance, у которых капа по CoinGecko сейчас ≥ $20M."""
-    import requests
-    ex = requests.get("https://fapi.binance.com/fapi/v1/exchangeInfo", timeout=30).json()
-    perps = {x["symbol"]: x["baseAsset"] for x in ex["symbols"] if x.get("contractType") == "PERPETUAL" and x["quoteAsset"] == "USDT"}
-    caps = {}
-    for page in range(1, 12):
-        r = requests.get("https://api.coingecko.com/api/v3/coins/markets", params={"vs_currency": "usd", "order": "market_cap_desc", "per_page": 250, "page": page}, timeout=30)
-        if r.status_code == 429:
-            time.sleep(60); r = requests.get(r.url, timeout=30)
-        d = r.json()
-        for c in d:
-            if (c.get("market_cap") or 0) >= 20e6:
-                caps.setdefault(c["symbol"].upper(), c["market_cap"])
-        if not d or (d[-1].get("market_cap") or 0) < 20e6:
-            break
-        time.sleep(6)
-    out = []
-    for sym, base in perps.items():
-        b = re.sub(r"^1000+|^1M", "", base)
-        if (b in caps or base in caps) and sym not in ("BTCUSDT", "ETHUSDT", "USDCUSDT"):
-            out.append(sym)
+    caps = Hst.coingecko_mcaps(pages=8)
+    out = [x for x in Hst.list_symbols() if caps.get(Hst.base_asset(x), 0) >= 20e6 and x not in ("BTCUSDT", "ETHUSDT", "USDCUSDT")]
+    perps = out
     os.makedirs(OUT, exist_ok=True)
     open(f"{OUT}/w3_syms.txt", "w").write("\n".join(sorted(out)))
     print(len(perps), "перпов,", len(out), "с капой ≥ $20M")
