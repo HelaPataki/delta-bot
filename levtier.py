@@ -83,7 +83,7 @@ def main():
     E = events()
     print(len(E), E["группа"].value_counts().to_dict())
     cache, rows = {}, []
-    for e in E.itertuples(index=False):
+    for e in (type("E", (), d) for d in E.to_dict("records")):
         t = pd.Timestamp(e.pub, unit="ms")
         key = (e.symbol, t.strftime("%Y-%m"))
         if key not in cache:
@@ -97,7 +97,7 @@ def main():
         if i >= len(k) or i < 24:
             continue
         en = k.o[i]
-        r = {"symbol": e.symbol, "pub": e.pub, "группа": e.группа, "лимит позиции": e._asdict()["лимит позиции"], "до": e.before, "после": e.after,
+        r = {"symbol": e.symbol, "pub": e.pub, "группа": e.группа, "лимит позиции": getattr(e, "лимит позиции"), "до": e.before, "после": e.after,
              "уже вступило": e.already, "год": t.year, "24ч до %": (k.c[i - 1] / k.c[i - 25] - 1) * 100, "оборот 24ч $M": k.qv[i - 24:i].sum() / 1e6}
         bi = int(np.searchsorted(b.t.to_numpy(), e.pub, side="right"))
         for name, hrs in (("1д", 24), ("3д", 72), ("7д", 168)):
