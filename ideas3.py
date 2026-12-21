@@ -218,6 +218,56 @@ def interval():
     print("\n".join(L))
 
 
+def interval_short():
+    """Шорт после учащения выплат при минусовой ставке: стоп 25/40%, 3/5/7 дней, С ФАНДИНГОМ (шорт платит минусовой)
+    и с пропуском выплат ≤ −0,3% (как в боте: +|ставка| − 0,1%). Только события до 2026-11 (архив фандинга)."""
+    E = pd.read_csv(f"{OUT}/interval_raw.csv")
+    E = E[(E["стало ч"] < E["было ч"]) & (E["ставка %/8ч"] < 0)].copy()
+    d0, d1 = dt.date(2023, 12, 1), dt.date(2026, 12, 20)
+    rows = []
+
+    def one(s):
+        k = k1h(s, d0, d1); F = fund_hist(s)
+        out = []
+        if k is None or F is None:
+            return out
+        ot = k.open_time.to_numpy(); h, l, c, o = k.high.to_numpy(), k.low.to_numpy(), k.close.to_numpy(), k.open.to_numpy()
+        for r in E[E.symbol == s].to_dict("records"):
+            t0 = (int(r["t_seen"]) // H + 1) * H
+            i = int(np.searchsorted(ot, t0))
+            if i >= len(k) or ot[i] != t0:
+                continue
+            e = o[i]
+            res = {"symbol": s, "t0": t0, "год": pd.Timestamp(t0, unit="ms").year}
+            for sl in (25, 40):
+                for days in (3, 5, 7):
+                    seg = slice(i, min(i + days * 24, len(k)))
+                    hit = np.nonzero(h[seg] >= e * (1 + sl / 100))[0]
+                    if len(hit):
+                        r_, j = -sl, i + hit[0]
+                    else:
+                        r_, j = (1 - c[seg][-1] / e) * 100, min(i + days * 24, len(k)) - 1
+                    t_out = ot[j] + H
+                    fr = F[(F.t > t0) & (F.t <= t_out)].rate.to_numpy() * 100
+                    res[f"стоп {sl} · {days}д"] = r_ - 0.1 + fr.sum()
+                    bad = fr[fr <= -0.3]
+                    res[f"стоп {sl} · {days}д + пропуск"] = r_ - 0.1 + fr.sum() - bad.sum() - 0.1 * len(bad)
+            out.append(res)
+        return out
+    with ThreadPoolExecutor(8) as ex:
+        for part in ex.map(lambda s: _safe(one, s), E.symbol.unique()):
+            rows += part
+    R = pd.DataFrame(rows)
+    R.to_csv(f"{OUT}/interval_short.csv", index=False)
+    cols = [c for c in R.columns if c.startswith("стоп")]
+    g = R.groupby("год")[cols]
+    t = pd.concat({"средн": g.mean(), "медиана": g.median(), "в плюсе %": g.apply(lambda x: (x > 0).mean() * 100)}).round(2)
+    L = ["# 2б) Шорт после учащения выплат при минусовой ставке — с фандингом", "", interval_short.__doc__.strip(), "",
+         f"Событий: {len(R)}", "", t.T.to_markdown(), ""]
+    open(f"{OUT}/interval_short_summary.md", "w").write("\n".join(L))
+    print("\n".join(L))
+
+
 def _safe(f, s):
     try:
         return f(s)
@@ -227,4 +277,4 @@ def _safe(f, s):
 
 
 if __name__ == "__main__":
-    {"airdrop": airdrop, "interval": interval}[os.environ.get("MODE", "airdrop")]()
+    {"airdrop": airdrop, "interval": interval, "interval_short": interval_short}[os.environ.get("MODE", "airdrop")]()
