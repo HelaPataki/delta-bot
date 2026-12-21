@@ -12,3 +12,7 @@ jobs:
       - run: python3 levtier_fetch.py
       - uses: actions/upload-artifact@v4
         with: {name: ann, path: results/levtier/announcements.json}
+      - run: |
+          git config user.name delta-bot; git config user.email delta-bot@users.noreply.github.com
+          git add -f results/levtier/announcements.json && git commit -m "levtier announcements" || echo nothing
+          for i in 1 2 3 4 5; do git pull --rebase --autostash -q && git push && break; sleep 10; done
