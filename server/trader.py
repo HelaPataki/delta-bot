@@ -750,8 +750,20 @@ def manage(st, md_now):
             if not live_pos.get(p["sym"]):                      # закрылась на бирже (стоп / тейк / подвижный стоп)
                 cancel_algos(p["sym"])
                 fav = sgn * ((px or p["entry"]) / p["entry"] - 1) * 100
-                reason = ("безубыток" if p["be_done"] and abs(fav) < 1 else
-                          "тейк" if fav > 0 and p.get("tp") else "подвижный стоп" if fav > 0 else "стоп")
+                near = lambda lvl: bool(lvl) and bool(px) and abs(px / lvl - 1) < 0.02   # цена у стопа / тейка (±2%)
+                trail_on = p.get("trail") and p.get("max_fav", 0) >= p["trail"]["activate_pct"]
+                if p["be_done"] and abs(fav) < 1:
+                    reason = "безубыток"
+                elif near(p.get("tp")):
+                    reason = "тейк"
+                elif near(p.get("sl")):
+                    reason = "стоп"
+                elif trail_on and fav > 0:
+                    reason = "подвижный стоп"
+                else:                                         # 21.12: ни стоп, ни тейк — закрыли руками в приложении
+                    reason = "вручную"
+                    tg(f"🤖✋ {NAME.get(p['strat'], p['strat'])} · {p['sym']}: позиции на бирже нет, а стоп/тейк не сработали — "
+                       f"считаю закрытой вручную, слот свободен")
                 finish(st, p, reason)
                 continue
         if px is None:
