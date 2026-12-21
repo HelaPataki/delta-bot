@@ -109,13 +109,13 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     L = [__doc__.strip(), ""]
     btc, alts = prices()
-    altidx = (alts / alts.shift(1)).apply(np.log).median(axis=1).cumsum().apply(np.exp)   # медианный индекс альтов
+    altidx = np.exp(np.log(alts / alts.shift(1)).median(axis=1, skipna=True).fillna(0).cumsum())   # медианный индекс альтов
     # ---------- А: дневное предложение
     try:
         S = llama()
         S.to_csv(f"{OUT}/supply.csv")
         S = S[S.index >= "2021-01-01"].copy()
-        S["t"] = ((S.index + pd.Timedelta(days=1)).astype("int64") // 10**6)          # от закрытия дня (00:00 следующего)
+        S["t"] = [int((x + pd.Timedelta(days=1)).timestamp() * 1000) for x in S.index]   # от закрытия дня (00:00 следующего)
         for h, name in ((24, "+1д"), (72, "+3д"), (168, "+7д")):
             S[f"BTC {name}"] = [fwd(btc, t, h) for t in S.t]
             S[f"альты {name}"] = [fwd(altidx, t, h) for t in S.t]
@@ -135,10 +135,10 @@ def main():
     except Exception as e:  # noqa: BLE001
         L += [f"DefiLlama недоступен: {e}", ""]
     # ---------- Б: Whale Alert, точное время
-    W = whale()
+    W = pd.read_csv(f"{OUT}/whale_events.csv", parse_dates=["t"]) if os.path.exists(f"{OUT}/whale_events.csv") else whale()
     W.to_csv(f"{OUT}/whale_events.csv", index=False)
     if len(W):
-        W["t_ms"] = (W.t.dt.floor("h") + pd.Timedelta(hours=1)).astype("int64") // 10**6   # с открытия следующего часа
+        W["t_ms"] = [int((x.floor("h") + pd.Timedelta(hours=1)).timestamp() * 1000) for x in W.t]   # с открытия следующего часа
         for hh in (1, 4, 24, 72):
             W[f"BTC +{hh}ч"] = [fwd(btc, x, hh) for x in W.t_ms]
             W[f"альты +{hh}ч"] = [fwd(altidx, x, hh) for x in W.t_ms]
