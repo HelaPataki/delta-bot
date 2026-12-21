@@ -668,6 +668,17 @@ def finish(st, p, reason, exit_px=None):
     milestone30(st)
 
 
+CLOSE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "close_now.txt")
+
+
+def close_now():
+    """21.12: ручное закрытие по просьбе — id сигналов (стратегия:монета:время) в server/close_now.txt (в репозитории)."""
+    try:
+        return {x.strip() for x in open(CLOSE_FILE, encoding="utf-8") if x.strip() and not x.startswith("#")}
+    except OSError:
+        return set()
+
+
 def manage(st, md_now):
     now = time.time()
     # касания уровня (дельта-лонг)
@@ -748,6 +759,8 @@ def manage(st, md_now):
         fav = sgn * (px / p["entry"] - 1) * 100
         p["max_fav"] = max(p.get("max_fav", 0.0), fav)
         reason = "время" if now >= p["close_at"] else None
+        if not reason and p["id"] in close_now():
+            reason = "вручную"
         if not reason and p["strat"] == "шорт" and p["side"] == "SELL":
             if not p.get("nf") or now > p["nf"]:
                 p["nf"] = fund_next(p["sym"])[1]
