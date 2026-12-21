@@ -58,6 +58,11 @@ MAGIC PEOPLE WOO GALA DOGS BANANA PORTAL SIGN STORY PLUME RARE SAND AUCTION ENJ 
 WORDS = set("""bitcoin ethereum crypto market token tokens price people story magic world power solana chain sign render
 portal maker theta music space phoenix kernel origin nexus fusion matrix shell bonk hyper prime super""".split())
 DELIST = re.compile(r"delist|下架", re.I)
+# 21.12 (Анастасия): БУМАГА — лонг после новости об эирдропе Binance (results/ideas3/airdrop_long_summary.md).
+# Только запись в файл, без Telegram и без сделок. Итог (вход через 1 ч, стоп 20%, 3 дня, с фандингом) считаем по архиву
+# при разборе ≈ 21.01.2027.
+AIR, AIRBIN = re.compile(r"airdrop|空投|hodler", re.I), re.compile(r"binance|币安|alpha", re.I)
+AIR_CSV = os.path.join(DATA, "airdrop_paper.csv")
 S = requests.Session(); S.headers.update(UA)
 
 
@@ -224,6 +229,45 @@ def pattern(b, nm):
     return re.compile("|".join(ps))
 
 
+def perps(st):
+    if time.time() - st.get("perps_t", 0) > 6 * H or not st.get("perps"):
+        info = get("/fapi/v1/exchangeInfo")
+        if info:
+            st["perps"] = sorted(x["symbol"] for x in info["symbols"] if x.get("status") == "TRADING"
+                                 and x.get("contractType") == "PERPETUAL" and x["symbol"].endswith("USDT")
+                                 and x["symbol"] not in TRADFI)
+            st["perps_t"] = time.time()
+    return set(st.get("perps", []))
+
+
+def airdrop_paper(st, rows):
+    P = None
+    seen = st.setdefault("air_seen", {})
+    for r in rows:
+        if not str(r.get("src", "")).startswith("tg:"):
+            continue
+        tx = r["text"]
+        if not (AIR.search(tx) and AIRBIN.search(tx)):
+            continue
+        P = P if P is not None else perps(st)
+        for tk in set(re.findall(r"[\(（]\s*([A-Za-z0-9]{1,15})\s*[\)）]", tx)):
+            sym = next((p_ + tk.upper() + "USDT" for p_ in ("", "1000", "1000000") if p_ + tk.upper() + "USDT" in P), None)
+            if not sym or time.time() - seen.get(sym, 0) < 3 * D:
+                continue
+            seen[sym] = time.time()
+            j = get("/fapi/v1/premiumIndex", {"symbol": sym}) or {}
+            new = not os.path.exists(AIR_CSV)
+            with open(AIR_CSV, "a") as f:
+                if new:
+                    f.write("пост (UTC),заметил (UTC),монета,цена сейчас,ставка фандинга %,канал,пост\n")
+                txt = tx[:200].replace('"', "'").replace("\n", " ")
+                f.write(f"{time.strftime('%Y-%m-%d %H:%M', time.gmtime(r['t']))},{time.strftime('%Y-%m-%d %H:%M', time.gmtime())},"
+                        f"{sym},{j.get('markPrice', '')},{float(j.get('lastFundingRate') or 0) * 100:.4f},{r['src']},\"{txt}\"\n")
+            log("новости: эирдроп (бумага)", sym, txt[:80])
+    for k_ in [k_ for k_, v in seen.items() if time.time() - v > 7 * D]:
+        seen.pop(k_)
+
+
 def daily_check(st, day_end):
     """day_end — 00:00 UTC (unix-сек) только что закрывшихся суток."""
     t0 = day_end - D
@@ -302,6 +346,10 @@ def main():
                     log(f"новости: сайты СМИ — статей {len(sm)}, {time.time() - t1:.0f} с")
             st["warm"] = True
             add_posts(rows)
+            try:
+                airdrop_paper(st, rows)
+            except Exception:  # noqa: BLE001
+                log(traceback.format_exc())
             day_end = int(now // D * D)
             if st.get("done_day") != day_end and now - day_end >= 20:
                 if now - day_end <= LATE_H * H:
