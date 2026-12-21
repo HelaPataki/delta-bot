@@ -38,17 +38,18 @@ def gdelt(a, b):
             print("gdelt", r.status_code, r.text[:100])
         except Exception as e:  # noqa: BLE001
             print("gdelt", e)
-        time.sleep(8 * (i + 1))
+        time.sleep(20 * (i + 1))
     return []
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
     arts = []
-    for w0 in pd.date_range("2023-07-01", "2026-12-20", freq="10D"):
-        w1 = w0 + pd.Timedelta(days=10)
+    for w0 in pd.date_range("2023-07-01", "2026-12-20", freq="30D"):
+        w1 = w0 + pd.Timedelta(days=30)
         arts += gdelt(w0.strftime("%Y%m%d%H%M%S"), w1.strftime("%Y%m%d%H%M%S"))
-        time.sleep(5)
+        print(w0.date(), len(arts), flush=True)
+        time.sleep(12)
     A = pd.DataFrame(arts).drop_duplicates("url")
     A.to_csv(f"{OUT}/gdelt_articles.csv.gz", index=False)
     print("статей", len(A))
