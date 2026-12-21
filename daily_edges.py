@@ -131,13 +131,14 @@ YS2, ZS2, TS2 = (2, 4), (5, 10), (15, 60, 240)
 
 
 def wick2_coin(sym):
-    parts = [x for x in (mins_month(sym, m) for m in Hst.months(dt.date(2025, 1, 1), dt.date(2026, 11, 30))) if x is not None]
+    d0 = dt.date.fromisoformat(os.environ.get("WSTART", "2025-01-01"))
+    parts = [x for x in (mins_month(sym, m) for m in Hst.months(d0, dt.date(2026, 11, 30))) if x is not None]
     if not parts:
         return []
     k = pd.concat(parts).drop_duplicates("t").sort_values("t").reset_index(drop=True)
     t, o, h, l, c = (k[x].to_numpy() for x in ("t", "o", "h", "l", "c"))
     n = len(k); out = []
-    for X in XS:
+    for X in [int(x) for x in os.environ.get("WX", "3,5,8").split(",")]:
         lvl = np.r_[np.nan, c[:-1]] * (1 - X / 100)
         for fname, (kind, par) in FILLS.items():
             if kind == "lim":
@@ -213,9 +214,9 @@ def wick2_combine():
         for v in g.sort_values("t").r:
             cur = cur + 1 if v < 0 else 0; streak = max(streak, cur)
         eq, dd = compound(g)
-        rows.append({**dict(zip(keys, key)), "сделок": len(g), "в день": round(len(g) / 700, 1),
+        rows.append({**dict(zip(keys, key)), "сделок": len(g), "в день": round(len(g) / max(1, (g.t.max() - g.t.min()) / 86_400_000), 1),
                      "средняя %": round(g.r.mean(), 3), "в плюсе %": round((g.r > 0).mean() * 100),
-                     "2025": round(g[g["год"] == 2025].r.mean(), 3), "2026": round(g[g["год"] == 2026].r.mean(), 3),
+                     **{str(y): f"{g[g['год'] == y].r.mean():+.2f} ({(g['год'] == y).sum()})" for y in sorted(A["год"].unique())},
                      "мес в плюсе": f"{(m > 0).sum()}/{len(m)}", "худший мес %": round(m.min(), 1),
                      "убытков подряд": streak, "$100 → (1/8 ×2, ≤4)": round(eq), "просадка %": round(dd)})
     T = pd.DataFrame(rows).sort_values("средняя %", ascending=False)

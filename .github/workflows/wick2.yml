@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: pip install -r requirements.txt
-      - run: MODE=wick2 SHARD=${{ matrix.shard }} NSHARDS=10 python daily_edges.py
+      - run: WSTART=2021-01-01 WX=5 MODE=wick2 SHARD=${{ matrix.shard }} NSHARDS=10 python daily_edges.py
       - uses: actions/upload-artifact@v4
         with: {name: "w${{ matrix.shard }}", path: "results/daily_edges/parts2/w${{ matrix.shard }}.csv.gz"}
   combine:
@@ -33,5 +33,5 @@ jobs:
       - run: MODE=wick2_combine python daily_edges.py
       - run: |
           git config user.name delta-bot; git config user.email delta-bot@users.noreply.github.com
-          git add results/daily_edges/wick2_summary.md results/daily_edges/wick2_table.csv && git commit -m "wick2 run" || echo nothing
+          cp results/daily_edges/wick2_summary.md results/daily_edges/wick2_2021_summary.md; cp results/daily_edges/wick2_table.csv results/daily_edges/wick2_2021_table.csv; git add results/daily_edges/wick2_2021_summary.md results/daily_edges/wick2_2021_table.csv && git commit -m "wick2 run" || echo nothing
           for i in 1 2 3 4 5; do git pull --rebase -q && git push && break; sleep 10; done
