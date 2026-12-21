@@ -42,7 +42,7 @@ def gdelt(a, b):
     return []
 
 
-def main():
+def fetch():
     os.makedirs(OUT, exist_ok=True)
     arts = []
     for w0 in pd.date_range("2023-07-01", "2026-12-20", freq="30D"):
@@ -53,6 +53,10 @@ def main():
     A = pd.DataFrame(arts).drop_duplicates("url")
     A.to_csv(f"{OUT}/gdelt_articles.csv.gz", index=False)
     print("статей", len(A))
+
+
+def main():
+    A = pd.read_csv(f"{OUT}/gdelt_articles.csv.gz")
     perps = set(Hst.list_symbols())
     cl = requests.get("https://api.coingecko.com/api/v3/coins/list", timeout=60).json()
     caps = Hst.coingecko_mcaps(pages=6)
@@ -123,4 +127,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    {"fetch": fetch, "analyze": main}[os.environ.get("MODE", "analyze")]()

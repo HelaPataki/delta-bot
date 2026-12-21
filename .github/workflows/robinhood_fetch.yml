@@ -1,0 +1,17 @@
+name: Robinhood — GDELT fetch (tokyo)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: [self-hosted, tokyo]
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: timeout 20 curl -s -o /dev/null -w "gdelt probe %{http_code} %{time_total}\n" "https://api.gdeltproject.org/api/v2/doc/doc?query=robinhood%20lists&mode=artlist&format=json&maxrecords=5" || echo probe failed
+      - run: MODE=fetch python3 robinhood.py
+      - run: |
+          git config user.name delta-bot; git config user.email delta-bot@users.noreply.github.com
+          git add -f results/robinhood/gdelt_articles.csv.gz && git commit -m "robinhood gdelt" || echo nothing
+          for i in 1 2 3 4 5; do git pull --rebase --autostash -q && git push && break; sleep 10; done
