@@ -1,4 +1,3 @@
-Dec 12 05:38:43 delta-bot python[293284]: 12.12 07:38:43 стакан: websocket подключён
 Dec 13 06:39:13 delta-bot python[293284]: 13.12 08:39:13 стакан: Binance просит притормозить 429
 Dec 14 11:27:57 delta-bot python[369091]: 14.12 13:27:57 стакан: websocket подключён
 Dec 14 11:28:17 delta-bot python[370210]: 14.12 13:28:17 стакан: websocket подключён
@@ -58,3 +57,4 @@ Dec 20 14:29:34 delta-bot python[680738]: 20.12 16:29:34 стакан: websocket
 Dec 21 02:23:40 delta-bot python[680738]: 21.12 04:23:40 стакан: ошибка запроса /fapi/v1/depth HTTPSConnectionPool(host='fapi.binance.com', port=443): Read timed out. (read timeout=15)
 Dec 21 06:29:20 delta-bot python[708859]: 21.12 08:29:20 стакан: websocket подключён
 Dec 21 09:25:43 delta-bot python[715008]: 21.12 11:25:43 стакан: websocket подключён
+Dec 21 18:28:50 delta-bot python[732279]: 21.12 20:28:50 стакан: websocket подключён
