@@ -94,6 +94,10 @@ def warn_paper(st, mk):
         if first:
             continue
         new = f - set(prev.get(m["market"], []))
+        seen = st.setdefault("warn_seen", {})                 # 21.12: флажок мигает (KAVA вкл/выкл каждые минуты) —
+        new = {x for x in new if now - seen.get(f"{m['market']}:{x}", 0) > 24 * H}   # повтор того же флажка за 24 ч не пишем
+        for x in new:
+            seen[f"{m['market']}:{x}"] = now
         if not new:
             continue
         base = m["market"][4:]
@@ -107,6 +111,7 @@ def warn_paper(st, mk):
                                                "t": int(now), "p0": float(j["price"]), "px": {}})
         log("upbit-флажок", m["market"], sorted(new), sym)
     st["flags"] = cur
+    st["warn_seen"] = {k: v for k, v in st.get("warn_seen", {}).items() if now - v < 7 * 24 * H}
     for w in list(st.get("warn_open", [])):
         for hh in WARN_H:
             if str(hh) not in w["px"] and now >= w["t"] + hh * H:
