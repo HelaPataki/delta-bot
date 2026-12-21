@@ -33,5 +33,5 @@ jobs:
       - run: MODE=wick2_combine python daily_edges.py
       - run: |
           git config user.name delta-bot; git config user.email delta-bot@users.noreply.github.com
-          cp results/daily_edges/wick2_summary.md results/daily_edges/wick2_2021_summary.md; cp results/daily_edges/wick2_table.csv results/daily_edges/wick2_2021_table.csv; git add results/daily_edges/wick2_2021_summary.md results/daily_edges/wick2_2021_table.csv && git commit -m "wick2 run" || echo nothing
-          for i in 1 2 3 4 5; do git pull --rebase -q && git push && break; sleep 10; done
+          mv results/daily_edges/wick2_summary.md results/daily_edges/wick2_2021_summary.md; mv results/daily_edges/wick2_table.csv results/daily_edges/wick2_2021_table.csv; git checkout -- results/daily_edges 2>/dev/null; git add results/daily_edges/wick2_2021_summary.md results/daily_edges/wick2_2021_table.csv && git commit -m "wick2 run" || echo nothing
+          for i in 1 2 3 4 5; do git pull --rebase --autostash -q && git push && break; sleep 10; done
