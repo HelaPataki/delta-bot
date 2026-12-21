@@ -173,10 +173,13 @@ def interval_events(sym):
 
 
 def interval():
-    syms = [s for s in Hst.list_symbols() if s.endswith("USDT")]
-    with ThreadPoolExecutor(12) as ex:
-        ev = [e for part in ex.map(lambda s: _safe(interval_events, s), syms) for e in part]
-    E = pd.DataFrame(ev)
+    if os.path.exists(f"{OUT}/interval_raw.csv"):
+        E = pd.read_csv(f"{OUT}/interval_raw.csv")
+    else:
+        syms = [s for s in Hst.list_symbols() if s.endswith("USDT")]
+        with ThreadPoolExecutor(12) as ex:
+            ev = [e for part in ex.map(lambda s: _safe(interval_events, s), syms) for e in part]
+        E = pd.DataFrame(ev)
     print("переходов интервала:", len(E), flush=True)
     E.to_csv(f"{OUT}/interval_raw.csv", index=False)
     d0, d1 = dt.date(2023, 12, 1), dt.date(2026, 12, 20)
@@ -187,16 +190,16 @@ def interval():
         out = []
         if k is None:
             return out
-        for r in E[E.symbol == s].itertuples():
-            t0 = (r.t_seen // H + 1) * H
+        for r in E[E.symbol == s].to_dict("records"):
+            t0 = (int(r["t_seen"]) // H + 1) * H
             st = path_stats(k, t0, -1)
             if st:
-                out.append({**r._asdict(), **{x: y for x, y in st.items() if x.startswith("цена")}})
+                out.append({**r, **{x: y for x, y in st.items() if x.startswith("цена")}})
         return out
     with ThreadPoolExecutor(8) as ex:
         for part in ex.map(lambda s: _safe(one, s), E.symbol.unique()):
             rows += part
-    R = pd.DataFrame(rows).drop(columns=["Index"], errors="ignore")
+    R = pd.DataFrame(rows)
     R["переход"] = R["было ч"].astype(int).astype(str) + " → " + R["стало ч"].astype(int).astype(str) + " ч"
     R["знак"] = np.where(R["ставка %/8ч"] < 0, "ставка минус (шорты платят)", "ставка плюс (лонги платят)")
     R["год"] = pd.to_datetime(R.t_seen, unit="ms").dt.year
