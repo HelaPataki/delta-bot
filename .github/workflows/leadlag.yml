@@ -1,0 +1,38 @@
+name: Lead-lag BTC -> alts
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  shard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - run: W3SYMS=results/daily_edges/w3_syms.txt MODE=shard SHARD=${{ matrix.shard }} NSHARDS=20 python leadlag.py
+      - uses: actions/upload-artifact@v4
+        with: {name: "p${{ matrix.shard }}", path: "results/leadlag/parts/p${{ matrix.shard }}.csv.gz"}
+  combine:
+    needs: shard
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt tabulate
+      - uses: actions/download-artifact@v4
+        with: {pattern: "p*", path: results/leadlag/parts, merge-multiple: true}
+      - run: MODE=combine python leadlag.py
+      - run: |
+          git config user.name delta-bot; git config user.email delta-bot@users.noreply.github.com
+          tar czf /tmp/ll.tgz results/leadlag/parts && mkdir -p results/leadlag && python -c "import pandas as pd,glob;pd.concat(pd.read_csv(f) for f in glob.glob('results/leadlag/parts/*.gz')).to_csv('results/leadlag/leadlag_all.csv.gz',index=False)"
+          git add -f results/leadlag/leadlag_summary.md results/leadlag/leadlag_all.csv.gz && git commit -m "leadlag run" || echo nothing
+          for i in 1 2 3 4 5; do git pull --rebase --autostash -q && git push && break; sleep 10; done
