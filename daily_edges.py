@@ -11,6 +11,8 @@ MODE=hours | wick (шардами: SHARD/NSHARDS) | wick_combine
 """
 import datetime as dt
 import glob
+import re
+import time
 import os
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -185,18 +187,52 @@ def mins_month_v(sym, m):
 
 
 _BTC = {}
+W3START = dt.date.fromisoformat(os.environ.get("W3START", "2021-01-01"))
+W3TAG = os.environ.get("W3TAG", "")
+
+
+def w3_syms():
+    f = os.environ.get("W3SYMS")
+    return open(f).read().split() if f else WICK
+
+
+def w3_prep():
+    """Все USDT-перпы Binance, у которых капа по CoinGecko сейчас ≥ $20M."""
+    import requests
+    ex = requests.get("https://fapi.binance.com/fapi/v1/exchangeInfo", timeout=30).json()
+    perps = {x["symbol"]: x["baseAsset"] for x in ex["symbols"] if x.get("contractType") == "PERPETUAL" and x["quoteAsset"] == "USDT"}
+    caps = {}
+    for page in range(1, 12):
+        r = requests.get("https://api.coingecko.com/api/v3/coins/markets", params={"vs_currency": "usd", "order": "market_cap_desc", "per_page": 250, "page": page}, timeout=30)
+        if r.status_code == 429:
+            time.sleep(60); r = requests.get(r.url, timeout=30)
+        d = r.json()
+        for c in d:
+            if (c.get("market_cap") or 0) >= 20e6:
+                caps.setdefault(c["symbol"].upper(), c["market_cap"])
+        if not d or (d[-1].get("market_cap") or 0) < 20e6:
+            break
+        time.sleep(6)
+    out = []
+    for sym, base in perps.items():
+        b = re.sub(r"^1000+|^1M", "", base)
+        if (b in caps or base in caps) and sym not in ("BTCUSDT", "ETHUSDT", "USDCUSDT"):
+            out.append(sym)
+    os.makedirs(OUT, exist_ok=True)
+    open(f"{OUT}/w3_syms.txt", "w").write("\n".join(sorted(out)))
+    print(len(perps), "перпов,", len(out), "с капой ≥ $20M")
 
 
 def btc_1m():
     if "k" not in _BTC:
-        parts = [x for x in (mins_month_v("BTCUSDT", m) for m in Hst.months(dt.date(2021, 1, 1), dt.date(2026, 11, 30))) if x is not None]
+        parts = [x for x in (mins_month_v("BTCUSDT", m) for m in Hst.months(W3START, dt.date(2026, 11, 30))) if x is not None]
         k = pd.concat(parts).drop_duplicates("t").sort_values("t").reset_index(drop=True)
         _BTC["k"] = (k.t.to_numpy(), k.o.to_numpy(), k.l.to_numpy(), k.c.to_numpy())
     return _BTC["k"]
 
 
 def wick3_coin(sym):
-    parts = [x for x in (mins_month_v(sym, m) for m in Hst.months(dt.date(2021, 1, 1), dt.date(2026, 11, 30))) if x is not None]
+    parts = [x for x in (mins_month_v(sym, m) for m in Hst.months(W3START, dt.date(2026, 11, 30))) if x is not None]
     if not parts:
         return []
     k = pd.concat(parts).drop_duplicates("t").sort_values("t").reset_index(drop=True)
@@ -237,7 +273,7 @@ def wick3_coin(sym):
 def wick3():
     k_, n_ = int(os.environ.get("SHARD", 0)), int(os.environ.get("NSHARDS", 1))
     R = []
-    for s in WICK[k_::n_]:
+    for s in w3_syms()[k_::n_]:
         try:
             r = wick3_coin(s); R += r; print(s, len(r), flush=True)
         except Exception as e:  # noqa: BLE001
@@ -286,15 +322,15 @@ def wick3_combine():
                             "сделок в проверке": int((te["_g"] == best).sum()),
                             "по годам 2024/25/26": " / ".join(f"{te[(te['_g'] == best) & (te['год'] == y)]['r условный'].mean():+.2f}" for y in (2024, 2025, 2026))})
     L[8:8] = ["## Итог: оставить только лучшую группу (выбрана по 2021–23, условный ордер)", "", pd.DataFrame(verdict).to_markdown(index=False), ""]
-    A.drop(columns="_g").to_csv(f"{OUT}/wick3_all.csv.gz", index=False)
-    open(f"{OUT}/wick3_summary.md", "w").write("\n".join(L))
+    A.drop(columns="_g").to_csv(f"{OUT}/wick3{W3TAG}_all.csv.gz", index=False)
+    open(f"{OUT}/wick3{W3TAG}_summary.md", "w").write("\n".join(L))
     print("\n".join(L[:30]))
 
 
 def wick2():
     k_, n_ = int(os.environ.get("SHARD", 0)), int(os.environ.get("NSHARDS", 1))
     R = []
-    for s in WICK[k_::n_]:
+    for s in w3_syms()[k_::n_]:
         try:
             r = wick2_coin(s); R += r; print(s, len(r), flush=True)
         except Exception as e:  # noqa: BLE001
@@ -386,4 +422,4 @@ def wick_combine():
 
 
 if __name__ == "__main__":
-    {"hours": hours, "wick": wick, "wick_combine": wick_combine, "wick2": wick2, "wick2_combine": wick2_combine, "wick3": wick3, "wick3_combine": wick3_combine}[os.environ.get("MODE", "hours")]()
+    {"hours": hours, "wick": wick, "wick_combine": wick_combine, "wick2": wick2, "wick2_combine": wick2_combine, "wick3": wick3, "w3_prep": w3_prep, "wick3_combine": wick3_combine}[os.environ.get("MODE", "hours")]()
