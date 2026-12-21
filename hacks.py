@@ -20,13 +20,13 @@ import pump_life as PL
 OUT = "results/hacks"
 
 
-def daily(sym):
+def daily(sym, d0=dt.date(2020, 1, 1), d1=dt.date(2026, 11, 30)):
     parts = []
-    for m in Hst.months(dt.date(2020, 1, 1), dt.date(2026, 11, 30)):
+    for m in Hst.months(max(d0, dt.date(2020, 1, 1)), min(d1, dt.date(2026, 11, 30))):
         f = PL.zip_csv(f"{Hst.ARCHIVE}/data/futures/um/monthly/klines/{sym}/1d/{sym}-1d-{m:%Y-%m}.zip")
         if f is not None:
             parts.append(f)
-    for d in pd.date_range("2026-12-01", "2026-12-20"):
+    for d in (pd.date_range("2026-12-01", "2026-12-20") if d1 >= dt.date(2026, 12, 1) else []):
         f = PL.zip_csv(f"{Hst.ARCHIVE}/data/futures/um/daily/klines/{sym}/1d/{sym}-1d-{d:%Y-%m-%d}.zip")
         if f is not None:
             parts.append(f)
@@ -74,12 +74,15 @@ def main():
                 break
     E = pd.DataFrame(rows).drop_duplicates(["perp", "date"])
     print("с перпом Binance", len(E))
-    btc = daily("BTCUSDT")
-    cache, R = {}, []
-    for e in E.to_dict("records"):
-        if e["perp"] not in cache:
-            cache[e["perp"]] = daily(e["perp"])
-        k = cache[e["perp"]]
+    from concurrent.futures import ThreadPoolExecutor
+    btc = daily("BTCUSDT", dt.date(2020, 1, 1), dt.date(2026, 12, 31))
+    recs = E.to_dict("records")
+    def load(e):
+        return daily(e["perp"], e["date"] - dt.timedelta(days=10), e["date"] + dt.timedelta(days=20))
+    with ThreadPoolExecutor(12) as ex:
+        ks = list(ex.map(load, recs))
+    R = []
+    for e, k in zip(recs, ks):
         if k is None:
             continue
         idx = np.nonzero(k.d.to_numpy() == e["date"])[0]
