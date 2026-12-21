@@ -49,7 +49,7 @@ def fetch():
         w1 = w0 + pd.Timedelta(days=30)
         arts += gdelt(w0.strftime("%Y%m%d%H%M%S"), w1.strftime("%Y%m%d%H%M%S"))
         print(w0.date(), len(arts), flush=True)
-        time.sleep(12)
+        time.sleep(6)
     A = pd.DataFrame(arts).drop_duplicates("url")
     A.to_csv(f"{OUT}/gdelt_articles.csv.gz", index=False)
     print("статей", len(A))
