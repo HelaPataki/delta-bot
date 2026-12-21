@@ -116,6 +116,10 @@ def scan(T, snap):
     for s in neg:
         sf = LV.short_feats(fb[s], ob[s], T, hrs.get(s, 8))
         c = feats[s]
+        if LV.is_short(c, sf) and hrs.get(s, 8) >= 8:
+            # 21.12 (Анастасия): монеты с выплатами раз в 8 ч не берём — на истории слабее во всех периодах (short_feat)
+            log(f"bsignals: шорт {s} пропущен — выплаты фандинга раз в 8 ч")
+            continue
         if LV.is_short(c, sf):
             rows.append({"сторона": "шорт", "монета": s, "цена закрытия": c["close"], "фандинг 24ч %": LV.rnd(sf["fund24"], 3),
                          "OI 24ч %": LV.rnd(sf["oi_chg24"], 1), "цена 24ч %": LV.rnd(c["px24"]),
