@@ -1,0 +1,14 @@
+name: Leverage tiers — fetch announcements (tokyo)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: [self-hosted, tokyo]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 levtier_fetch.py
+      - uses: actions/upload-artifact@v4
+        with: {name: ann, path: results/levtier/announcements.json}
