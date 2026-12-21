@@ -174,6 +174,123 @@ def wick2_coin(sym):
     return out
 
 
+# 2в) признаки для отбора (X = 5%, тейк 4%, стоп 10%, 60 мин; исполнение — лимит −0,1% и условный +0,2%)
+def mins_month_v(sym, m):
+    f = PL.zip_csv(f"{Hst.ARCHIVE}/data/futures/um/monthly/klines/{sym}/1m/{sym}-1m-{m:%Y-%m}.zip")
+    if f is None:
+        return None
+    f = f[pd.to_numeric(f.iloc[:, 0], errors="coerce").notna()].iloc[:, [0, 1, 2, 3, 4, 7]].astype(float)
+    f.columns = ["t", "o", "h", "l", "c", "qv"]
+    return f
+
+
+_BTC = {}
+
+
+def btc_1m():
+    if "k" not in _BTC:
+        parts = [x for x in (mins_month_v("BTCUSDT", m) for m in Hst.months(dt.date(2021, 1, 1), dt.date(2026, 11, 30))) if x is not None]
+        k = pd.concat(parts).drop_duplicates("t").sort_values("t").reset_index(drop=True)
+        _BTC["k"] = (k.t.to_numpy(), k.o.to_numpy(), k.l.to_numpy(), k.c.to_numpy())
+    return _BTC["k"]
+
+
+def wick3_coin(sym):
+    parts = [x for x in (mins_month_v(sym, m) for m in Hst.months(dt.date(2021, 1, 1), dt.date(2026, 11, 30))) if x is not None]
+    if not parts:
+        return []
+    k = pd.concat(parts).drop_duplicates("t").sort_values("t").reset_index(drop=True)
+    t, o, h, l, c, qv = (k[x].to_numpy() for x in ("t", "o", "h", "l", "c", "qv"))
+    bt, bo, bl, bc = btc_1m()
+    n = len(k); out = []
+    X, Y, Z, T = 5, 4, 10, 60
+    lvl = np.r_[np.nan, c[:-1]] * (1 - X / 100)
+    hit = np.nonzero(l <= lvl)[0]
+    vol60 = pd.Series(qv).rolling(60, min_periods=30).mean().shift(1).to_numpy()
+    turn24 = pd.Series(qv).rolling(1440, min_periods=600).sum().shift(1).to_numpy()
+    last = -10**12
+    for i in hit:
+        if t[i] - last < 3600_000 or i < 1440:
+            continue
+        last = t[i]
+        base = min(lvl[i], o[i])
+        j = int(np.searchsorted(bt, t[i]))
+        btc_min = (bl[j] / bo[j] - 1) * 100 if j < len(bt) and bt[j] == t[i] else np.nan
+        btc_1h = (bo[j] / bc[max(0, j - 60)] - 1) * 100 if j < len(bt) and j >= 60 else np.nan
+        row = {"symbol": sym, "t": int(t[i]), "глубина %": (l[i] / lvl[i] - 1) * 100,
+               "монета 1ч до %": (c[i - 1] / c[max(0, i - 61)] - 1) * 100, "монета 24ч до %": (c[i - 1] / c[i - 1441] - 1) * 100,
+               "объём минуты x": qv[i] / vol60[i] if vol60[i] > 0 else np.nan, "оборот 24ч $M": turn24[i] / 1e6,
+               "BTC минута min %": btc_min, "BTC 1ч до %": btc_1h, "час UTC": pd.Timestamp(int(t[i]), unit="ms").hour}
+        for fname, (e, fee, ok) in {"лимит": (base, 0.07, l[i] <= lvl[i] * 0.999), "условный": (base * 1.002, 0.1, True)}.items():
+            if not ok:
+                row[f"r {fname}"] = np.nan; continue
+            end = min(n, i + T)
+            hh, ll, cc = h[i:end], l[i:end], c[i:end]
+            st = np.nonzero(ll <= e * (1 - Z / 100))[0]; tk = np.nonzero(hh[1:] >= e * (1 + Y / 100))[0] + 1
+            a = st[0] if len(st) else 10**9; b = tk[0] if len(tk) else 10**9
+            r = -Z if (a <= b and a < 10**9) else (Y if b < 10**9 else (cc[-1] / e - 1) * 100)
+            row[f"r {fname}"] = r - fee
+        out.append(row)
+    return out
+
+
+def wick3():
+    k_, n_ = int(os.environ.get("SHARD", 0)), int(os.environ.get("NSHARDS", 1))
+    R = []
+    for s in WICK[k_::n_]:
+        try:
+            r = wick3_coin(s); R += r; print(s, len(r), flush=True)
+        except Exception as e:  # noqa: BLE001
+            print(s, repr(e), file=sys.stderr, flush=True)
+    os.makedirs(f"{OUT}/parts3", exist_ok=True)
+    pd.DataFrame(R).to_csv(f"{OUT}/parts3/w{k_}.csv.gz", index=False)
+
+
+def wick3_combine():
+    A = pd.concat(pd.read_csv(f) for f in glob.glob(f"{OUT}/parts3/w*.csv.gz")).sort_values("t").reset_index(drop=True)
+    tm = A.t.to_numpy()
+    A["шпилек рядом (±5 мин)"] = [int(((tm >= x - 300_000) & (tm <= x + 300_000)).sum() - 1) for x in tm]
+    A["год"] = pd.to_datetime(A.t, unit="ms").dt.year
+    A["выборка"] = np.where(A["год"] <= 2023, "подбор 2021–23", "проверка 2024–26")
+    feats = ["глубина %", "монета 1ч до %", "монета 24ч до %", "объём минуты x", "оборот 24ч $M", "BTC минута min %",
+             "BTC 1ч до %", "шпилек рядом (±5 мин)", "час UTC"]
+    L = ["# 2в) Шпильки: условия отбора монет/моментов", "",
+         "Ордер −5% от закрытия прошлой минуты, тейк +4%, стоп −10%, 60 мин. «лимит» — исполнен, если цена ушла ниже ещё на 0,1%;",
+         "«условный» — по уровню +0,2% проскальзывания, комиссия 0,1%. Группы (терции) задаём по 2021–2023, проверяем на 2024–2026.",
+         "Признаки — только то, что известно в момент исполнения (шпилек рядом — включая 5 мин после: для живого бота это не",
+         "годится напрямую, смотреть как подсказку).", "",
+         "Без отбора: " + "; ".join(f"{s_}: {len(g)} сделок, лимит {g['r лимит'].mean():+.2f}%, условный {g['r условный'].mean():+.2f}%"
+                                    for s_, g in A.groupby("выборка")), ""]
+    verdict = []
+    for f in feats:
+        tr = A[A["выборка"] == "подбор 2021–23"][f].dropna()
+        if f == "шпилек рядом (±5 мин)":
+            grp = A[f].map(lambda v: "0" if v == 0 else ("1–2" if v <= 2 else "3+"))
+        elif f == "час UTC":
+            grp = A[f].map(lambda v: f"{(v // 6) * 6:02d}–{(v // 6) * 6 + 5:02d}")
+        else:
+            q1, q2 = tr.quantile([1 / 3, 2 / 3])
+            grp = A[f].map(lambda v: "нет" if pd.isna(v) else (f"≤ {q1:.3g}" if v <= q1 else (f"> {q2:.3g}" if v > q2 else f"{q1:.3g}…{q2:.3g}")))
+        A["_g"] = grp
+        t = A.pivot_table(index="_g", columns="выборка", values=["r лимит", "r условный"], aggfunc="mean").round(2)
+        t.columns = [f"{a_} · {b_}" for a_, b_ in t.columns]
+        t["n проверка"] = A[A["выборка"] == "проверка 2024–26"].groupby("_g").size()
+        L += [f"## {f}", "", t.to_markdown(), ""]
+        g_tr = A[A["выборка"] == "подбор 2021–23"].groupby("_g")["r условный"].agg(["mean", "size"])
+        g_tr = g_tr[g_tr["size"] >= 30]
+        if len(g_tr) >= 2:
+            best = g_tr["mean"].idxmax()
+            te = A[A["выборка"] == "проверка 2024–26"]
+            verdict.append({"признак": f, "лучшая группа (по 2021–23)": best, "подбор: было → стало": f"{A[A['выборка'] == 'подбор 2021–23']['r условный'].mean():+.2f} → {g_tr.loc[best, 'mean']:+.2f}",
+                            "проверка: было → стало": f"{te['r условный'].mean():+.2f} → {te[te['_g'] == best]['r условный'].mean():+.2f}",
+                            "сделок в проверке": int((te["_g"] == best).sum()),
+                            "по годам 2024/25/26": " / ".join(f"{te[(te['_g'] == best) & (te['год'] == y)]['r условный'].mean():+.2f}" for y in (2024, 2025, 2026))})
+    L[8:8] = ["## Итог: оставить только лучшую группу (выбрана по 2021–23, условный ордер)", "", pd.DataFrame(verdict).to_markdown(index=False), ""]
+    A.drop(columns="_g").to_csv(f"{OUT}/wick3_all.csv.gz", index=False)
+    open(f"{OUT}/wick3_summary.md", "w").write("\n".join(L))
+    print("\n".join(L[:30]))
+
+
 def wick2():
     k_, n_ = int(os.environ.get("SHARD", 0)), int(os.environ.get("NSHARDS", 1))
     R = []
@@ -269,4 +386,4 @@ def wick_combine():
 
 
 if __name__ == "__main__":
-    {"hours": hours, "wick": wick, "wick_combine": wick_combine, "wick2": wick2, "wick2_combine": wick2_combine}[os.environ.get("MODE", "hours")]()
+    {"hours": hours, "wick": wick, "wick_combine": wick_combine, "wick2": wick2, "wick2_combine": wick2_combine, "wick3": wick3, "wick3_combine": wick3_combine}[os.environ.get("MODE", "hours")]()
