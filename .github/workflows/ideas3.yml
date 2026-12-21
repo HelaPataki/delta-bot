@@ -1,0 +1,24 @@
+name: Ideas 3 — airdrop and funding interval
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [airdrop, interval]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - run: MODE=${{ matrix.mode }} python ideas3.py
+      - if: always()
+        run: |
+          git config user.name delta-bot; git config user.email delta-bot@users.noreply.github.com
+          git add results/ideas3 && git commit -m "ideas3 ${{ matrix.mode }}" || echo nothing
+          for i in $(seq 1 10); do git pull --rebase -q && git push && break; sleep $((RANDOM % 15 + 5)); done
