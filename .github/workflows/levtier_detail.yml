@@ -1,0 +1,18 @@
+name: Leverage tiers — details (tokyo)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: [self-hosted, tokyo]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 levtier_detail.py
+      - uses: actions/upload-artifact@v4
+        with: {name: ann, path: results/levtier/details.json}
+      - run: |
+          git config user.name delta-bot; git config user.email delta-bot@users.noreply.github.com
+          git add -f results/levtier/details.json && git commit -m "levtier details" || echo nothing
+          for i in 1 2 3 4 5; do git pull --rebase --autostash -q && git push && break; sleep 10; done
