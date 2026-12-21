@@ -1,0 +1,55 @@
+name: Funding+OI short — feature filters
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+env:
+  DIR: results/short_feat
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - run: MODE=prep python short_feat.py
+      - uses: actions/upload-artifact@v4
+        with: {name: base, path: "results/short_feat/*.csv.gz"}
+  shard:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with: {name: base, path: results/short_feat}
+      - run: SHARD=${{ matrix.shard }} NSHARDS=8 python short_feat.py
+      - uses: actions/upload-artifact@v4
+        with: {name: "part${{ matrix.shard }}", path: "results/short_feat/parts/*${{ matrix.shard }}.csv.gz"}
+  combine:
+    needs: shard
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with: {name: base, path: results/short_feat}
+      - uses: actions/download-artifact@v4
+        with: {pattern: "part*", path: results/short_feat/parts, merge-multiple: true}
+      - run: MODE=combine python short_feat.py
+      - run: |
+          git config user.name delta-bot; git config user.email delta-bot@users.noreply.github.com
+          git add $DIR/short_feat_summary.md $DIR/short_feat_all.csv.gz
+          git commit -m "short_feat run" || echo nothing
+          for i in 1 2 3 4 5; do git pull --rebase -q && git push && break; sleep 10; done
