@@ -268,6 +268,78 @@ def interval_short():
     print("\n".join(L))
 
 
+def airdrop_long():
+    """Лонг после новости об эирдропе Binance: только посты, где монета указана в скобках «(TICKER)» и есть слово
+    airdrop/空投. Вход — открытие следующего часа (+ варианты: через 4 ч, через 1 день). Стоп 10/15/20%, тейк 15/25/нет,
+    срок 1/3/5/7 дней; стоп и тейк в одном часе — стоп; комиссия 0,1%; фандинг не учтён (лонг на хайпе обычно платит
+    плюсовой — оценим отдельно, если идея выживет). Контроль — лонг в случайный час тех же монет (те же правила)."""
+    R = pd.read_csv(f"{OUT}/airdrop_events.csv", parse_dates=["время"])
+    R = R[R.apply(lambda r: bool(re.search(r"[\(（]" + re.escape(NH_base(r.symbol)) + r"[\)）]", str(r["пост"])))
+                  and bool(re.search(r"空投|airdrop", str(r["пост"]), re.I)), axis=1)].copy()
+    R["волна"] = np.where(R["пост"].str.contains("第二|second|第三|third", case=False), "2-я/3-я волна", "1-я/прочее")
+    d0, d1 = dt.date(2025, 11, 1), dt.date.today()
+    K = {}
+    with ThreadPoolExecutor(8) as ex:
+        for s_, k in zip(R.symbol.unique(), ex.map(lambda s_: k1h(s_, d0, d1), R.symbol.unique())):
+            K[s_] = k
+    VAR = [(sl, tp, d) for sl in (10, 15, 20) for tp in (15, 25, None) for d in (1, 3, 5, 7)]
+
+    def sim(k, i):
+        o, h, l, c = k.open.to_numpy(), k.high.to_numpy(), k.low.to_numpy(), k.close.to_numpy()
+        e = o[i]; out = {}
+        for sl, tp, d in VAR:
+            end = min(i + d * 24, len(k))
+            if end - i < d * 24 * 0.9:
+                out[(sl, tp, d)] = np.nan; continue
+            r = None
+            for j in range(i, end):
+                if l[j] <= e * (1 - sl / 100):
+                    r = -sl; break
+                if tp and h[j] >= e * (1 + tp / 100):
+                    r = tp; break
+            out[(sl, tp, d)] = (r if r is not None else (c[end - 1] / e - 1) * 100) - 0.1
+        return out
+    rows, ctl = [], []
+    rng = np.random.default_rng(1)
+    for r in R.itertuples():
+        k = K.get(r.symbol)
+        if k is None:
+            continue
+        ot = k.open_time.to_numpy()
+        for lag_name, lag in (("через 1 ч", 1), ("через 4 ч", 4), ("через 1 д", 24)):
+            t0 = int((r.время.floor("h") + pd.Timedelta(hours=lag)).timestamp() * 1000)
+            i = int(np.searchsorted(ot, t0))
+            if i < len(k) and ot[i] == t0:
+                rows.append({"symbol": r.symbol, "время": r.время, "волна": r.волна, "вход": lag_name, **sim(k, i)})
+        for _ in range(5):                                         # контроль: случайные часы той же монеты
+            i = int(rng.integers(0, max(1, len(k) - 24 * 8)))
+            ctl.append(sim(k, i))
+    X = pd.DataFrame(rows); C = pd.DataFrame(ctl)
+    L = ["# Лонг после новости об эирдропе Binance", "", airdrop_long.__doc__.strip(), "",
+         f"Событий: {R.shape[0]}, с ценой (вход через 1 ч): {(X['вход'] == 'через 1 ч').sum()}. Данные — только 12.2025–12.2026.", ""]
+    tab = []
+    for v in VAR:
+        a = X[X["вход"] == "через 1 ч"][v].dropna()
+        row = {"стоп": v[0], "тейк": v[1] or "нет", "дней": v[2], "сделок": len(a), "средняя %": round(a.mean(), 2),
+               "медиана %": round(a.median(), 2), "в плюсе %": round((a > 0).mean() * 100), "контроль средняя %": round(C[v].mean(), 2)}
+        for w in ("1-я/прочее", "2-я/3-я волна"):
+            b = X[(X["вход"] == "через 1 ч") & (X["волна"] == w)][v].dropna()
+            row[f"{w}: n / средн"] = f"{len(b)} / {b.mean():+.1f}"
+        dd = X[X["вход"] == "через 1 ч"].copy(); dd["пол"] = np.where(dd["время"] < pd.Timestamp("2026-06-15", tz="UTC"), "1-е полугодие", "2-е полугодие")
+        for hlf in ("1-е полугодие", "2-е полугодие"):
+            b = dd[dd["пол"] == hlf][v].dropna()
+            row[f"{hlf}: n / средн"] = f"{len(b)} / {b.mean():+.1f}"
+        tab.append(row)
+    T = pd.DataFrame(tab).sort_values("средняя %", ascending=False)
+    L += ["## Вход через 1 ч после поста (сортировка по средней)", "", T.to_markdown(index=False), ""]
+    best = T.iloc[0]; v = (best["стоп"], None if best["тейк"] == "нет" else best["тейк"], best["дней"])
+    lag = X.groupby("вход")[v].agg(["size", "mean", "median"]).round(2)
+    L += [f"## Задержка входа для лучшего варианта {v}", "", lag.to_markdown(), ""]
+    X.to_csv(f"{OUT}/airdrop_long.csv", index=False)
+    open(f"{OUT}/airdrop_long_summary.md", "w").write("\n".join(L))
+    print("\n".join(L[:40]))
+
+
 def _safe(f, s):
     try:
         return f(s)
@@ -277,4 +349,4 @@ def _safe(f, s):
 
 
 if __name__ == "__main__":
-    {"airdrop": airdrop, "interval": interval, "interval_short": interval_short}[os.environ.get("MODE", "airdrop")]()
+    {"airdrop": airdrop, "interval": interval, "interval_short": interval_short, "airdrop_long": airdrop_long}[os.environ.get("MODE", "airdrop")]()

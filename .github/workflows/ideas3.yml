@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [interval_short]
+        mode: [airdrop_long]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
