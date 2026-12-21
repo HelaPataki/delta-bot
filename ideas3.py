@@ -332,8 +332,8 @@ def airdrop_long():
         tab.append(row)
     T = pd.DataFrame(tab).sort_values("средняя %", ascending=False)
     L += ["## Вход через 1 ч после поста (сортировка по средней)", "", T.to_markdown(index=False), ""]
-    best = T.iloc[0]; v = (best["стоп"], None if best["тейк"] == "нет" else best["тейк"], best["дней"])
-    lag = X.groupby("вход")[v].agg(["size", "mean", "median"]).round(2)
+    best = T.iloc[0]; v = (int(best["стоп"]), None if best["тейк"] == "нет" else int(best["тейк"]), int(best["дней"]))
+    lag = X[v].groupby(X["вход"]).agg(["size", "mean", "median"]).round(2)
     L += [f"## Задержка входа для лучшего варианта {v}", "", lag.to_markdown(), ""]
     X.to_csv(f"{OUT}/airdrop_long.csv", index=False)
     open(f"{OUT}/airdrop_long_summary.md", "w").write("\n".join(L))
