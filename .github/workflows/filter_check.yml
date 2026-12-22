@@ -1,0 +1,8 @@
+name: News filter check (tokyo, read-only)
+on: workflow_dispatch
+jobs:
+  q:
+    runs-on: [self-hosted, tokyo]
+    steps:
+      - uses: actions/checkout@v4
+      - run: DELTA_DATA=/tmp/fltchk /home/runner/venv/bin/python tools/filter_check.py OUSDT:2026-12-19 SKYAIUSDT:2026-12-21 INITUSDT:2026-12-21 TACUSDT:2026-12-21 ONDOUSDT:2026-12-21
