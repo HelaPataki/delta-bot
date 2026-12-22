@@ -5,4 +5,4 @@ jobs:
     runs-on: [self-hosted, tokyo]
     steps:
       - uses: actions/checkout@v4
-      - run: set -a; . /home/runner/delta.env; set +a; /home/runner/venv/bin/python tools/pos_check.py 2>&1 | grep -E "^(POS|ORD|ACC)|Error|Trace"; tail -4 /home/runner/delta-data/trader_events.csv | cut -c1-300; git -C /home/runner/delta-app log -1 --format="APP %h %ad %s" --date=format:%H:%M 2>/dev/null; echo UPD; journalctl -u delta-update --since "-40min" --no-pager | tail -8 | cut -c1-200; cat /home/runner/delta-data/deployed_rev 2>/dev/null; ls -la --time-style=+%H:%M /home/runner/delta-app/server/trader.py; grep -c "def adopt" /home/runner/delta-app/server/trader.py; journalctl -u delta-trader --since "-15min" --no-pager | tail -5 | cut -c1-250
+      - run: set -a; . /home/runner/delta.env; set +a; /home/runner/venv/bin/python tools/pos_check.py 2>&1 | grep -E "^(POS|ORD|ACC)|Error|Trace"; tail -4 /home/runner/delta-data/trader_events.csv | cut -c1-300; bash tools/app_check.sh
