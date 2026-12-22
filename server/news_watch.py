@@ -268,6 +268,29 @@ def airdrop_paper(st, rows):
         seen.pop(k_)
 
 
+MIN_TURN = 10e6          # 22.12 (Анастасия): медиана дневного оборота за 7 дней ДО дня падения ≥ $10M …
+MIN_DAYS = 3             # … и хотя бы 3 дневные свечи до него (первые дни после листинга не шортим). История: news_filter.py
+
+
+def turn_ok(k, t0):
+    """k — дневные свечи Binance, t0 — начало дня падения (сек). → (берём?, медиана оборота $, дней истории)."""
+    q = sorted(float(x[7]) for x in [x for x in k if int(x[0]) < t0 * 1000][-7:])
+    if len(q) < MIN_DAYS:
+        return False, 0.0, len(q)
+    n = len(q); m = q[n // 2] if n % 2 else (q[n // 2 - 1] + q[n // 2]) / 2
+    return m >= MIN_TURN, m, n
+
+
+def log_filtered(day_end, s, v, price, m, n, text):
+    """Отсеянные фильтром сигналы — в файл, без Telegram: потом проверить, не зря ли пропускаем."""
+    p = os.path.join(DATA, "news_filtered.csv"); new = not os.path.exists(p)
+    with open(p, "a", encoding="utf-8") as f:
+        if new:
+            f.write("вход был бы (UTC),монета,падение %,цена,медиана оборота $M,дней истории,пост\n")
+        t = text[:120].replace('"', "'").replace("\n", " ")
+        f.write(f"{time.strftime('%Y-%m-%d %H:%M', time.gmtime(day_end))},{s},{v:.1f},{price},{m / 1e6:.2f},{n},\"{t}\"\n")
+
+
 def daily_check(st, day_end):
     """day_end — 00:00 UTC (unix-сек) только что закрывшихся суток."""
     t0 = day_end - D
@@ -305,6 +328,13 @@ def daily_check(st, day_end):
         if any(DELIST.search(p["text"]) for p in hits):
             notes.append(f"{s} {v:+.0f}% — новость о делистинге (это делистинг-шорт), пропуск"); continue
         h = sorted(hits, key=lambda p: p["t"])[0]
+        k = get("/fapi/v1/klines", {"symbol": s, "interval": "1d", "endTime": day_end * 1000 - 1, "limit": 8})
+        if not k:
+            notes.append(f"{s} {v:+.0f}% — не смог проверить оборот, пропуск"); continue
+        ok, m, n = turn_ok(k, t0)
+        if not ok:
+            notes.append(f"{s} {v:+.0f}% — фильтр: оборот ${m / 1e6:.1f}M, дней истории {n}, пропуск")
+            log_filtered(day_end, s, v, k[-1][4], m, n, h["text"]); continue
         TQ.emit("новости", s, "SELL", sl_pct=STOP, tp_pct=None, close_at=int(day_end + HOLD_D * D), candle=t0,
                 note=h["text"][:80])
         took.append(s)
