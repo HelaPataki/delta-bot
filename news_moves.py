@@ -21,15 +21,16 @@ import numpy as np
 import pandas as pd
 import requests
 
-os.environ.setdefault("START", "2025-12-01")
+YR = int(os.environ.get("NEWS_YEAR", 2026))
+os.environ.setdefault("START", f"{YR - 1}-12-01")
 import datetime as dt  # noqa: E402
 
 import history as Hst  # noqa: E402
 import round_break as RB  # noqa: E402
 import tradfi  # noqa: E402
 
-RB.START = dt.date(2025, 12, 1)
-OUT = "results/news_moves"
+RB.START = dt.date(YR - 1, 12, 1)
+OUT = "results/news_moves" if YR == 2026 else f"results/news_{YR}"
 D = 86_400_000
 COMMON = {"APR", "USD", "ETF", "NEW", "ALL", "TOP", "VIP", "NFT", "AI", "ON", "RE", "OK", "FOR", "THE", "AND", "PUMP",
           "LINK", "MOVE", "SAFE", "TRUMP", "WAL", "EARN", "LOAN", "ALPHA", "SEED", "SPOT", "MARGIN", "FUTURES", "POOL"}
@@ -80,7 +81,7 @@ def main():
             closes[s] = k.set_index("open_time").close
     C = pd.DataFrame(closes).sort_index()
     R = C.pct_change() * 100
-    y0 = int(pd.Timestamp("2026-01-01", tz="UTC").timestamp() * 1000)
+    y0 = int(pd.Timestamp(f"{YR}-01-01", tz="UTC").timestamp() * 1000)
     med = R.median(axis=1)
     btc = R.get("BTCUSDT")
     ann = pd.read_csv("results/monitoring_tag/announcements.csv.gz")
@@ -97,13 +98,13 @@ def main():
     for s in C.columns:
         r = R[s]
         last = -10**15
-        for t, v in r[r.index >= y0].items():
+        for t, v in r[(r.index >= y0) & (r.index < int(pd.Timestamp(f"{YR + 1}-01-01", tz="UTC").timestamp() * 1000))].items():
             if not np.isfinite(v) or abs(v) < 20 or t - last < 3 * D:
                 continue
             last = t
             ev.append((s, int(t), float(v)))
     print("событий:", len(ev), flush=True)
-    rows, cd_ok, cd_calls, cd_good = [], True, 0, 0
+    rows, cd_ok, cd_calls, cd_good = [], YR == 2026, 0, 0
     liq = {s: float(data[s].set_index("open_time").quote_volume.loc[:y0].tail(30).sum()) if data.get(s) is not None else 0
            for s in C.columns}
     toprank = {s: i for i, s in enumerate(sorted(liq, key=liq.get, reverse=True))}

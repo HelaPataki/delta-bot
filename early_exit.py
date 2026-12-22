@@ -14,8 +14,9 @@ from concurrent.futures import ThreadPoolExecutor
 import history as Hst, pump_life as PL, extreme_fund as X
 from spot_listing2 import funding
 D, H, M = 86400_000, 3600_000, 60_000
-OUT = "results/news_hist"
-Y0, Y1 = int(pd.Timestamp("2026-01-01").timestamp() * 1000), int(pd.Timestamp("2026-12-01").timestamp() * 1000)
+YR = int(os.environ.get("NEWS_YEAR", 2026))
+OUT = "results/news_hist" if YR == 2026 else f"results/news_{YR}"
+Y0, Y1 = int(pd.Timestamp(f"{YR}-01-01").timestamp() * 1000), int(pd.Timestamp("2026-12-01" if YR == 2026 else f"{YR + 1}-01-10").timestamp() * 1000)
 LEADS = (30, 20, 10)
 
 
@@ -68,7 +69,7 @@ def one(a):
         low = f[(f.r * 100 <= -0.3)]
         if not len(low): return []
         months = sorted({pd.Timestamp(t - D, unit="ms").strftime("%Y-%m") for t in low.t} | {pd.Timestamp(t, unit="ms").strftime("%Y-%m") for t in low.t})
-        months = [m for m in months if m >= "2026-01"]
+        months = [m for m in months if m >= f"{YR}-01"]
         q = prem(s, months)
         if q is None: return []
         qt, qp = q.t.to_numpy(), q.p.to_numpy(); ev = []
@@ -114,7 +115,7 @@ def main():
         if k is None or not len(k): continue
         hit = np.nonzero(k.h.to_numpy() >= k.o.iloc[0] * 1.4)[0]
         W.setdefault(s, []).append((e + 1, int(k.t.iloc[hit[0]]) if len(hit) else end))
-    job = [(s, f, W.get(s, [])) for s, f in F.items() if s in W or (f[f.t >= Y0].r * 100 <= -1).any()]
+    job = [(s, f, W.get(s, [])) for s, f in F.items() if s in W or (YR == 2026 and (f[f.t >= Y0].r * 100 <= -1).any())]
     print("монет в работе", len(job), flush=True)
     with ThreadPoolExecutor(4) as ex: R = pd.DataFrame([x for l in ex.map(one, job) for x in l])
     R.to_csv(f"{OUT}/early_exit.csv.gz", index=False)

@@ -24,13 +24,16 @@ import numpy as np
 import pandas as pd
 import requests
 
-os.environ.setdefault("START", "2025-12-01")
+YR = int(os.environ.get("NEWS_YEAR", 2026))              # 22.12: тот же прогон за другой год (NEWS_YEAR=2025)
+os.environ.setdefault("START", f"{YR - 1}-12-01")
 import round_break as RB  # noqa: E402
 
-RB.START = dt.date(2025, 12, 1)
-OUT = "results/news_hist"
+RB.START = dt.date(YR - 1, 12, 1)
+OUT = "results/news_hist" if YR == 2026 else f"results/news_{YR}"
+MOVES = "results/news_moves/moves.csv" if YR == 2026 else f"results/news_{YR}/moves.csv"
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36"}
-SINCE = pd.Timestamp("2025-12-20", tz="UTC")
+SINCE = pd.Timestamp(f"{YR - 1}-12-20", tz="UTC")
+UNTIL = pd.Timestamp(f"{YR + 1}-01-08", tz="UTC")
 H = 3_600_000
 D = 86_400_000
 
@@ -100,7 +103,7 @@ def site(name, idx):
             continue
         if name == "dlnews":
             m = re.search(r"/(\d{4})-(\d{2})/", loc)
-            if not m or (m.group(1), m.group(2)) < ("2025", "12"):
+            if not m or (m.group(1), m.group(2)) < (str(YR - 1), "12"):
                 continue
         lmv = pd.to_datetime(lm.group(1), utc=True, errors="coerce") if lm else None
         if lmv is not None and lmv is not pd.NaT and lmv < SINCE:
@@ -110,7 +113,7 @@ def site(name, idx):
     rows, used, old_streak = [], 0, 0
     order = [c for c in cand if c[1] is not None] + [c for c in reversed(cand) if c[1] is None]
     for loc, lmv in order:
-        if used >= 160:
+        if used >= (160 if YR == 2026 else 700):
             break
         r = get(loc); used += 1
         if r is None or r.status_code != 200:
@@ -124,6 +127,8 @@ def site(name, idx):
             if ts is pd.NaT or ts < SINCE:
                 continue
             fresh += 1
+            if ts >= UNTIL:
+                continue
             slug = u.rstrip("/").rsplit("/", 1)[-1]
             slug = re.sub(r"^20\d\d-\d\d-\d\d-|-\d{5,}$|^\d{5,}-?", "", slug)
             rows.append((name, ts, ti or slug.replace("-", " "), u, bool(m) or bool(ti)))
@@ -257,7 +262,7 @@ KL = {}
 
 def analyze():
     from news_moves import base
-    ev = pd.read_csv("results/news_moves/moves.csv")
+    ev = pd.read_csv(MOVES)
     import glob
     a = pd.concat([pd.read_csv(f) for f in [f"{OUT}/articles.csv.gz"] + sorted(glob.glob(f"{OUT}/tg_*.csv.gz"))])
     a["ts"] = pd.to_datetime(a.ts, utc=True, format="mixed")
