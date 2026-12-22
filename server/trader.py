@@ -679,6 +679,46 @@ def close_now():
         return set()
 
 
+ADOPT_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "adopt.json")
+
+
+def adopt(st):
+    """22.12: взять обратно под управление позицию, которая есть на бирже, но бот её не ведёт (server/adopt.json в репо).
+    Запись: {"id", "strat", "sym", "side", "sl", "close_at"} — берём фактические кол-во/вход/маржу с биржи, ставим стоп."""
+    try:
+        items = json.load(open(ADOPT_FILE, encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    done = st.setdefault("adopted", [])
+    for a in items:
+        if a["id"] in done or any(p["sym"] == a["sym"] for p in st["pos"]):
+            continue
+        j = ask("/fapi/v2/positionRisk") or []
+        r = next((x for x in j if x["symbol"] == a["sym"] and float(x.get("positionAmt", 0))), None)
+        sgn = 1 if a["side"] == "BUY" else -1
+        if not r or float(r["positionAmt"]) * sgn <= 0:
+            done.append(a["id"]); event("взять под управление", a["id"], "позиции на бирже нет — пропускаю"); save(st)
+            continue
+        qty = abs(float(r["positionAmt"])); entry = float(r["entryPrice"])
+        margin = float(r.get("isolatedWallet") or r.get("isolatedMargin") or 0)
+        cancel_algos(a["sym"])
+        sl_id, info = algo(a["sym"], a["side"], "STOP_MARKET", trigger=a["sl"])
+        tick = L.rules(a["sym"])[0]
+        if not sl_id:
+            tg(f"🚨 {a['sym']}: взять под управление не вышло — биржа не приняла стоп ({str(info)[:150]}). Позиция без стопа, закрой вручную!")
+            done.append(a["id"]); save(st)
+            continue
+        now = time.time()
+        p = {"open_ts": now, "id": a["id"], "strat": a["strat"], "sym": a["sym"], "side": a["side"], "qty": f"{qty:g}", "entry": entry,
+             "margin": margin, "notional": qty * entry, "opened": now, "close_at": a["close_at"], "sl": a["sl"], "tp": None,
+             "trail": None, "be_pct": None, "be_done": False, "sl_id": sl_id, "tp_id": None, "max_fav": 0.0, "mode": "live"}
+        st["pos"].append(p); done.append(a["id"]); save(st)
+        event("взять под управление", a["id"], f"{a['sym']} {qty:g} по {entry}")
+        tg(f"🤖🔁 Снова веду {NAME.get(a['strat'], a['strat'])} · {a['sym']}\nПозиция {qty:g} шт., вход {L.fmt(entry, tick)}, "
+           f"стоп {L.fmt(a['sl'], tick)} поставлен, выплаты фандинга ≤ −0,3% пропускаю как обычно.\n"
+           f"Закрыть по времени: {kyiv(int(a['close_at'] * 1000))}\nСлотов занято: {slots_txt(st)}")
+
+
 def manage(st, md_now):
     now = time.time()
     # касания уровня (дельта-лонг)
@@ -989,6 +1029,7 @@ def main():
             elif md == "off":
                 st["pending"] = []
             if md == "live":
+                adopt(st)
                 upbit_skip(st, md)
                 for p_ in st["pos"]:
                     if p_.get("mode") == "live" and p_.get("liq_chk") != p_.get("entry_n", 0) and not p_.get("skip_state"):
