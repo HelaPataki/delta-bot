@@ -1,0 +1,21 @@
+name: News short — turnover/age filter
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt tabulate
+      - run: |
+          mkdir -p results/news_2026all && cp results/news_hist/news_short_trades.csv results/news_2026all/
+          NEWS_YEAR=2026 NEWS_OUT=results/news_2026all python news_year_net.py
+      - run: python news_filter.py
+      - run: |
+          git config user.name delta-bot; git config user.email delta-bot@users.noreply.github.com
+          git add -f results/news_filter results/news_2026all && git commit -m "news_filter" || echo nothing
+          for i in 1 2 3 4 5; do git pull --rebase --autostash -q && git push && break; sleep 10; done
