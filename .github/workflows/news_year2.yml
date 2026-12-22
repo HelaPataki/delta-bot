@@ -1,0 +1,43 @@
+name: News short — other year, analysis
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        v: ["2025", "2025tg", "2026tg"]
+    env:
+      NEWS_OUT: results/news_${{ matrix.v }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt tabulate
+      - uses: actions/download-artifact@v4
+        if: matrix.v != '2026tg'
+        with: {pattern: "nw-*", path: "results/news_${{ matrix.v }}", merge-multiple: true, run-id: "51039697181", github-token: "${{ github.token }}"}
+      - run: |
+          V=${{ matrix.v }}; echo "NEWS_YEAR=${V:0:4}" >> $GITHUB_ENV; export NEWS_YEAR=${V:0:4}
+          mkdir -p $NEWS_OUT
+          if [ $V = 2026tg ]; then cp results/news_hist/tg_*.csv.gz $NEWS_OUT/; cp results/news_moves/moves.csv $NEWS_OUT/; fi
+          if [ $V = 2025tg ]; then rm -f $NEWS_OUT/site_*; fi
+          if [ $V = 2025 ]; then python news_year.py merge; rm -f $NEWS_OUT/site_*; fi
+          if [ $NEWS_YEAR = 2025 ]; then sed -i "s#^OUT = .*#OUT = '$NEWS_OUT'#" news_moves.py; python news_moves.py > /dev/null; fi
+      - run: python news_hist.py analyze > /dev/null
+      - run: python news_hist.py strat > /dev/null
+      - run: python news_year_net.py
+      - if: matrix.v == '2025'
+        run: python early_exit.py
+      - if: always()
+        run: |
+          rm -f $NEWS_OUT/tg_*.gz $NEWS_OUT/articles.csv.gz.tmp
+          git checkout -q -- news_moves.py
+          git config user.name delta-bot; git config user.email delta-bot@users.noreply.github.com
+          git add -f $NEWS_OUT && git commit -m "news ${{ matrix.v }}" || echo nothing
+          for i in 1 2 3 4 5 6 7 8; do git pull --rebase --autostash -q && git push && break; sleep $((RANDOM % 15 + 5)); done

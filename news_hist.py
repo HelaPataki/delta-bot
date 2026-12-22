@@ -31,6 +31,8 @@ import round_break as RB  # noqa: E402
 RB.START = dt.date(YR - 1, 12, 1)
 OUT = "results/news_hist" if YR == 2026 else f"results/news_{YR}"
 MOVES = "results/news_moves/moves.csv" if YR == 2026 else f"results/news_{YR}/moves.csv"
+if os.environ.get("NEWS_OUT"):                                 # другой набор источников (например, только TG)
+    OUT = os.environ["NEWS_OUT"]; MOVES = f"{OUT}/moves.csv"
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36"}
 SINCE = pd.Timestamp(f"{YR - 1}-12-20", tz="UTC")
 UNTIL = pd.Timestamp(f"{YR + 1}-01-08", tz="UTC")
@@ -264,7 +266,7 @@ def analyze():
     from news_moves import base
     ev = pd.read_csv(MOVES)
     import glob
-    a = pd.concat([pd.read_csv(f) for f in [f"{OUT}/articles.csv.gz"] + sorted(glob.glob(f"{OUT}/tg_*.csv.gz"))])
+    a = pd.concat([pd.read_csv(f) for f in sorted(glob.glob(f"{OUT}/articles.csv.gz")) + sorted(glob.glob(f"{OUT}/tg_*.csv.gz"))])
     a["ts"] = pd.to_datetime(a.ts, utc=True, format="mixed")
     a["ms"] = a.ts.map(lambda x: int(x.timestamp() * 1000))
     a["title"] = a.title.fillna("").astype(str)
