@@ -62,6 +62,50 @@ def filtered_keys():
     return out
 
 
+def ms_of(t, day):
+    """'дд.мм, чч:мм' (Киев) → мс; год — тот, что ближе к дню сверки."""
+    c = [dt.datetime.strptime(f"{y}.{t}", "%Y.%d.%m, %H:%M").replace(tzinfo=L3.KYIV).timestamp() * 1000
+         for y in (day.year - 1, day.year, day.year + 1)]
+    d0 = dt.datetime(day.year, day.month, day.day, 12, tzinfo=dt.timezone.utc).timestamp() * 1000
+    return min(c, key=lambda x: abs(x - d0))
+
+
+def explain(day, a_keys, b_keys, arch, series, b_rows):
+    """22.12: расхождения, у которых есть известная причина, — не ошибка (soft); без причины — bad (⚠️).
+    Причины: фильтр крупных счетов (±3 ч), тот же сигнал со сдвигом до 6 ч, повтор сигнала бота за последние 24 ч,
+    капа у бота берётся раз в сутки (00:00 UTC), а архив считает по цене каждого часа."""
+    T = lambda k: ms_of(k[1], day)
+    miss, extra, soft = a_keys - b_keys, b_keys - a_keys, {}
+    fk = filtered_keys()
+    prev = set(bot_keys(day - dt.timedelta(days=1))) | b_keys
+    d0 = dt.datetime(day.year, day.month, day.day, tzinfo=dt.timezone.utc).timestamp() * 1000
+    filt = {k for k in miss if any(f[0] == k[0] and abs(T(f) - T(k)) <= 3 * H for f in fk)}
+    for k in filt:
+        soft[k] = "бот увидел и отсеял фильтром крупных счетов — так и задумано"
+    for k in sorted(miss - filt):
+        near = [b for b in extra if b[0] == k[0] and b not in soft and abs(T(b) - T(k)) <= 6 * H]
+        if near:
+            b = min(near, key=lambda x: abs(T(x) - T(k)))
+            h = round((T(k) - T(b)) / H)
+            soft[k] = f"тот же сигнал, бот поймал в {b[1][7:]} ({abs(h)} ч {'раньше' if h > 0 else 'позже'})"
+            soft[b] = f"тот же сигнал, в архиве в {k[1][7:]}"
+    def as_bot(k):
+        s = series.get(k[0], {})
+        r, p0 = s.get(k[1]), s.get(L3.kyiv(d0))
+        return (r, r["up"] * r["px"] / p0["px"]) if r and p0 else (r, np.nan)
+    for k in sorted((miss | extra) - set(soft)):
+        r, up = as_bot(k)
+        if k in miss:
+            old = [b for b in prev if b[0] == k[0] and 0 < T(k) - T(b) <= 24 * H]
+            if old:
+                soft[k] = f"повтор: бот уже дал сигнал {max(old, key=T)[1]}"
+            elif np.isfinite(up) and up < L3.UP_MIN:
+                soft[k] = f"у бота капа на начало суток: для него сверху {up:.1f}%, а не {r['up']:.1f}%"
+        elif r and np.isfinite(up) and up >= L3.UP_MIN * 0.95 and r["ls"] < L3.LS_MAX * 1.02:
+            soft[k] = f"цена за день выросла, капа у бота на начало суток — сигнал раньше архива (у архива {r['up']:.1f}%)"
+    return filt, soft, (miss | extra) - set(soft)
+
+
 def ls_dipped(sym, day):
     m = PL.metrics(sym, {day})
     if m is None or not len(m) or m.glob.isna().all():
@@ -120,25 +164,24 @@ def check_day(day, coins):
     arch = {(s, t): r for x in res if x for s, t, r in x[0]}
     series = {s: x[1] for s, x in zip(cand, res) if x}
     a_keys = set(arch)
-    filt = filtered_keys() & (a_keys - b_keys)
-    ok = a_keys - filt == b_keys
+    filt, soft, bad = explain(day, a_keys, b_keys, arch, series, b_rows)
+    ok = not bad
     lines = [f"🔎 Сверка L3 за {day:%d.%m} (архив Binance)",
              f"🟢 Бот {len(b_keys)} · архив {len(a_keys)}"
-             + (f" (из них {len(filt)} бот отсеял фильтром крупных счетов — так и задумано)" if filt else "")
              + f" {'✅' if ok else '⚠️'}"]
-    for m, t in sorted(a_keys - b_keys - filt):
-        r = arch[(m, t)]
-        lines.append(f"   пропустил: {m} {t[7:]} (сверху {r['up']:.1f}% капы, L/S {r['ls']:.2f})")
     def why(m, t):
         r, b = series.get(m, {}).get(t), b_rows.get((m, t), {})
         txt = f"\n      бот: сверху {b.get('сверху %капы', '?')}%, снизу {b.get('снизу %капы', '?')}%, L/S {b.get('L/S все', '?')}"
         if r:
             txt += f"\n      архив: сверху {r['up']:.2f}%, снизу {r['dn']:.2f}%, L/S {r['ls']:.3f}"
         return txt
-    for m, t in sorted(b_keys - a_keys):
-        lines.append(f"   лишний: {m} {t[7:]}{why(m, t)}")
+    for m, t in sorted(bad):
+        r = arch.get((m, t))
+        lines.append(f"   ⚠️ бот пропустил: {m} {t[7:]} (сверху {r['up']:.1f}% капы, L/S {r['ls']:.2f})" if r else f"   ⚠️ лишний у бота: {m} {t[7:]}{why(m, t)}")
+    for (m, t), txt in sorted(soft.items()):
+        lines.append(f"   ▫️ {m} {t[7:]}: {txt}")
     rows = [{"дата": str(day), "монета": m, "свеча (Киев)": t,
-             "статус": "совпал" if (m, t) in a_keys & b_keys else ("пропущен ботом" if (m, t) in a_keys else "лишний у бота"),
+             "статус": "совпал" if (m, t) in a_keys & b_keys else f"объяснимо: {soft[(m, t)]}" if (m, t) in soft else ("пропущен ботом" if (m, t) in a_keys else "лишний у бота"),
              "сверху %капы (архив)": round(series[m][t]["up"], 2) if series.get(m, {}).get(t) else "",
              "L/S (архив)": round(series.get(m, {}).get(t, {}).get("ls", np.nan), 3) if series.get(m, {}).get(t) else ""}
             for m, t in sorted(a_keys | b_keys)]
@@ -168,6 +211,13 @@ def main():
     today = dt.datetime.now(dt.timezone.utc).date()
     day = dt.date.fromisoformat(st["last_day"]) + dt.timedelta(days=1)
     texts = []
+    if os.environ.get("DRY_FROM"):                    # проверка без Telegram и без записи
+        d = dt.date.fromisoformat(os.environ["DRY_FROM"])
+        while d < today:
+            r = check_day(d, coins)
+            print("DRY", r[0] if r else f"{d}: нет данных", flush=True)
+            d += dt.timedelta(days=1)
+        return
     while day < today:
         res = check_day(day, coins)
         if res is None:
