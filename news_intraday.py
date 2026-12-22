@@ -39,10 +39,10 @@ D, H = 86400_000, 3600_000
 
 
 def main():
-    T = pd.concat(pd.read_csv(f) for f in glob.glob(f"{OUT}/tg_*.csv.gz"))
+    T = pd.concat([pd.read_csv(f) for f in glob.glob(f"{OUT}/tg_*.csv.gz")], ignore_index=True)
     T["t"] = pd.to_datetime(T["ts"], utc=True, format="mixed").map(lambda x: int(x.timestamp() * 1000))
-    T = T[(T.t >= pd.Timestamp("2025-12-30", tz="UTC").timestamp() * 1000)].sort_values("t")
-    T["txt"] = T["title"].astype(str)
+    T = T[(T.t >= pd.Timestamp("2025-12-30", tz="UTC").timestamp() * 1000)].sort_values("t").reset_index(drop=True)
+    T["txt"] = [str(x) if isinstance(x, str) else "" for x in T["title"]]
     print("постов", len(T), flush=True)
     tt, txt = T.t.to_numpy(), T.txt.to_numpy()
     deli = T[T.src.str.contains("binance") & T.txt.str.contains("delist|Delist|下架")]
@@ -82,7 +82,7 @@ def main():
             return None
         p = pattern(base(s), names)
         for x in range(i, j):
-            if p.search(txt[x]):
+            if isinstance(txt[x], str) and p.search(txt[x]):
                 return int(tt[x])
         return None
 
