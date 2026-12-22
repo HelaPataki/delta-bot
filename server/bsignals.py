@@ -140,11 +140,73 @@ def scan(T, snap):
     return rows
 
 
+PAPER_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "paper_strats.txt")   # в репозитории
+PAPER_OUT = os.path.join(DATA, "short_paper.csv")
+PCOLS = ["сигнал (Киев)", "свеча ms", "монета", "другие кандидаты", "вход", "стоп", "тейк", "выход до ms", "итог", "итог % цены", "выход"]
+
+
+def paper_strats():
+    try:
+        return {x.strip() for x in open(PAPER_FILE, encoding="utf-8") if x.strip() and not x.startswith("#")}
+    except OSError:
+        return set()
+
+
+def paper_add(sym, others, T):
+    """Бумажная сделка шорта фандинг+OI по правилам живого бота: вход по рынку сейчас, стоп/тейк/24 ч."""
+    try:
+        px = float((get("/fapi/v1/ticker/price", {"symbol": sym}) or {})["price"])
+    except Exception:  # noqa: BLE001
+        log(f"bsignals: бумага {sym} — нет цены"); return
+    new = not os.path.exists(PAPER_OUT)
+    with open(PAPER_OUT, "a", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=PCOLS)
+        if new:
+            w.writeheader()
+        w.writerow({"сигнал (Киев)": kyiv(time.time() * 1000), "свеча ms": T * 1000, "монета": sym, "другие кандидаты": " ".join(others),
+                    "вход": px, "стоп": round(px * (1 + LV.STOP / 100), 10), "тейк": round(px * (1 - LV.SHORT_TAKE / 100), 10),
+                    "выход до ms": int((time.time() + LV.SHORT_HOLD_H * 3600) * 1000), "итог": "", "итог % цены": "", "выход": ""})
+    log(f"bsignals: бумага — шорт {sym} по {px}")
+
+
+def paper_update():
+    """Досчитать бумажные сделки, у которых истёк срок: по 5-минутным свечам (стоп раньше тейка в одной свече)."""
+    if not os.path.exists(PAPER_OUT):
+        return
+    rows = list(csv.DictReader(open(PAPER_OUT, encoding="utf-8")))
+    ch = False
+    for r in rows:
+        if r["итог"] or time.time() * 1000 < float(r["выход до ms"]) + 600_000:
+            continue
+        t0 = int(float(r["свеча ms"])); t1 = int(float(r["выход до ms"]))
+        k = get("/fapi/v1/klines", {"symbol": r["монета"], "interval": "5m", "startTime": t0, "endTime": t1, "limit": 1000})
+        if not k:
+            continue
+        en, sl, tp = float(r["вход"]), float(r["стоп"]), float(r["тейк"])
+        res, ex = None, None
+        for c in k:
+            if float(c[2]) >= sl:
+                res, ex = "стоп", sl; break
+            if float(c[3]) <= tp:
+                res, ex = "тейк", tp; break
+        if res is None:
+            res, ex = "время", float(k[-1][4])
+        r.update({"итог": res, "итог % цены": round((1 - ex / en) * 100 - 0.1, 2), "выход": ex})
+        ch = True
+    if ch:
+        with open(PAPER_OUT, "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=PCOLS)
+            w.writeheader(); w.writerows(rows)
+
+
 def send(T, rows):
     """Как live.send: по одной монете на сторону (как в тестах), сообщение + очередь торгующего бота."""
     shorts = [r["монета"] for r in rows if r["сторона"] == "шорт"]
     longs = [r for r in rows if r["сторона"] == "лонг"]
-    if shorts:
+    if shorts and "шорт" in paper_strats():                     # 22.12: шорт фандинг+OI — только бумага, без TG и сделок
+        pick = random.choice(shorts)
+        paper_add(pick, [x for x in shorts if x != pick], T)
+    elif shorts:
         pick = random.choice(shorts)
         close_at = int(time.time()) + (LV.SHORT_HOLD_H * 60 + 2) * 60
         LV.tg(LV.short_text(pick, [x for x in shorts if x != pick], T, False, close_at, "⚡ Binance, сразу после закрытия свечи"))
@@ -175,6 +237,7 @@ def main():
             while time.time() < T + 8:
                 time.sleep(1)
             scan(T, snap)
+            paper_update()
         except Exception:  # noqa: BLE001
             log(traceback.format_exc())
             time.sleep(120)

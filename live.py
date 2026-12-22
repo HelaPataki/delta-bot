@@ -796,6 +796,12 @@ def send(T, rows, shorts, longs, levels, test, extra=False):
     stamp(rows, T, (pick_s, pick_l), extra)
     late = time.time() - T > LATE_MIN * 60 and not test
     close_at = None
+    try:   # 22.12: шорт фандинг+OI на бумаге — сообщений и сделок нет (бумагу ведёт server/bsignals.py)
+        paper = "шорт" in {x.strip() for x in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "server", "paper_strats.txt"), encoding="utf-8")}
+    except OSError:
+        paper = False
+    if pick_s and paper:
+        pick_s = None
     if pick_s:
         close_at = int(time.time()) + (SHORT_HOLD_H * 60 + 5) * 60
         note = "\n".join(x for x in (

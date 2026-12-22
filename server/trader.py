@@ -597,7 +597,7 @@ def protect(st, s, md, head, tag, entry, qty, margin, opened):
         if not tp_id and (s.get("trail") or tp_px):
             tg(f"⚠️ {head}: биржа не приняла тейк/подвижный стоп ({str(info)[:150]}) — стоп стоит, тейк буду ловить сам")
     close_at = min([x for x in (s.get("close_at"), opened + s["hold_h"] * 3600 if s.get("hold_h") else None) if x])
-    p = {"id": s["id"], "strat": s["strat"], "sym": sym, "side": side, "qty": qty, "entry": entry, "margin": margin,
+    p = {"open_ts": time.time(), "id": s["id"], "strat": s["strat"], "sym": sym, "side": side, "qty": qty, "entry": entry, "margin": margin,
          "notional": float(qty) * entry, "opened": opened, "close_at": close_at, "sl": sl_px, "tp": tp_px,
          "trail": s.get("trail"), "be_pct": s.get("be_pct"), "be_done": False, "sl_id": sl_id, "tp_id": tp_id,
          "max_fav": 0.0, "mode": md}
@@ -748,6 +748,14 @@ def manage(st, md_now):
                 finish(st, p, "фандинг")
                 continue
             if not live_pos.get(p["sym"]):                      # закрылась на бирже (стоп / тейк / подвижный стоп)
+                # 22.12: после входа/перезахода Binance может ещё секунду-другую не показывать позицию —
+                # не верим одному ответу: 60 с после (пере)входа не трогаем, и перепроверяем через 2 с
+                if time.time() - p.get("open_ts", 0) < 60:
+                    continue
+                time.sleep(2)
+                chk = positions()
+                if chk is None or chk.get(p["sym"]):
+                    continue
                 cancel_algos(p["sym"])
                 fav = sgn * ((px or p["entry"]) / p["entry"] - 1) * 100
                 near = lambda lvl: bool(lvl) and bool(px) and abs(px / lvl - 1) < 0.02   # цена у стопа / тейка (±2%)
@@ -894,6 +902,7 @@ def upbit_skip(st, md):
             finish(st, p, "фандинг", px_in)
             continue
         p["sl_id"] = sl_id
+        p["open_ts"] = time.time()
         p.pop("skip_state", None)
         p["skips"] = p.get("skips", 0) + 1
         p["entry_n"] = p.get("entry_n", 0) + 1           # новая цена входа → снова проверить ликвидацию против стопа
