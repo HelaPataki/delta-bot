@@ -1,0 +1,8 @@
+name: Positions check (tokyo, read-only)
+on: workflow_dispatch
+jobs:
+  q:
+    runs-on: [self-hosted, tokyo]
+    steps:
+      - uses: actions/checkout@v4
+      - run: /home/runner/venv/bin/python tools/pos_check.py 2>&1 | grep -E "^(POS|ORD|ACC)|Error|Trace"
