@@ -329,23 +329,32 @@ def cal_reserved(now):
 
 
 SIZE_K = {"делистинг": 0.5, "новости": 0.25, "шорт": 0.5}   # 19.12 делистинг — полслота; 20.12 новости — 1/16; 21.12 шорт фандинг+OI — полслота (слабый период)
-MAX_SAME = {"делистинг": 2}   # и не больше 2 таких сделок одновременно (объявляют пачками, стопы бьют разом)
+MAX_SAME = {"делистинг": 2, "новости": 4}   # делистинг: объявляют пачками, стопы бьют разом; 22.12 новости: не больше 1 слота (4 × 0,25)
+PART_MIN = 0.5   # 22.12 (Анастасия): нет целого слота, но свободно ≥ 0,5 — обычную сделку берём остатком (combo_newspart.py)
 
 
 def used(st):
     """19.12 (Анастасия): слоты по весу — половинная сделка занимает полслота (было: по штукам)."""
-    return sum(SIZE_K.get(p.get("strat"), 1.0) for p in st["pos"])
+    return sum(p.get("w") or SIZE_K.get(p.get("strat"), 1.0) for p in st["pos"])
 
 
 def need(s):
     return SIZE_K.get(s.get("strat"), 1.0)
 
 
+def fit(st, s, res=0):
+    """Какую долю слота дать сделке: полную, остаток (только обычным сделкам, ≥ PART_MIN) или 0 — места нет."""
+    k, free = need(s), SLOTS - used(st) - res
+    if free >= k - 1e-9:
+        return k
+    return round(free, 4) if k >= 1 and free >= PART_MIN - 1e-9 else 0
+
+
 def slots_txt(st):
     return f"{used(st):g} из {SLOTS}"
 
 
-def size_for(st, sym, md, strat=None):
+def size_for(st, sym, md, strat=None, w=None):
     """(залог $, сумма позиции $) или (None, причина)."""
     if md == "paper":
         eq = st.get("paper_eq", 110.0)
@@ -357,7 +366,7 @@ def size_for(st, sym, md, strat=None):
             return None, "биржа не ответила (баланс)"
         eq, avail = a
     base = max(0.0, eq - RESERVE)
-    margin = min(base / SLOTS * SIZE_K.get(strat, 1.0), avail - RESERVE - 0.3)
+    margin = min(base / SLOTS * (w or SIZE_K.get(strat, 1.0)), avail - RESERVE - 0.3)
     rl = L.rules(sym)
     if not rl:
         return None, "нет правил монеты"
@@ -430,7 +439,8 @@ def decide(st, batch, md, quiet=False):
         if s["strat"] in MAX_SAME and sum(p["strat"] == s["strat"] for p in st["pos"]) >= MAX_SAME[s["strat"]]:
             tg(f"🤖⚪️ {head}: уже открыто {MAX_SAME[s['strat']]} сделки «{s['strat']}» — больше не беру (правило) — пропуск")
             continue
-        if n_open + res + need(s) > SLOTS + 1e-9:
+        s["w"] = fit(st, s, res)
+        if not s["w"]:
             why = f"занято {n_open:g} из {SLOTS} слотов" + (f", ещё {res} держу под календарь (12 ч)" if res else "")
             enqueue(st, s, head, why, quiet)
             continue
@@ -474,7 +484,7 @@ def place_limit(o, head):
         tg(f"🤖⚪️ {head}: " + ("биржа не ответила (позиции)" if ex is None else "на бирже уже есть позиция по монете (не моя)")
            + " — пропуск")
         return False
-    sz, why = size_for(None, sym, "live")
+    sz, why = size_for(None, sym, "live", w=o.get("w"))
     if sz is None:
         if why.startswith("мало свободных денег"):     # 14.12: деньги заняты (шорт на фандинге) — в очередь, не пропуск
             LAST_WHY["txt"] = why
@@ -544,7 +554,7 @@ def open_pos(st, s, md, filled=None, quiet=False):
         if ex.get(sym) and not test_pos_same_side(sym, side, ex[sym]):
             tg(f"🤖⚪️ {head}: на бирже уже есть позиция по монете (не моя) — пропуск")
             return
-    sz, why = size_for(st, sym, md, s["strat"])
+    sz, why = size_for(st, sym, md, s["strat"], s.get("w"))
     if sz is None:
         if why.startswith("мало свободных денег"):     # деньги заняты (шорт на фандинге 5 мин) — в очередь
             LAST_WHY["txt"] = why
@@ -600,18 +610,23 @@ def protect(st, s, md, head, tag, entry, qty, margin, opened):
     p = {"open_ts": time.time(), "id": s["id"], "strat": s["strat"], "sym": sym, "side": side, "qty": qty, "entry": entry, "margin": margin,
          "notional": float(qty) * entry, "opened": opened, "close_at": close_at, "sl": sl_px, "tp": tp_px,
          "trail": s.get("trail"), "be_pct": s.get("be_pct"), "be_done": False, "sl_id": sl_id, "tp_id": tp_id,
-         "max_fav": 0.0, "mode": md}
+         "max_fav": 0.0, "mode": md, "w": s.get("w") or need(s)}
     st["pos"].append(p)
     tp_txt = (f"подвижный стоп: после {s['trail']['activate_pct']:+.1f}% — откат {s['trail']['callback']:g}%"
               if s.get("trail") else f"тейк {L.fmt(tp_px, tick)} ({-sgn * -s['tp_pct']:+.2f}%)" if tp_px else "без тейка")
     tg(f"🤖✅ ОТКРЫЛ {head}{tag}\nВход {L.fmt(entry, tick)} · сумма ${p['notional']:.2f} (залог ${margin:.2f}, x{LEV})\n"
        f"Стоп {L.fmt(sl_px, tick)} ({-s['sl_pct'] * sgn:+.1f}%) · {tp_txt}\n"
        + (f"Безубыток после {sgn * s['be_pct']:+g}%\n" if s.get("be_pct") else "")
-       + f"Закрыть по времени: {kyiv(int(close_at * 1000))}\nСлотов занято: {slots_txt(st)}")
-    if used(st) + cal_reserved(time.time()) >= SLOTS:          # слоты кончились — заявки на уровне снять
-        for o in st["touch"]:
-            if o.get("oid"):
+       + f"Закрыть по времени: {kyiv(int(close_at * 1000))}\nСлотов занято: {slots_txt(st)}"
+       + (f"\nЦелого слота не было — взял остатком {p['w']:g} слота" if p["w"] < need(s) - 1e-9 else ""))
+    res = cal_reserved(time.time())
+    for o in st["touch"]:                                      # места стало меньше — заявки на уровне снять или уменьшить
+        if o.get("oid") and o["id"] != s["id"]:
+            w = fit(st, o, res)
+            if not w:
                 o["slots_full"] = True
+            elif w < (o.get("w") or need(o)) - 1e-9:
+                o["refit"] = w
 
 
 def milestone30(st):
@@ -737,10 +752,16 @@ def manage(st, md_now):
             if j.get("status") in ("CANCELED", "EXPIRED", "REJECTED") and not float(j.get("executedQty") or 0):
                 tg(f"🤖⚠️ {head}: биржа сняла заявку ({j.get('status')}) — отмена, слот свободен")
                 continue
-            if o.get("slots_full") or now > o["expires"]:
+            if o.get("slots_full") or o.get("refit") or now > o["expires"]:
                 q, ap, q_s = cancel_limit(o)
                 if q > 0:                                    # успела исполниться (частично) — защищаем то, что есть
                     open_pos(st, o, md_now, filled=(ap, q_s, o["margin"] * q / max(float(j.get("origQty") or q), q)))
+                elif o.get("refit") and not o.get("slots_full") and now <= o["expires"]:
+                    o["w"] = o.pop("refit"); o.pop("oid", None); o["prev"] = price(o["sym"])   # та же заявка, но на остаток слота
+                    if place_limit(o, head) is True:
+                        keep.append(o)
+                    else:
+                        tg(f"🤖⚪️ {head}: заявку на остаток слота ({o['w']:g}) поставить не вышло — сигнал снят")
                 elif o.get("slots_full"):
                     tg(f"🤖⚪️ {head}: все слоты заняты — заявку на уровне {o['level']:g} снял")
                 else:
@@ -753,8 +774,8 @@ def manage(st, md_now):
         if not hit and o.get("money_wait") and px is not None and abs(px / o["level"] - 1) <= 0.005:
             hit = True                                       # уровень задели, пока деньги были заняты, — цена ещё у уровня
         if hit:
-            n_open = used(st)
-            if n_open + cal_reserved(now) + need(o) > SLOTS + 1e-9:
+            o["w"] = fit(st, o, cal_reserved(now))
+            if not o["w"]:
                 tg(f"🤖⚪️ 🟢 ЛОНГ {o['strat']} · {o['sym']}: уровень задет, но слоты заняты — отмена")
             elif open_pos(st, o, md_now, quiet=o.get("money_wait", False)) == "nomoney" and now <= o["expires"]:
                 # 14.12: деньги заняты (шорт/лонг на фандинге 5 мин) — не терять сигнал: ждём денег,
