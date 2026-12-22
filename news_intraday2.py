@@ -166,7 +166,17 @@ def main():
         f = funding(r["монета"], e, end)
         return 0.0 if f is None else float(f[(f.t > e + 60_000) & (f.t <= end)].r.sum() * 100)
     with ThreadPoolExecutor(10) as ex: R["фандинг"] = list(ex.map(fnd, R.to_dict("records")))
-    R["net"] = R.r + R["фандинг"]; R.to_csv(f"{OUT}/t{YR}.csv", index=False); print(R.groupby(["вариант", "фильтр"]).net.agg(["size", "mean"]))
+    # выход в 00:00, если день закрылся выше −20% (падение не подтвердилось); иначе держим как обычно
+    def mid(r):
+        e = int(r["вход"]); d1 = int(pd.Timestamp(r["день"], tz="UTC").timestamp() * 1000) + D
+        if r["день закрылся ≤ −20%"] or e >= d1: return np.nan
+        k = K[r["монета"]]; w = k[(k.t >= e) & (k.t < d1)]; en = w.o.iloc[0]
+        if (w.h >= en * 1.4).any(): return np.nan
+        f = funding(r["монета"], e, d1)
+        x = (1 - w.c.iloc[-1] / en) * 100 - 0.1
+        return x + (0.0 if f is None else float(f[(f.t > e + 60_000) & (f.t <= d1)].r.sum() * 100))
+    with ThreadPoolExecutor(10) as ex: R["выход00"] = list(ex.map(mid, R.to_dict("records")))
+    R["net"] = R.r + R["фандинг"]; R["net00"] = R["выход00"].fillna(R["net"]); R.to_csv(f"{OUT}/t{YR}.csv", index=False); print(R.groupby(["вариант", "фильтр"]).net.agg(["size", "mean"]))
 
 
 if __name__ == "__main__":
