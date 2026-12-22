@@ -92,6 +92,10 @@ def explain(day, a_keys, b_keys, arch, series, b_rows):
     def as_bot(k):
         s = series.get(k[0], {})
         r, p0 = s.get(k[1]), s.get(L3.kyiv(d0))
+        try:                                          # у сигнала бота в журнале записана капа, по которой он считал
+            return r, r["up"] * r["mcap"] / (float(b_rows[k]["капа $M"]) * 1e6)
+        except (KeyError, TypeError, ValueError, ZeroDivisionError):
+            pass
         return (r, r["up"] * r["px"] / p0["px"]) if r and p0 else (r, np.nan)
     for k in sorted((miss | extra) - set(soft)):
         r, up = as_bot(k)
