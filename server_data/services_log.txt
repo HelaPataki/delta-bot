@@ -2,43 +2,41 @@
 NRestarts=0
 ExecMainStartTimestamp=Tue 2026-12-22 17:27:59 UTC
 ExecMainStatus=0
-MemoryCurrent=12582912
+MemoryCurrent=12595200
 -- No entries --
 == delta-trader
 NRestarts=0
 ExecMainStartTimestamp=Tue 2026-12-22 17:28:11 UTC
 ExecMainStatus=0
-MemoryCurrent=27316224
+MemoryCurrent=27066368
 -- No entries --
 == delta-update
 NRestarts=0
 ExecMainStartTimestamp=Tue 2026-12-22 17:28:15 UTC
 ExecMainStatus=0
-MemoryCurrent=74178560
-Dec 22 17:58:34 delta-bot bash[784031]: 2026-12-22 17:58:34 статистика отправлена
+MemoryCurrent=75583488
 Dec 22 18:28:42 delta-bot bash[784031]: 2026-12-22 18:28:42 статистика отправлена
 Dec 22 18:58:51 delta-bot bash[784031]: 2026-12-22 18:58:51 статистика отправлена
 Dec 22 19:29:00 delta-bot bash[784031]: 2026-12-22 19:29:00 статистика отправлена
 Dec 22 19:59:10 delta-bot bash[784031]: 2026-12-22 19:59:10 статистика отправлена
+Dec 22 20:29:18 delta-bot bash[784031]: 2026-12-22 20:29:18 статистика отправлена
 == delta-calendar
 NRestarts=0
 ExecMainStartTimestamp=Tue 2026-12-22 17:27:55 UTC
 ExecMainStatus=0
-MemoryCurrent=14286848
-Dec 22 17:40:00 delta-bot python[783187]: 22.12 19:40:00 старт calendar_live.py
-Dec 22 17:40:00 delta-bot python[784668]: 19:40:00 монет Binance в Coinalyze: 517
+MemoryCurrent=15622144
 Dec 22 18:00:00 delta-bot python[784668]: 20:00:00 сводка: 1 строк
 Dec 22 18:40:00 delta-bot python[783187]: 22.12 20:40:00 старт calendar_live.py
 Dec 22 18:40:00 delta-bot python[786123]: 20:40:00 монет Binance в Coinalyze: 517
 Dec 22 19:40:00 delta-bot python[783187]: 22.12 21:40:00 старт calendar_live.py
 Dec 22 19:40:00 delta-bot python[787898]: 21:40:00 монет Binance в Coinalyze: 517
+Dec 22 20:40:00 delta-bot python[783187]: 22.12 22:40:00 старт calendar_live.py
+Dec 22 20:40:00 delta-bot python[789406]: 22:40:00 монет Binance в Coinalyze: 517
 == delta-live
 NRestarts=0
 ExecMainStartTimestamp=Tue 2026-12-22 17:28:03 UTC
 ExecMainStatus=0
-MemoryCurrent=2560000
-Dec 22 17:45:00 delta-bot python[783637]: 22.12 19:45:00 старт live.py
-Dec 22 17:45:25 delta-bot python[785046]: 19:45:25 монет в работе: 332 (капитализация $10M–$400M)
+MemoryCurrent=2035712
 Dec 22 18:55:11 delta-bot python[785046]: 20:55:11 фандинг получен для 332, кандидатов по фандингу 65
 Dec 22 18:55:12 delta-bot python[785046]: 20:55:12 кандидатов в шорт: 7
 Dec 22 19:18:02 delta-bot python[785046]: 21:18:02 кандидатов в лонг: 29, близких к порогу: 35 (из 332 с данными)
@@ -64,7 +62,7 @@ Dec 22 20:01:12 delta-bot python[785046]: 22:01:12 почти-лонг: 1000XECU
 NRestarts=0
 ExecMainStartTimestamp=Tue 2026-12-22 17:28:00 UTC
 ExecMainStatus=0
-MemoryCurrent=103821312
+MemoryCurrent=98230272
 Dec 22 18:01:31 delta-bot python[783506]: 20:01:31   видел GIGGLEUSDT (сверху/снизу/L/S): 19:00 2.39/2.68/0.812 · 20:00 2.55/2.58/0.818
 Dec 22 18:01:31 delta-bot python[783506]: 20:01:31   видел HOMEUSDT (сверху/снизу/L/S): 19:00 1.47/0.59/0.451 · 20:00 2.32/0.83/0.440
 Dec 22 18:01:31 delta-bot python[783506]: 20:01:31   видел KAVAUSDT (сверху/снизу/L/S): 19:00 2.47/1.46/0.737 · 20:00 1.92/1.60/0.730
@@ -111,31 +109,31 @@ Dec 22 20:10:17 delta-bot python[783506]: 22:10:17 проверка Binance: м�
 NRestarts=0
 ExecMainStartTimestamp=Tue 2026-12-22 17:27:56 UTC
 ExecMainStatus=0
-MemoryCurrent=9359360
+MemoryCurrent=9367552
 -- No entries --
 == delta-fomc
 NRestarts=0
 ExecMainStartTimestamp=Tue 2026-12-22 17:27:57 UTC
 ExecMainStatus=0
-MemoryCurrent=3112960
+MemoryCurrent=3153920
 -- No entries --
 == delta-news
 NRestarts=0
 ExecMainStartTimestamp=Tue 2026-12-22 17:28:05 UTC
 ExecMainStatus=0
-MemoryCurrent=23113728
+MemoryCurrent=24449024
 -- No entries --
 == delta-upbit
 NRestarts=0
 ExecMainStartTimestamp=Tue 2026-12-22 17:28:13 UTC
 ExecMainStatus=0
-MemoryCurrent=28405760
+MemoryCurrent=28463104
 -- No entries --
 == delta-spotlist
 NRestarts=0
 ExecMainStartTimestamp=Tue 2026-12-22 17:28:08 UTC
 ExecMainStatus=0
-MemoryCurrent=13971456
+MemoryCurrent=13471744
 -- No entries --
 == delta-bsignals
 NRestarts=0
@@ -146,5 +144,5 @@ Dec 22 20:00:10 delta-bot python[783117]: 22.12 22:00:10 bsignals 22.12 22:00: �
 == kernel (oom)
 == memory
                total        used        free      shared  buff/cache   available
-Mem:             955         569         127           9         418         386
+Mem:             955         557         139           9         418         398
 Swap:           2399         294        2105
