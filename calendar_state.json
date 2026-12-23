@@ -833,15 +833,6 @@
    "protocol": "sign"
   },
   {
-   "id": "U:RESOLVUSDT:2026-12-28",
-   "kind": "разблокировка",
-   "sym": "RESOLVUSDT",
-   "entry": 1797984000,
-   "date": "2026-12-28",
-   "size": 3.2,
-   "protocol": "resolv"
-  },
-  {
    "id": "U:ONDOUSDT:2027-01-18",
    "kind": "разблокировка",
    "sym": "ONDOUSDT",
@@ -932,7 +923,22 @@
    "protocol": "layerzero"
   }
  ],
- "open": [],
+ "open": [
+  {
+   "id": "U:RESOLVUSDT:2026-12-28",
+   "kind": "разблокировка",
+   "sym": "RESOLVUSDT",
+   "entry": 1797984000,
+   "date": "2026-12-28",
+   "size": 3.2,
+   "protocol": "resolv",
+   "exit": 1798502400,
+   "price": 0.00793,
+   "opened": 1797984000.000495,
+   "be": false,
+   "be_sent": false
+  }
+ ],
  "done": [
   "U:HUSDT:2026-11-24",
   "U:MONUSDT:2026-11-25",
@@ -942,7 +948,8 @@
   "U:EIGENUSDT:2026-12-01",
   "U:LISTAUSDT:2026-12-21",
   "U:ZROUSDT:2026-12-21",
-  "U:HUSDT:2026-12-24"
+  "U:HUSDT:2026-12-24",
+  "U:RESOLVUSDT:2026-12-28"
  ],
  "headsup": [
   "U:MONUSDT:2026-11-25",
