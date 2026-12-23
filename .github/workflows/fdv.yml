@@ -1,0 +1,34 @@
+name: FDV snapshot
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - run: |
+          python - <<'P'
+          import json, time, history as H
+          o = {}
+          for p in range(1, 21):
+              r = None
+              for _ in range(6):
+                  r = H.get("https://api.coingecko.com/api/v3/coins/markets", params={"vs_currency": "usd", "order": "market_cap_desc", "per_page": 250, "page": p})
+                  if r is not None and r.status_code == 200: break
+                  time.sleep(20)
+              if r is None or r.status_code != 200: continue
+              for c in r.json():
+                  s = (c.get("symbol") or "").upper(); m = c.get("market_cap") or 0
+                  if m > o.get(s, {}).get("cap", 0): o[s] = {"cap": m, "fdv": c.get("fully_diluted_valuation"), "circ": c.get("circulating_supply"), "total": c.get("total_supply"), "max": c.get("max_supply")}
+              time.sleep(7)
+          json.dump(o, open("results/slide26/fdv.json", "w")); print(len(o))
+          P
+      - run: |
+          git config user.name delta-bot; git config user.email delta-bot@users.noreply.github.com
+          git add -f results/slide26/fdv.json && git commit -m "fdv run"
+          for i in 1 2 3 4 5; do git pull --rebase --autostash -q && git push && break; sleep 10; done
