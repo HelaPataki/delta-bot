@@ -1,977 +1,985 @@
 {
-"date": "2026-12-22",
+"date": "2026-12-23",
 "coins": {
 "ETCUSDT": {
 "cz": "ETCUSDT_PERP.A",
-"cap": 763604567
+"cap": 797007320
 },
 "DASHUSDT": {
 "cz": "DASHUSDT_PERP.A",
-"cap": 357314091
+"cap": 382942722
 },
 "XTZUSDT": {
 "cz": "XTZUSDT_PERP.A",
-"cap": 201495252
+"cap": 205388789
 },
 "ATOMUSDT": {
 "cz": "ATOMUSDT_PERP.A",
-"cap": 493559778
+"cap": 528944958
+},
+"ONTUSDT": {
+"cz": "ONTUSDT_PERP.A",
+"cap": 31008270
 },
 "IOTAUSDT": {
 "cz": "IOTAUSDT_PERP.A",
-"cap": 112477613
+"cap": 117866729
 },
 "BATUSDT": {
 "cz": "BATUSDT_PERP.A",
-"cap": 90315207
+"cap": 94272311
 },
 "VETUSDT": {
 "cz": "VETUSDT_PERP.A",
-"cap": 376278245
+"cap": 373553762
 },
 "NEOUSDT": {
 "cz": "NEOUSDT_PERP.A",
-"cap": 93511240
+"cap": 98590444
 },
 "QTUMUSDT": {
 "cz": "QTUMUSDT_PERP.A",
-"cap": 57001824
+"cap": 59945541
 },
 "IOSTUSDT": {
 "cz": "IOSTUSDT_PERP.A",
-"cap": 18517153
+"cap": 19301065
 },
 "THETAUSDT": {
 "cz": "THETAUSDT_PERP.A",
-"cap": 108950176
+"cap": 114292426
 },
 "ALGOUSDT": {
 "cz": "ALGOUSDT_PERP.A",
-"cap": 879879014
-},
-"ZILUSDT": {
-"cz": "ZILUSDT_PERP.A",
-"cap": 16548979
+"cap": 1000173113
 },
 "KNCUSDT": {
 "cz": "KNCUSDT_PERP.A",
-"cap": 16553856
+"cap": 17135102
 },
 "ZRXUSDT": {
 "cz": "ZRXUSDT_PERP.A",
-"cap": 52020558
+"cap": 53783936
 },
 "COMPUSDT": {
 "cz": "COMPUSDT_PERP.A",
-"cap": 94199629
+"cap": 96993058
 },
 "KAVAUSDT": {
 "cz": "KAVAUSDT_PERP.A",
-"cap": 28204173
+"cap": 29819788
 },
 "BANDUSDT": {
 "cz": "BANDUSDT_PERP.A",
-"cap": 22714516
+"cap": 23353368
 },
 "RLCUSDT": {
 "cz": "RLCUSDT_PERP.A",
-"cap": 24032241
+"cap": 25435052
 },
 "SNXUSDT": {
 "cz": "SNXUSDT_PERP.A",
-"cap": 66929192
+"cap": 66992220
 },
 "DOTUSDT": {
 "cz": "DOTUSDT_PERP.A",
-"cap": 946666430
+"cap": 960559235
 },
 "YFIUSDT": {
 "cz": "YFIUSDT_PERP.A",
-"cap": 50246363
+"cap": 51587754
 },
 "CRVUSDT": {
 "cz": "CRVUSDT_PERP.A",
-"cap": 206204486
+"cap": 217030442
 },
 "TRBUSDT": {
 "cz": "TRBUSDT_PERP.A",
-"cap": 32481771
+"cap": 33558629
 },
 "RUNEUSDT": {
 "cz": "RUNEUSDT_PERP.A",
-"cap": 144341302
+"cap": 153435440
 },
 "SUSHIUSDT": {
 "cz": "SUSHIUSDT_PERP.A",
-"cap": 34929558
+"cap": 37252232
 },
 "EGLDUSDT": {
 "cz": "EGLDUSDT_PERP.A",
-"cap": 74626603
+"cap": 74482776
 },
 "ENJUSDT": {
 "cz": "ENJUSDT_PERP.A",
-"cap": 30204012
+"cap": 30997668
 },
 "KSMUSDT": {
 "cz": "KSMUSDT_PERP.A",
-"cap": 38219924
+"cap": 39658564
 },
 "AAVEUSDT": {
 "cz": "AAVEUSDT_PERP.A",
-"cap": 1417845302
+"cap": 1433077167
 },
 "FILUSDT": {
 "cz": "FILUSDT_PERP.A",
-"cap": 385997980
+"cap": 395594438
 },
 "RSRUSDT": {
 "cz": "RSRUSDT_PERP.A",
-"cap": 58543605
+"cap": 61213445
 },
 "AXSUSDT": {
 "cz": "AXSUSDT_PERP.A",
-"cap": 88605591
+"cap": 92154076
 },
 "ZENUSDT": {
 "cz": "ZENUSDT_PERP.A",
-"cap": 56758496
+"cap": 61698960
 },
 "SKLUSDT": {
 "cz": "SKLUSDT_PERP.A",
-"cap": 13697243
+"cap": 14443472
 },
 "GRTUSDT": {
 "cz": "GRTUSDT_PERP.A",
-"cap": 152778881
+"cap": 156116442
 },
 "1INCHUSDT": {
 "cz": "1INCHUSDT_PERP.A",
-"cap": 69117752
+"cap": 71728455
 },
 "CHZUSDT": {
 "cz": "CHZUSDT_PERP.A",
-"cap": 68398164
+"cap": 67643485
 },
 "SANDUSDT": {
 "cz": "SANDUSDT_PERP.A",
-"cap": 81225804
+"cap": 82511539
 },
 "ANKRUSDT": {
 "cz": "ANKRUSDT_PERP.A",
-"cap": 24189088
+"cap": 25086336
 },
 "SFPUSDT": {
 "cz": "SFPUSDT_PERP.A",
-"cap": 75744825
+"cap": 78239940
 },
 "COTIUSDT": {
 "cz": "COTIUSDT_PERP.A",
-"cap": 16969817
+"cap": 17741634
 },
 "CHRUSDT": {
 "cz": "CHRUSDT_PERP.A",
-"cap": 10389104
+"cap": 11132816
 },
 "MANAUSDT": {
 "cz": "MANAUSDT_PERP.A",
-"cap": 91186376
+"cap": 92321674
 },
 "ONEUSDT": {
 "cz": "ONEUSDT_PERP.A",
-"cap": 57615095
+"cap": 57925544
 },
 "CELRUSDT": {
 "cz": "CELRUSDT_PERP.A",
-"cap": 11674956
+"cap": 12282386
 },
 "HOTUSDT": {
 "cz": "HOTUSDT_PERP.A",
-"cap": 49974812
+"cap": 50675524
 },
 "MTLUSDT": {
 "cz": "MTLUSDT_PERP.A",
-"cap": 16036669
+"cap": 16787048
 },
 "OGNUSDT": {
 "cz": "OGNUSDT_PERP.A",
-"cap": 12306164
+"cap": 12673100
 },
 "1000SHIBUSDT": {
 "cz": "1000SHIBUSDT_PERP.A",
-"cap": 1844905159
+"cap": 1915910537
 },
 "IOTXUSDT": {
 "cz": "IOTXUSDT_PERP.A",
-"cap": 26281747
+"cap": 25045042
 },
 "MASKUSDT": {
 "cz": "MASKUSDT_PERP.A",
-"cap": 21238919
+"cap": 21793956
 },
 "DYDXUSDT": {
 "cz": "DYDXUSDT_PERP.A",
-"cap": 43220431
+"cap": 45670189
 },
 "1000XECUSDT": {
 "cz": "1000XECUSDT_PERP.A",
-"cap": 87388322
+"cap": 90377857
 },
 "GALAUSDT": {
 "cz": "GALAUSDT_PERP.A",
-"cap": 45573805
+"cap": 41927746
 },
 "CELOUSDT": {
 "cz": "CELOUSDT_PERP.A",
-"cap": 27904128
+"cap": 28764226
 },
 "ARUSDT": {
 "cz": "ARUSDT_PERP.A",
-"cap": 131997522
+"cap": 136030919
 },
 "ARPAUSDT": {
 "cz": "ARPAUSDT_PERP.A",
-"cap": 11786172
+"cap": 11946302
 },
 "CTSIUSDT": {
 "cz": "CTSIUSDT_PERP.A",
-"cap": 15568543
+"cap": 16529494
 },
 "LPTUSDT": {
 "cz": "LPTUSDT_PERP.A",
-"cap": 43640470
+"cap": 44173258
 },
 "ENSUSDT": {
 "cz": "ENSUSDT_PERP.A",
-"cap": 120438982
+"cap": 123994885
 },
 "PEOPLEUSDT": {
 "cz": "PEOPLEUSDT_PERP.A",
-"cap": 20918449
+"cap": 21473598
 },
 "ROSEUSDT": {
 "cz": "ROSEUSDT_PERP.A",
-"cap": 27324730
+"cap": 28332054
 },
 "DUSKUSDT": {
 "cz": "DUSKUSDT_PERP.A",
-"cap": 34419929
+"cap": 34618854
 },
 "FLOWUSDT": {
 "cz": "FLOWUSDT_PERP.A",
-"cap": 18847776
+"cap": 19933567
 },
 "IMXUSDT": {
 "cz": "IMXUSDT_PERP.A",
-"cap": 62524644
+"cap": 59701750
 },
 "API3USDT": {
 "cz": "API3USDT_PERP.A",
-"cap": 23196817
+"cap": 24136719
 },
 "GMTUSDT": {
 "cz": "GMTUSDT_PERP.A",
-"cap": 12708381
+"cap": 13263156
 },
 "APEUSDT": {
 "cz": "APEUSDT_PERP.A",
-"cap": 49123821
+"cap": 51678774
 },
 "WOOUSDT": {
 "cz": "WOOUSDT_PERP.A",
-"cap": 16484223
+"cap": 16325820
 },
 "JASMYUSDT": {
 "cz": "JASMYUSDT_PERP.A",
-"cap": 128857712
+"cap": 131995426
 },
 "OPUSDT": {
 "cz": "OPUSDT_PERP.A",
-"cap": 133930973
+"cap": 147612748
 },
 "INJUSDT": {
 "cz": "INJUSDT_PERP.A",
-"cap": 490223890
+"cap": 504352195
 },
 "1000LUNCUSDT": {
 "cz": "1000LUNCUSDT_PERP.A",
-"cap": 198552813
+"cap": 205426366
 },
 "LDOUSDT": {
 "cz": "LDOUSDT_PERP.A",
-"cap": 167507942
+"cap": 167668518
 },
 "ICPUSDT": {
 "cz": "ICPUSDT_PERP.A",
-"cap": 805748210
+"cap": 824752235
 },
 "APTUSDT": {
 "cz": "APTUSDT_PERP.A",
-"cap": 308551635
+"cap": 313128493
 },
 "QNTUSDT": {
 "cz": "QNTUSDT_PERP.A",
-"cap": 1685587389
+"cap": 1805377984
 },
 "FETUSDT": {
 "cz": "FETUSDT_PERP.A",
-"cap": 182609720
+"cap": 189565662
 },
 "MAGICUSDT": {
 "cz": "MAGICUSDT_PERP.A",
-"cap": 26627530
+"cap": 26024094
 },
 "TUSDT": {
 "cz": "TUSDT_PERP.A",
-"cap": 36417026
+"cap": 36955003
 },
 "MINAUSDT": {
 "cz": "MINAUSDT_PERP.A",
-"cap": 45919701
+"cap": 48758673
 },
 "ASTRUSDT": {
 "cz": "ASTRUSDT_PERP.A",
-"cap": 30267067
+"cap": 31895374
 },
 "GMXUSDT": {
 "cz": "GMXUSDT_PERP.A",
-"cap": 74866043
+"cap": 75381954
 },
 "CFXUSDT": {
 "cz": "CFXUSDT_PERP.A",
-"cap": 148661381
+"cap": 155171907
 },
 "STXUSDT": {
 "cz": "STXUSDT_PERP.A",
-"cap": 350151383
+"cap": 358928480
 },
 "SSVUSDT": {
 "cz": "SSVUSDT_PERP.A",
-"cap": 25019727
+"cap": 26041907
 },
 "CKBUSDT": {
 "cz": "CKBUSDT_PERP.A",
-"cap": 62557279
+"cap": 66387028
 },
 "LQTYUSDT": {
 "cz": "LQTYUSDT_PERP.A",
-"cap": 10963658
+"cap": 11551670
 },
 "IDUSDT": {
 "cz": "IDUSDT_PERP.A",
-"cap": 26959659
+"cap": 29059909
 },
 "ARBUSDT": {
 "cz": "ARBUSDT_PERP.A",
-"cap": 747153523
+"cap": 777629111
 },
 "JOEUSDT": {
 "cz": "JOEUSDT_PERP.A",
-"cap": 10121427
+"cap": 10450398
 },
 "XVSUSDT": {
 "cz": "XVSUSDT_PERP.A",
-"cap": 36362130
+"cap": 38217668
 },
 "EDUUSDT": {
 "cz": "EDUUSDT_PERP.A",
-"cap": 29370326
+"cap": 29754879
 },
 "1000PEPEUSDT": {
 "cz": "1000PEPEUSDT_PERP.A",
-"cap": 1645756074
+"cap": 1687454895
 },
 "1000FLOKIUSDT": {
 "cz": "1000FLOKIUSDT_PERP.A",
-"cap": 147556843
+"cap": 150731119
 },
 "UMAUSDT": {
 "cz": "UMAUSDT_PERP.A",
-"cap": 19123374
+"cap": 19690927
 },
 "NMRUSDT": {
 "cz": "NMRUSDT_PERP.A",
-"cap": 62005065
+"cap": 61524236
 },
 "XVGUSDT": {
 "cz": "XVGUSDT_PERP.A",
-"cap": 23236401
+"cap": 24519415
 },
 "WLDUSDT": {
 "cz": "WLDUSDT_PERP.A",
-"cap": 919579168
+"cap": 960494935
 },
 "PENDLEUSDT": {
 "cz": "PENDLEUSDT_PERP.A",
-"cap": 158092807
+"cap": 165954709
 },
 "ARKMUSDT": {
 "cz": "ARKMUSDT_PERP.A",
-"cap": 40873113
+"cap": 42530639
 },
 "YGGUSDT": {
 "cz": "YGGUSDT_PERP.A",
-"cap": 15494849
+"cap": 16369621
 },
 "BNTUSDT": {
 "cz": "BNTUSDT_PERP.A",
-"cap": 17704582
+"cap": 18526644
 },
 "SEIUSDT": {
 "cz": "SEIUSDT_PERP.A",
-"cap": 198016550
+"cap": 210161925
 },
 "ARKUSDT": {
 "cz": "ARKUSDT_PERP.A",
-"cap": 24126760
+"cap": 24839648
 },
 "BIGTIMEUSDT": {
 "cz": "BIGTIMEUSDT_PERP.A",
-"cap": 12399049
+"cap": 12275079
 },
 "WAXPUSDT": {
 "cz": "WAXPUSDT_PERP.A",
-"cap": 13972131
+"cap": 14390594
 },
 "BSVUSDT": {
 "cz": "BSVUSDT_PERP.A",
-"cap": 274272351
+"cap": 279689008
 },
 "RIFUSDT": {
 "cz": "RIFUSDT_PERP.A",
-"cap": 35164731
+"cap": 35770089
 },
 "POLYXUSDT": {
 "cz": "POLYXUSDT_PERP.A",
-"cap": 29243760
+"cap": 30266835
 },
 "GASUSDT": {
 "cz": "GASUSDT_PERP.A",
-"cap": 55292895
+"cap": 56347468
 },
 "POWRUSDT": {
 "cz": "POWRUSDT_PERP.A",
-"cap": 22356453
+"cap": 23392045
 },
 "TIAUSDT": {
 "cz": "TIAUSDT_PERP.A",
-"cap": 231268676
+"cap": 240141316
 },
 "CAKEUSDT": {
 "cz": "CAKEUSDT_PERP.A",
-"cap": 445156486
+"cap": 461945907
 },
 "MEMEUSDT": {
 "cz": "MEMEUSDT_PERP.A",
-"cap": 21706774
+"cap": 24859746
 },
 "TWTUSDT": {
 "cz": "TWTUSDT_PERP.A",
-"cap": 101688667
+"cap": 102324631
 },
 "ORDIUSDT": {
 "cz": "ORDIUSDT_PERP.A",
-"cap": 45354840
+"cap": 46962865
 },
 "STEEMUSDT": {
 "cz": "STEEMUSDT_PERP.A",
-"cap": 21324334
+"cap": 22400618
 },
 "ILVUSDT": {
 "cz": "ILVUSDT_PERP.A",
-"cap": 15590602
+"cap": 16121111
 },
 "KASUSDT": {
 "cz": "KASUSDT_PERP.A",
-"cap": 583322721
+"cap": 620159275
 },
 "1000BONKUSDT": {
 "cz": "1000BONKUSDT_PERP.A",
-"cap": 167184039
+"cap": 173320466
 },
 "PYTHUSDT": {
 "cz": "PYTHUSDT_PERP.A",
-"cap": 320023922
+"cap": 328469309
 },
 "SUPERUSDT": {
 "cz": "SUPERUSDT_PERP.A",
-"cap": 57081148
+"cap": 58045464
 },
 "USTCUSDT": {
 "cz": "USTCUSDT_PERP.A",
-"cap": 16845032
+"cap": 17375128
 },
 "ONGUSDT": {
 "cz": "ONGUSDT_PERP.A",
-"cap": 22739216
+"cap": 24100074
 },
 "ETHWUSDT": {
 "cz": "ETHWUSDT_PERP.A",
-"cap": 13752245
+"cap": 13977939
 },
 "JTOUSDT": {
 "cz": "JTOUSDT_PERP.A",
-"cap": 75473952
+"cap": 81303194
 },
 "1000SATSUSDT": {
 "cz": "1000SATSUSDT_PERP.A",
-"cap": 11930038
+"cap": 12385602
 },
 "AUCTIONUSDT": {
 "cz": "AUCTIONUSDT_PERP.A",
-"cap": 14843239
+"cap": 15023974
 },
 "XAIUSDT": {
 "cz": "XAIUSDT_PERP.A",
-"cap": 28692134
+"cap": 28687312
 },
 "WIFUSDT": {
 "cz": "WIFUSDT_PERP.A",
-"cap": 106837739
+"cap": 110234603
 },
 "MANTAUSDT": {
 "cz": "MANTAUSDT_PERP.A",
-"cap": 14957289
+"cap": 14470926
 },
 "ONDOUSDT": {
 "cz": "ONDOUSDT_PERP.A",
-"cap": 720280265
+"cap": 765796102
 },
 "LSKUSDT": {
 "cz": "LSKUSDT_PERP.A",
-"cap": 21503790
+"cap": 22366832
 },
 "ALTUSDT": {
 "cz": "ALTUSDT_PERP.A",
-"cap": 29236281
+"cap": 30098499
 },
 "JUPUSDT": {
 "cz": "JUPUSDT_PERP.A",
-"cap": 636026611
+"cap": 674513343
 },
 "ZETAUSDT": {
 "cz": "ZETAUSDT_PERP.A",
-"cap": 36682917
+"cap": 37719628
 },
 "STRKUSDT": {
 "cz": "STRKUSDT_PERP.A",
-"cap": 394031636
+"cap": 458338789
 },
 "GLMUSDT": {
 "cz": "GLMUSDT_PERP.A",
-"cap": 73736875
+"cap": 73021053
 },
 "PORTALUSDT": {
 "cz": "PORTALUSDT_PERP.A",
-"cap": 13134573
+"cap": 13001234
 },
 "AXLUSDT": {
 "cz": "AXLUSDT_PERP.A",
-"cap": 29269361
+"cap": 31390489
 },
 "METISUSDT": {
 "cz": "METISUSDT_PERP.A",
-"cap": 13538791
+"cap": 14014816
 },
 "AEVOUSDT": {
 "cz": "AEVOUSDT_PERP.A",
-"cap": 12679843
+"cap": 12660540
 },
 "BOMEUSDT": {
 "cz": "BOMEUSDT_PERP.A",
-"cap": 28620480
+"cap": 29682162
 },
 "ETHFIUSDT": {
 "cz": "ETHFIUSDT_PERP.A",
-"cap": 353931445
+"cap": 358328785
 },
 "ENAUSDT": {
 "cz": "ENAUSDT_PERP.A",
-"cap": 1655665354
+"cap": 1654633553
 },
 "WUSDT": {
 "cz": "WUSDT_PERP.A",
-"cap": 42628678
+"cap": 44297686
 },
 "TNSRUSDT": {
 "cz": "TNSRUSDT_PERP.A",
-"cap": 10047193
+"cap": 10265102
 },
 "TAOUSDT": {
 "cz": "TAOUSDT_PERP.A",
-"cap": 1957245979
+"cap": 1967137292
 },
 "REZUSDT": {
 "cz": "REZUSDT_PERP.A",
-"cap": 21525075
+"cap": 22509881
 },
 "NOTUSDT": {
 "cz": "NOTUSDT_PERP.A",
-"cap": 27575826
+"cap": 26355819
 },
 "TURBOUSDT": {
 "cz": "TURBOUSDT_PERP.A",
-"cap": 30322787
+"cap": 31085755
 },
 "IOUSDT": {
 "cz": "IOUSDT_PERP.A",
-"cap": 29534875
+"cap": 30824758
 },
 "ZKUSDT": {
 "cz": "ZKUSDT_PERP.A",
-"cap": 69403394
+"cap": 71387634
 },
 "MEWUSDT": {
 "cz": "MEWUSDT_PERP.A",
-"cap": 22900036
+"cap": 23696303
 },
 "LISTAUSDT": {
 "cz": "LISTAUSDT_PERP.A",
-"cap": 41176513
+"cap": 43373984
 },
 "ZROUSDT": {
 "cz": "ZROUSDT_PERP.A",
-"cap": 424144918
+"cap": 432957866
 },
 "RENDERUSDT": {
 "cz": "RENDERUSDT_PERP.A",
-"cap": 561108061
+"cap": 574932616
 },
 "GUSDT": {
 "cz": "GUSDT_PERP.A",
-"cap": 15910333
+"cap": 16678300
 },
 "SYNUSDT": {
 "cz": "SYNUSDT_PERP.A",
-"cap": 17252027
+"cap": 17225586
 },
 "BRETTUSDT": {
 "cz": "BRETTUSDT_PERP.A",
-"cap": 25143463
+"cap": 25827687
 },
 "POPCATUSDT": {
 "cz": "POPCATUSDT_PERP.A",
-"cap": 22677239
+"cap": 23266423
 },
 "SUNUSDT": {
 "cz": "SUNUSDT_PERP.A",
-"cap": 248711014
+"cap": 251506298
 },
 "DOGSUSDT": {
 "cz": "DOGSUSDT_PERP.A",
-"cap": 10859664
+"cap": 11159710
 },
 "FLUXUSDT": {
 "cz": "FLUXUSDT_PERP.A",
-"cap": 16024272
+"cap": 16777409
 },
 "RPLUSDT": {
 "cz": "RPLUSDT_PERP.A",
-"cap": 22485258
+"cap": 24028748
 },
 "POLUSDT": {
 "cz": "POLUSDT_PERP.A",
-"cap": 598913726
+"cap": 609035008
 },
 "1MBABYDOGEUSDT": {
 "cz": "1MBABYDOGEUSDT_PERP.A",
-"cap": 38691314
+"cap": 40483447
 },
 "NEIROUSDT": {
 "cz": "NEIROUSDT_PERP.A",
-"cap": 16034393
+"cap": 16556638
 },
 "FIDAUSDT": {
 "cz": "FIDAUSDT_PERP.A",
-"cap": 10184939
+"cap": 10521648
 },
 "CATIUSDT": {
 "cz": "CATIUSDT_PERP.A",
-"cap": 23170602
+"cap": 26046965
 },
 "EIGENUSDT": {
 "cz": "EIGENUSDT_PERP.A",
-"cap": 78255560
+"cap": 77960745
 },
 "DIAUSDT": {
 "cz": "DIAUSDT_PERP.A",
-"cap": 12014645
+"cap": 12449420
 },
 "MOODENGUSDT": {
 "cz": "MOODENGUSDT_PERP.A",
-"cap": 22751780
+"cap": 23788965
 },
 "SAFEUSDT": {
 "cz": "SAFEUSDT_PERP.A",
-"cap": 42141255
+"cap": 43325644
 },
 "COWUSDT": {
 "cz": "COWUSDT_PERP.A",
-"cap": 57663268
+"cap": 61263992
 },
 "CETUSUSDT": {
 "cz": "CETUSUSDT_PERP.A",
-"cap": 11910564
+"cap": 12617074
 },
 "1000000MOGUSDT": {
 "cz": "1000000MOGUSDT_PERP.A",
-"cap": 18854167
+"cap": 20531022
 },
 "GRASSUSDT": {
 "cz": "GRASSUSDT_PERP.A",
-"cap": 215551802
+"cap": 231111120
 },
 "BANUSDT": {
 "cz": "BANUSDT_PERP.A",
-"cap": 44288411
+"cap": 44275654
 },
 "AKTUSDT": {
 "cz": "AKTUSDT_PERP.A",
-"cap": 107248489
+"cap": 109621516
 },
 "1000CHEEMSUSDT": {
 "cz": "1000CHEEMSUSDT_PERP.A",
-"cap": 49506209
+"cap": 53895248
 },
 "MORPHOUSDT": {
 "cz": "MORPHOUSDT_PERP.A",
-"cap": 1135899185
+"cap": 1096341554
 },
 "KAIAUSDT": {
 "cz": "KAIAUSDT_PERP.A",
-"cap": 166113601
+"cap": 169999339
 },
 "AEROUSDT": {
 "cz": "AEROUSDT_PERP.A",
-"cap": 307202683
+"cap": 313193867
 },
 "ORCAUSDT": {
 "cz": "ORCAUSDT_PERP.A",
-"cap": 57898836
+"cap": 58436222
 },
 "MOVEUSDT": {
 "cz": "MOVEUSDT_PERP.A",
-"cap": 17918977
+"cap": 17979493
 },
 "VIRTUALUSDT": {
 "cz": "VIRTUALUSDT_PERP.A",
-"cap": 188928591
+"cap": 195418576
 },
 "SPXUSDT": {
 "cz": "SPXUSDT_PERP.A",
-"cap": 232953731
-},
-"MEUSDT": {
-"cz": "MEUSDT_PERP.A",
-"cap": 17389772
+"cap": 241091532
 },
 "AVAUSDT": {
 "cz": "AVAUSDT_PERP.A",
-"cap": 12663462
+"cap": 12761757
 },
 "MOCAUSDT": {
 "cz": "MOCAUSDT_PERP.A",
-"cap": 22312547
+"cap": 22683521
 },
 "VANAUSDT": {
 "cz": "VANAUSDT_PERP.A",
-"cap": 18185358
+"cap": 19101742
 },
 "PENGUUSDT": {
 "cz": "PENGUUSDT_PERP.A",
-"cap": 197485339
+"cap": 188626108
 },
 "USUALUSDT": {
 "cz": "USUALUSDT_PERP.A",
-"cap": 23188645
+"cap": 23087619
 },
 "AIXBTUSDT": {
 "cz": "AIXBTUSDT_PERP.A",
-"cap": 10192132
+"cap": 10417150
 },
 "FARTCOINUSDT": {
 "cz": "FARTCOINUSDT_PERP.A",
-"cap": 63706816
+"cap": 65401865
 },
 "KMNOUSDT": {
 "cz": "KMNOUSDT_PERP.A",
-"cap": 99585014
+"cap": 101782441
 },
 "HIVEUSDT": {
 "cz": "HIVEUSDT_PERP.A",
-"cap": 15413960
+"cap": 15951906
 },
 "DEXEUSDT": {
 "cz": "DEXEUSDT_PERP.A",
-"cap": 29935163
+"cap": 31239054
 },
 "PHAUSDT": {
 "cz": "PHAUSDT_PERP.A",
-"cap": 23633821
+"cap": 24253658
+},
+"GRIFFAINUSDT": {
+"cz": "GRIFFAINUSDT_PERP.A",
+"cap": 11046959
 },
 "ZEREBROUSDT": {
 "cz": "ZEREBROUSDT_PERP.A",
-"cap": 22829409
+"cap": 23446780
 },
 "BIOUSDT": {
 "cz": "BIOUSDT_PERP.A",
-"cap": 25339973
+"cap": 27093446
 },
 "ALCHUSDT": {
 "cz": "ALCHUSDT_PERP.A",
-"cap": 18336183
+"cap": 19410388
 },
 "PROMUSDT": {
 "cz": "PROMUSDT_PERP.A",
-"cap": 66959757
+"cap": 67556411
 },
 "SUSDT": {
 "cz": "SUSDT_PERP.A",
-"cap": 105430141
+"cap": 108989864
 },
 "SOLVUSDT": {
 "cz": "SOLVUSDT_PERP.A",
-"cap": 22163849
+"cap": 21462045
 },
 "ARCUSDT": {
 "cz": "ARCUSDT_PERP.A",
-"cap": 25193228
+"cap": 25690081
 },
 "TRUMPUSDT": {
 "cz": "TRUMPUSDT_PERP.A",
-"cap": 268487523
+"cap": 280809055
 },
 "MELANIAUSDT": {
 "cz": "MELANIAUSDT_PERP.A",
-"cap": 40760452
+"cap": 42556612
 },
 "VTHOUSDT": {
 "cz": "VTHOUSDT_PERP.A",
-"cap": 36976379
+"cap": 38219380
 },
 "ANIMEUSDT": {
 "cz": "ANIMEUSDT_PERP.A",
-"cap": 10472640
+"cap": 10878315
 },
 "VVVUSDT": {
 "cz": "VVVUSDT_PERP.A",
-"cap": 1446529652
+"cap": 1471611235
 },
 "BERAUSDT": {
 "cz": "BERAUSDT_PERP.A",
-"cap": 23414544
+"cap": 24834091
 },
 "GPSUSDT": {
 "cz": "GPSUSDT_PERP.A",
-"cap": 43800558
+"cap": 47960653
 },
 "KAITOUSDT": {
 "cz": "KAITOUSDT_PERP.A",
-"cap": 24410250
+"cap": 25701165
 },
 "REDUSDT": {
 "cz": "REDUSDT_PERP.A",
-"cap": 45301292
+"cap": 46585975
 },
 "BMTUSDT": {
 "cz": "BMTUSDT_PERP.A",
-"cap": 10723155
+"cap": 12294271
 },
 "MUBARAKUSDT": {
 "cz": "MUBARAKUSDT_PERP.A",
-"cap": 26035219
+"cap": 26579793
 },
 "FORMUSDT": {
 "cz": "FORMUSDT_PERP.A",
-"cap": 43009751
+"cap": 46536019
 },
 "BANANAS31USDT": {
 "cz": "BANANAS31USDT_PERP.A",
-"cap": 47495552
+"cap": 48753258
 },
 "BRUSDT": {
 "cz": "BRUSDT_PERP.A",
-"cap": 95867680
+"cap": 92373355
 },
 "PLUMEUSDT": {
 "cz": "PLUMEUSDT_PERP.A",
-"cap": 54858107
+"cap": 56844689
 },
 "NILUSDT": {
 "cz": "NILUSDT_PERP.A",
-"cap": 18703750
+"cap": 19863483
 },
 "JELLYJELLYUSDT": {
 "cz": "JELLYJELLYUSDT_PERP.A",
-"cap": 22740633
+"cap": 24268784
 },
 "WALUSDT": {
 "cz": "WALUSDT_PERP.A",
-"cap": 52958974
+"cap": 54463133
 },
 "ATHUSDT": {
 "cz": "ATHUSDT_PERP.A",
-"cap": 50848611
+"cap": 53836409
 },
 "BABYUSDT": {
 "cz": "BABYUSDT_PERP.A",
-"cap": 24374091
+"cap": 25886062
 },
 "KERNELUSDT": {
 "cz": "KERNELUSDT_PERP.A",
-"cap": 13502147
+"cap": 13348629
 },
 "WCTUSDT": {
 "cz": "WCTUSDT_PERP.A",
-"cap": 10882236
+"cap": 11130705
 },
 "INITUSDT": {
 "cz": "INITUSDT_PERP.A",
-"cap": 51463454
+"cap": 56338199
+},
+"BANKUSDT": {
+"cz": "BANKUSDT_PERP.A",
+"cap": 11120170
 },
 "DEEPUSDT": {
 "cz": "DEEPUSDT_PERP.A",
-"cap": 23789065
+"cap": 25068713
 },
 "HYPERUSDT": {
 "cz": "HYPERUSDT_PERP.A",
-"cap": 10084919
+"cap": 10574847
 },
 "JSTUSDT": {
 "cz": "JSTUSDT_PERP.A",
-"cap": 1293228651
+"cap": 1332355779
 },
 "SIGNUSDT": {
 "cz": "SIGNUSDT_PERP.A",
-"cap": 22667338
+"cap": 23574751
 },
 "PUNDIXUSDT": {
 "cz": "PUNDIXUSDT_PERP.A",
-"cap": 16079763
+"cap": 16934427
+},
+"CTKUSDT": {
+"cz": "CTKUSDT_PERP.A",
+"cap": 10463616
 },
 "AIOTUSDT": {
 "cz": "AIOTUSDT_PERP.A",
-"cap": 28708756
+"cap": 24000856
 },
 "SXTUSDT": {
 "cz": "SXTUSDT_PERP.A",
-"cap": 28491944
+"cap": 30876179
 },
 "B2USDT": {
 "cz": "B2USDT_PERP.A",
-"cap": 18991836
+"cap": 19278329
 },
 "SYRUPUSDT": {
 "cz": "SYRUPUSDT_PERP.A",
-"cap": 71033101
+"cap": 78630032
 },
 "SKYAIUSDT": {
 "cz": "SKYAIUSDT_PERP.A",
-"cap": 50714609
+"cap": 126009337
 },
 "NXPCUSDT": {
 "cz": "NXPCUSDT_PERP.A",
-"cap": 22727917
+"cap": 23147556
 },
 "AGTUSDT": {
 "cz": "AGTUSDT_PERP.A",
@@ -979,499 +987,503 @@
 },
 "AWEUSDT": {
 "cz": "AWEUSDT_PERP.A",
-"cap": 80655759
+"cap": 83320726
 },
 "BUSDT": {
 "cz": "BUSDT_PERP.A",
-"cap": 77668882
+"cap": 79852262
 },
 "SOONUSDT": {
 "cz": "SOONUSDT_PERP.A",
-"cap": 127417101
+"cap": 132449261
 },
 "AUSDT": {
 "cz": "AUSDT_PERP.A",
-"cap": 89423501
+"cap": 94387168
 },
 "MERLUSDT": {
 "cz": "MERLUSDT_PERP.A",
-"cap": 37747120
+"cap": 39447885
 },
 "LAUSDT": {
 "cz": "LAUSDT_PERP.A",
-"cap": 11360680
+"cap": 12117815
 },
 "HOMEUSDT": {
 "cz": "HOMEUSDT_PERP.A",
-"cap": 28566995
+"cap": 32605360
 },
 "TAIKOUSDT": {
 "cz": "TAIKOUSDT_PERP.A",
-"cap": 12217101
+"cap": 12666149
 },
 "SQDUSDT": {
 "cz": "SQDUSDT_PERP.A",
-"cap": 12366420
+"cap": 13360757
 },
 "SPKUSDT": {
 "cz": "SPKUSDT_PERP.A",
-"cap": 50713317
+"cap": 52706410
 },
 "FUSDT": {
 "cz": "FUSDT_PERP.A",
-"cap": 10299584
+"cap": 10354770
 },
 "SAHARAUSDT": {
 "cz": "SAHARAUSDT_PERP.A",
-"cap": 16746279
+"cap": 17133326
 },
 "ICNTUSDT": {
 "cz": "ICNTUSDT_PERP.A",
-"cap": 119345894
+"cap": 105412553
 },
 "IDOLUSDT": {
 "cz": "IDOLUSDT_PERP.A",
-"cap": 58137941
+"cap": 58708400
 },
 "MUSDT": {
 "cz": "MUSDT_PERP.A",
-"cap": 1267195195
+"cap": 1207796849
 },
 "PUMPUSDT": {
 "cz": "PUMPUSDT_PERP.A",
-"cap": 904088746
+"cap": 911576849
 },
 "AINUSDT": {
 "cz": "AINUSDT_PERP.A",
-"cap": 11570350
+"cap": 11726695
 },
 "VELVETUSDT": {
 "cz": "VELVETUSDT_PERP.A",
-"cap": 26092124
+"cap": 26025015
 },
 "TACUSDT": {
 "cz": "TACUSDT_PERP.A",
-"cap": 24651300
+"cap": 26149083
 },
 "TAUSDT": {
 "cz": "TAUSDT_PERP.A",
-"cap": 15557553
+"cap": 15728260
 },
 "CVXUSDT": {
 "cz": "CVXUSDT_PERP.A",
-"cap": 79883807
+"cap": 83818894
 },
 "SLPUSDT": {
 "cz": "SLPUSDT_PERP.A",
-"cap": 12154007
+"cap": 12951189
 },
 "ZORAUSDT": {
 "cz": "ZORAUSDT_PERP.A",
-"cap": 15758151
+"cap": 16912505
 },
 "TAGUSDT": {
 "cz": "TAGUSDT_PERP.A",
-"cap": 78066329
+"cap": 76094833
 },
 "TREEUSDT": {
 "cz": "TREEUSDT_PERP.A",
-"cap": 16302907
-},
-"NAORISUSDT": {
-"cz": "NAORISUSDT_PERP.A",
-"cap": 10142635
+"cap": 17167325
 },
 "PROVEUSDT": {
 "cz": "PROVEUSDT_PERP.A",
-"cap": 19524118
+"cap": 19486818
 },
 "CARVUSDT": {
 "cz": "CARVUSDT_PERP.A",
-"cap": 14966762
+"cap": 15554392
 },
 "XNYUSDT": {
 "cz": "XNYUSDT_PERP.A",
-"cap": 13076846
+"cap": 13598031
 },
 "USELESSUSDT": {
 "cz": "USELESSUSDT_PERP.A",
-"cap": 118990363
+"cap": 113907168
 },
 "SAPIENUSDT": {
 "cz": "SAPIENUSDT_PERP.A",
-"cap": 11798565
+"cap": 12189437
 },
 "XPLUSDT": {
 "cz": "XPLUSDT_PERP.A",
-"cap": 115581181
+"cap": 120844737
 },
 "WLFIUSDT": {
 "cz": "WLFIUSDT_PERP.A",
-"cap": 165538154
+"cap": 172682548
 },
 "SOMIUSDT": {
 "cz": "SOMIUSDT_PERP.A",
-"cap": 21956693
+"cap": 25583923
 },
 "BASUSDT": {
 "cz": "BASUSDT_PERP.A",
-"cap": 24401091
+"cap": 25898400
 },
 "BTRUSDT": {
 "cz": "BTRUSDT_PERP.A",
-"cap": 11621393
+"cap": 11908596
 },
 "LINEAUSDT": {
 "cz": "LINEAUSDT_PERP.A",
-"cap": 39647081
+"cap": 40588421
 },
 "QUSDT": {
 "cz": "QUSDT_PERP.A",
-"cap": 117945364
+"cap": 121237571
 },
 "ARIAUSDT": {
 "cz": "ARIAUSDT_PERP.A",
-"cap": 29475052
+"cap": 29339886
 },
 "TAKEUSDT": {
 "cz": "TAKEUSDT_PERP.A",
-"cap": 20791508
+"cap": 20413379
 },
 "OPENUSDT": {
 "cz": "OPENUSDT_PERP.A",
-"cap": 27404092
+"cap": 27149113
 },
 "FLOCKUSDT": {
 "cz": "FLOCKUSDT_PERP.A",
-"cap": 13350339
+"cap": 14499191
 },
 "SKYUSDT": {
 "cz": "SKYUSDT_PERP.A",
-"cap": 1006461972
+"cap": 1037240136
 },
 "AVNTUSDT": {
 "cz": "AVNTUSDT_PERP.A",
-"cap": 20044349
+"cap": 21103510
 },
 "HOLOUSDT": {
 "cz": "HOLOUSDT_PERP.A",
-"cap": 27598208
+"cap": 28462470
 },
 "XPINUSDT": {
 "cz": "XPINUSDT_PERP.A",
-"cap": 32370419
+"cap": 32543729
 },
 "UBUSDT": {
 "cz": "UBUSDT_PERP.A",
-"cap": 191896767
+"cap": 121290572
 },
 "TOSHIUSDT": {
 "cz": "TOSHIUSDT_PERP.A",
-"cap": 25648331
+"cap": 27338578
 },
 "0GUSDT": {
 "cz": "0GUSDT_PERP.A",
-"cap": 32018630
+"cap": 33657345
 },
 "BARDUSDT": {
 "cz": "BARDUSDT_PERP.A",
-"cap": 34302120
+"cap": 35726520
 },
 "ASTERUSDT": {
 "cz": "ASTERUSDT_PERP.A",
-"cap": 980495097
+"cap": 1020357809
 },
 "BLESSUSDT": {
 "cz": "BLESSUSDT_PERP.A",
-"cap": 16638634
+"cap": 17045743
 },
 "FLUIDUSDT": {
 "cz": "FLUIDUSDT_PERP.A",
-"cap": 90810154
+"cap": 95700188
 },
 "COAIUSDT": {
 "cz": "COAIUSDT_PERP.A",
-"cap": 32202031
+"cap": 32004865
+},
+"MIRAUSDT": {
+"cz": "MIRAUSDT_PERP.A",
+"cap": 11162755
 },
 "LIGHTUSDT": {
 "cz": "LIGHTUSDT_PERP.A",
-"cap": 11253624
+"cap": 11209846
 },
 "XANUSDT": {
 "cz": "XANUSDT_PERP.A",
-"cap": 23005587
+"cap": 22493353
 },
 "FFUSDT": {
 "cz": "FFUSDT_PERP.A",
-"cap": 169560780
+"cap": 162181528
 },
 "EDENUSDT": {
 "cz": "EDENUSDT_PERP.A",
-"cap": 24171742
+"cap": 24646689
 },
 "TRUTHUSDT": {
 "cz": "TRUTHUSDT_PERP.A",
-"cap": 15777567
+"cap": 13914625
 },
 "2ZUSDT": {
 "cz": "2ZUSDT_PERP.A",
-"cap": 71916748
+"cap": 73156734
 },
 "KGENUSDT": {
 "cz": "KGENUSDT_PERP.A",
-"cap": 16086056
+"cap": 15972969
 },
 "GIGGLEUSDT": {
 "cz": "GIGGLEUSDT_PERP.A",
-"cap": 17980652
+"cap": 18661703
 },
 "MONUSDT": {
 "cz": "MONUSDT_PERP.A",
-"cap": 192991733
+"cap": 207034283
 },
 "YBUSDT": {
 "cz": "YBUSDT_PERP.A",
-"cap": 18496067
+"cap": 19669164
 },
 "METUSDT": {
 "cz": "METUSDT_PERP.A",
-"cap": 89220939
+"cap": 91545556
 },
 "EULUSDT": {
 "cz": "EULUSDT_PERP.A",
-"cap": 15654564
+"cap": 16743122
 },
 "CLOUSDT": {
 "cz": "CLOUSDT_PERP.A",
-"cap": 14801115
+"cap": 17765552
 },
 "ZBTUSDT": {
 "cz": "ZBTUSDT_PERP.A",
-"cap": 16669631
+"cap": 17301838
 },
 "LABUSDT": {
 "cz": "LABUSDT_PERP.A",
-"cap": 14516618
+"cap": 15113819
 },
 "RIVERUSDT": {
 "cz": "RIVERUSDT_PERP.A",
-"cap": 43073993
+"cap": 46175041
 },
 "\u5e01\u5b89\u4eba\u751fUSDT": {
 "cz": "\u5e01\u5b89\u4eba\u751fUSDT_PERP.A",
-"cap": 513797876
+"cap": 517111744
 },
 "KITEUSDT": {
 "cz": "KITEUSDT_PERP.A",
-"cap": 140225923
+"cap": 141401328
 },
 "ATUSDT": {
 "cz": "ATUSDT_PERP.A",
-"cap": 14495206
+"cap": 13954254
 },
 "MMTUSDT": {
 "cz": "MMTUSDT_PERP.A",
-"cap": 26780473
+"cap": 28741163
 },
 "TRUSTUSDT": {
 "cz": "TRUSTUSDT_PERP.A",
-"cap": 16925678
+"cap": 15414615
 },
 "FOLKSUSDT": {
 "cz": "FOLKSUSDT_PERP.A",
-"cap": 44595160
+"cap": 46862423
 },
 "STABLEUSDT": {
 "cz": "STABLEUSDT_PERP.A",
-"cap": 217337075
+"cap": 207072322
 },
 "ALLOUSDT": {
 "cz": "ALLOUSDT_PERP.A",
-"cap": 46259081
+"cap": 46396781
 },
 "BEATUSDT": {
 "cz": "BEATUSDT_PERP.A",
-"cap": 15602589
+"cap": 16147425
 },
 "PIEVERSEUSDT": {
 "cz": "PIEVERSEUSDT_PERP.A",
-"cap": 1055347965
+"cap": 1105497487
 },
 "SENTUSDT": {
 "cz": "SENTUSDT_PERP.A",
-"cap": 182248538
+"cap": 195523728
 },
 "IRYSUSDT": {
 "cz": "IRYSUSDT_PERP.A",
-"cap": 25542667
+"cap": 25685414
 },
 "POWERUSDT": {
 "cz": "POWERUSDT_PERP.A",
-"cap": 26706142
+"cap": 31652696
 },
 "NIGHTUSDT": {
 "cz": "NIGHTUSDT_PERP.A",
-"cap": 663986850
+"cap": 662027886
 },
 "RAVEUSDT": {
 "cz": "RAVEUSDT_PERP.A",
-"cap": 16804076
+"cap": 17146356
 },
 "LITUSDT": {
 "cz": "LITUSDT_PERP.A",
-"cap": 595730485
+"cap": 624699342
 },
 "BREVUSDT": {
 "cz": "BREVUSDT_PERP.A",
-"cap": 13656345
+"cap": 13979705
 },
 "COLLECTUSDT": {
 "cz": "COLLECTUSDT_PERP.A",
-"cap": 17653421
+"cap": 17297864
 },
 "MAGMAUSDT": {
 "cz": "MAGMAUSDT_PERP.A",
-"cap": 37907645
+"cap": 39896397
 },
 "ZAMAUSDT": {
 "cz": "ZAMAUSDT_PERP.A",
-"cap": 76752923
+"cap": 77407310
 },
 "FRAXUSDT": {
 "cz": "FRAXUSDT_PERP.A",
-"cap": 217251943
+"cap": 217266136
 },
 "ACUUSDT": {
 "cz": "ACUUSDT_PERP.A",
-"cap": 37795133
+"cap": 40230802
 },
 "ELSAUSDT": {
 "cz": "ELSAUSDT_PERP.A",
-"cap": 31753234
+"cap": 29559959
 },
 "SKRUSDT": {
 "cz": "SKRUSDT_PERP.A",
-"cap": 64220390
+"cap": 64294624
 },
 "SPACEUSDT": {
 "cz": "SPACEUSDT_PERP.A",
-"cap": 21310909
+"cap": 22018711
 },
 "FIGHTUSDT": {
 "cz": "FIGHTUSDT_PERP.A",
-"cap": 60041247
+"cap": 53900711
 },
 "BIRBUSDT": {
 "cz": "BIRBUSDT_PERP.A",
-"cap": 25229867
+"cap": 24290358
 },
 "GWEIUSDT": {
 "cz": "GWEIUSDT_PERP.A",
-"cap": 24439187
+"cap": 25238204
 },
 "MEGAUSDT": {
 "cz": "MEGAUSDT_PERP.A",
-"cap": 42674553
+"cap": 44284088
 },
 "ESPUSDT": {
 "cz": "ESPUSDT_PERP.A",
-"cap": 57835161
+"cap": 59678450
 },
 "AZTECUSDT": {
 "cz": "AZTECUSDT_PERP.A",
-"cap": 31240913
+"cap": 34286882
+},
+"\u9f99\u867eUSDT": {
+"cz": "\u9f99\u867eUSDT_PERP.A",
+"cap": 14548435
 },
 "CFGUSDT": {
 "cz": "CFGUSDT_PERP.A",
-"cap": 20798194
+"cap": 20563845
 },
 "EDGEUSDT": {
 "cz": "EDGEUSDT_PERP.A",
-"cap": 84577509
+"cap": 80995661
 },
 "BSBUSDT": {
 "cz": "BSBUSDT_PERP.A",
-"cap": 14770898
+"cap": 15488904
 },
 "BASEDUSDT": {
 "cz": "BASEDUSDT_PERP.A",
-"cap": 13182458
+"cap": 14709072
 },
 "GENIUSUSDT": {
 "cz": "GENIUSUSDT_PERP.A",
-"cap": 70864990
+"cap": 73086772
 },
 "CHIPUSDT": {
 "cz": "CHIPUSDT_PERP.A",
-"cap": 33197304
+"cap": 35109003
 },
 "OPGUSDT": {
 "cz": "OPGUSDT_PERP.A",
-"cap": 39279051
+"cap": 40630822
 },
 "STARUSDT": {
 "cz": "STARUSDT_PERP.A",
-"cap": 14109828
+"cap": 14620998
 },
 "CTRUSDT": {
 "cz": "CTRUSDT_PERP.A",
-"cap": 23909987
+"cap": 24460558
 },
 "SLXUSDT": {
 "cz": "SLXUSDT_PERP.A",
-"cap": 11550424
+"cap": 11704986
 },
 "ZESTUSDT": {
 "cz": "ZESTUSDT_PERP.A",
-"cap": 13525165
+"cap": 15677174
 },
 "BTWUSDT": {
 "cz": "BTWUSDT_PERP.A",
-"cap": 1158505094
+"cap": 831599134
 },
 "REUSDT": {
 "cz": "REUSDT_PERP.A",
-"cap": 22451709
+"cap": 22659187
 },
 "ARXUSDT": {
 "cz": "ARXUSDT_PERP.A",
-"cap": 44739666
+"cap": 42948372
 },
 "OUSDT": {
 "cz": "OUSDT_PERP.A",
-"cap": 56863020
+"cap": 36737053
 },
 "CAPUSDT": {
 "cz": "CAPUSDT_PERP.A",
-"cap": 148508131
+"cap": 152064572
 },
 "GRVTUSDT": {
 "cz": "GRVTUSDT_PERP.A",
-"cap": 14486580
+"cap": 14745248
 },
 "DOSUSDT": {
 "cz": "DOSUSDT_PERP.A",
-"cap": 10459750
+"cap": 11168583
 },
 "\u725b\u6765USDT": {
 "cz": "\u725b\u6765USDT_PERP.A",
-"cap": 35291998
+"cap": 37757168
 },
 "MARSCOINUSDT": {
 "cz": "MARSCOINUSDT_PERP.A",
-"cap": 39882858
+"cap": 40264011
 },
 "PONSUSDT": {
 "cz": "PONSUSDT_PERP.A",
-"cap": 94272832
+"cap": 90111035
 },
 "\u54c8\u57fa\u7c73USDT": {
 "cz": "\u54c8\u57fa\u7c73USDT_PERP.A",
-"cap": 10250002
+"cap": 11594322
 },
 "CTUSDT": {
 "cz": "CTUSDT_PERP.A",
-"cap": 28884646
+"cap": 28670490
 }
 }
 }
