@@ -9,20 +9,24 @@ L3: капа «на начало суток» (как у живого бота) 
 """
 import glob, json, os, sys
 import numpy as np, pandas as pd
-import history as Hst, levtier as LT, liq_cap as LC, pump_life as PL, live_l3 as L3
+import cg_supply as CG, history as Hst, levtier as LT, liq_cap as LC, pump_life as PL, live_l3 as L3
 OUT = "results/l3_pit"; H, D = 3600_000, 86400_000
-T0, T1 = pd.Timestamp("2024-11-25"), pd.Timestamp("2026-12-20")
+T0, T1 = pd.Timestamp(os.environ.get("L3_T0", "2024-11-25")), pd.Timestamp(os.environ.get("L3_T1", "2026-12-20"))
+FROM_, OUTNAME = os.environ.get("L3_FROM", "2025-01-01"), os.environ.get("L3_OUT", "all.csv.gz")
 
 
 def prep():
-    os.makedirs(OUT, exist_ok=True); caps = LC.caps_with_fallback()
-    c = {s: caps.get(Hst.base_asset(s), 0) for s in Hst.list_symbols() if s not in LC.STOCKS and s not in L3.TRADFI}
-    c = {s: v for s, v in c.items() if v and v > 1e5}; json.dump(c, open(f"{OUT}/u.json", "w")); print("монет", len(c))
+    os.makedirs(OUT, exist_ok=True); c = CG.fetch()
+    c = {s: c.get(Hst.base_asset(s)) for s in Hst.list_symbols() if s not in LC.STOCKS and s not in L3.TRADFI and s != "SNDKUSDT"}
+    c = {s: v for s, v in c.items() if v}; json.dump(c, open(f"{OUT}/u.json", "w")); print("монет", len(c))
 
 
-def coin(s, cap):
+def coin(s, rec):
+    sup, stat = CG.unit_supply(s, rec)
+    if not sup: print(s, stat); return []
     k = LT.hours(s, T0, T1)
     if k is None or len(k) < 24 * 25: return []
+    cap = sup * k.c.iloc[-1]                                     # condition_series считает капу как cap × цена / последняя цена
     met = PL.metrics(s, [x.date() for x in pd.date_range(max(T0, pd.Timestamp(k.t.iloc[0], unit="ms").normalize()), T1)])
     if met is None: return []
     q = k.rename(columns={"t": "open_time", "o": "open", "h": "high", "l": "low", "c": "close", "qv": "quote_volume"}).copy()
@@ -37,7 +41,7 @@ def coin(s, cap):
     for mode in ("капа по цене", "как бот"):
         last = -1e18
         for i in range(24, len(S)):
-            if t[i] < pd.Timestamp("2025-01-01").timestamp() * 1000 or not np.isfinite(f[i]): continue
+            if t[i] < pd.Timestamp(FROM_).timestamp() * 1000 or not np.isfinite(f[i]): continue
             m = 1.0 if mode == "капа по цене" else f[i]
             on = lambda j: up[j] * m >= 3 and up[j] > dn[j] and ls[j] < L3.LS_MAX
             if not on(i) or any(on(j) for j in range(i - 24, i)) or t[i] - last < 24 * H: continue
@@ -46,12 +50,13 @@ def coin(s, cap):
             if a >= len(k): continue
             en = o[a]; r = None; ex = None
             for j in range(a, min(len(k), a + 168)):
+                ex = kt[j] + H
                 if l[j] <= en * .9: r = -10; break
                 if h[j] >= en * 1.2: r = 20; break
             done = r is not None or a + 168 <= len(k)
             if r is None: r = (c[min(len(k), a + 168) - 1] / en - 1) * 100
             A, B = top.at(t[i], 2 * H), tk.at(t[i], 2 * H)
-            out.append({"режим": mode, "монета": s, "t": int(t[i]), "f": f[i], "up": up[i], "капа $M": S.mcap.iloc[i] / 1e6, "капа сейчас $M": cap / 1e6, "r": r - .1, "готова": done, "фильтр": bool(A < .7 or B > 1.4), "24ч до %": (px[i] / px[i - 24] - 1) * 100})
+            out.append({"режим": mode, "монета": s, "t": int(t[i]), "f": f[i], "up": up[i], "капа $M": S.mcap.iloc[i] / 1e6, "капа сейчас $M": rec["cap"] / 1e6, "статус": stat, "r": r - .1, "выход": int(ex or 0), "готова": done, "фильтр": bool(A < .7 or B > 1.4), "24ч до %": (px[i] / px[i - 24] - 1) * 100})
     return out
 
 
@@ -64,7 +69,7 @@ def shard():
 
 
 def combine():
-    A = pd.concat([pd.read_csv(f) for f in glob.glob(f"{OUT}/parts/p*.csv") if os.path.getsize(f) > 5]); A.to_csv(f"{OUT}/all.csv.gz", index=False); print(A.groupby(["режим", "фильтр"]).r.agg(["size", "mean"]))
+    A = pd.concat([pd.read_csv(f) for f in glob.glob(f"{OUT}/parts/p*.csv") if os.path.getsize(f) > 5]); A.to_csv(f"{OUT}/{OUTNAME}", index=False); print(A.groupby(["режим", "фильтр"]).r.agg(["size", "mean"]))
 
 
 {"prep": prep, "shard": shard, "combine": combine}[os.environ.get("MODE", "shard")]()
