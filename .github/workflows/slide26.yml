@@ -1,0 +1,50 @@
+name: Slide 2026 panel
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - run: MODE=prep python slide26_fetch.py
+      - uses: actions/upload-artifact@v4
+        with: {name: u, path: results/slide26/u.json}
+  shard:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix:
+        s: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with: {name: u, path: /tmp/u}
+      - run: MODE=shard UNI=/tmp/u/u.json SHARD=${{ matrix.s }} NSHARDS=20 python slide26_fetch.py
+      - uses: actions/upload-artifact@v4
+        with: {name: "p${{ matrix.s }}", path: "results/slide26/parts/*.csv"}
+  combine:
+    needs: shard
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with: {pattern: "p*", path: results/slide26/parts, merge-multiple: true}
+      - run: MODE=combine python slide26_fetch.py
+      - run: |
+          git config user.name delta-bot; git config user.email delta-bot@users.noreply.github.com
+          git add -f results/slide26/all.csv.gz && git commit -m "slide26 run" || echo nothing
+          for i in 1 2 3 4 5; do git pull --rebase --autostash -q && git push && break; sleep 10; done
