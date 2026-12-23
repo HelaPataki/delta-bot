@@ -1,0 +1,12 @@
+name: Unlock schedule history source
+on: workflow_dispatch
+jobs:
+  q:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env: {GH_TOKEN: "${{ github.token }}"}
+    steps:
+      - run: |
+          curl -s -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/search/repositories?q=emissions-adapters+fork:true&per_page=30" | jq -r '.items[]|"REPO "+.full_name+" "+.pushed_at+" "+(.size|tostring)'
+          curl -s -o /dev/null -w "ORIG %{http_code}\n" https://api.github.com/repos/DefiLlama/emissions-adapters
+          for u in "defillama-datasets.llama.fi/emissions/*" "api.llama.fi/emissions" "api.llama.fi/emission/*" "defillama.com/unlocks"; do echo "CDX $u"; curl -s --max-time 90 "http://web.archive.org/cdx/search/cdx?url=$u&fl=timestamp,original,statuscode,length&filter=statuscode:200&collapse=timestamp:6&limit=40" | sed 's/^/W /'; done
