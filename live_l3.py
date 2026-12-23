@@ -741,7 +741,7 @@ def send_signals(st, coins, hits, source):
         if s in busy:
             head, note = "⚪️", "По монете уже открыта сделка L3 — по правилам пропускаем."
         else:
-            head, note = "🟢", f"На сделку ¼ депозита (один из {SLOTS} общих слотов). 🤖 Торгующий бот входит сам через ~1,5 мин."
+            head, note = "🟢", (f"На сделку ¼ депозита (целый слот из {SLOTS})" if take == FLASH_TAKE else "На сделку ⅛ депозита (полслота)") + ". 🤖 Торгующий бот входит сам через ~1,5 мин."
         late_txt = ""
         if late_min > 15:
             late_txt = (f" (С ОПОЗДАНИЕМ — свеча закрылась {late_min // 60} ч {late_min % 60} мин назад, проверь цену)"
@@ -763,7 +763,7 @@ def send_signals(st, coins, hits, source):
                  f"Спот на Binance: {'есть' if spot else 'нет' if spot is not None else '?'}"]
         lines += flash_line
         if btc_low is not None:
-            lines.append("BTC ниже MA50 — по истории сигнал сильнее" if btc_low else "BTC выше MA50")
+            lines.append("BTC ниже MA50" if btc_low else "BTC выше MA50")
         lines += ["", note]
         if tg("\n".join(lines)):
             n += 1
