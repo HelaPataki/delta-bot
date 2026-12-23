@@ -2,7 +2,7 @@
 NRestarts=0
 ExecMainStartTimestamp=Wed 2026-12-23 06:27:17 UTC
 ExecMainStatus=0
-MemoryCurrent=12894208
+MemoryCurrent=12832768
 Dec 23 06:27:18 delta-bot python[809808]: 23.12 08:27:18 проверка фандинга: уже сделано 2 из 2
 Dec 23 08:05:00 delta-bot python[809808]: 23.12 10:05:00 📝 Фандинг на бумаге (без денег) · 10:00 · ШОРТ DIAUSDT (-4.00%/8ч): +0.53% → +0.56$ на $107, закрыто через 5 мин.
 Dec 23 08:05:00 delta-bot python[809808]: Всего на бумаге: 15 сделок, итог +21.92$
@@ -10,15 +10,14 @@ Dec 23 08:05:00 delta-bot python[809808]: Всего на бумаге: 15 сд�
 NRestarts=0
 ExecMainStartTimestamp=Wed 2026-12-23 06:27:28 UTC
 ExecMainStatus=0
-MemoryCurrent=27627520
+MemoryCurrent=28368896
 Dec 23 06:27:29 delta-bot python[810264]: 23.12 08:27:29 🤖 Торгующий бот запущен. Режим: ТОРГОВЛЯ.
 Dec 23 06:27:29 delta-bot python[810264]: Открытых сделок бота: 5, ждут касания уровня: 0.
 == delta-update
 NRestarts=0
 ExecMainStartTimestamp=Wed 2026-12-23 06:27:31 UTC
 ExecMainStatus=0
-MemoryCurrent=80363520
-Dec 23 05:31:55 delta-bot bash[784031]: 2026-12-23 05:31:55 статистика отправлена
+MemoryCurrent=86253568
 Dec 23 06:02:03 delta-bot bash[784031]: 2026-12-23 06:02:03 статистика отправлена
 Dec 23 06:27:09 delta-bot sudo[809226]:   runner : PWD=/home/runner/delta-src ; USER=root ; COMMAND=/usr/local/bin/delta-install-units
 Dec 23 06:27:09 delta-bot sudo[809226]: pam_unix(sudo:session): session opened for user root(uid=0) by (uid=1001)
@@ -27,25 +26,24 @@ Dec 23 06:27:39 delta-bot bash[810394]: 2026-12-23 06:27:39 статистика
 Dec 23 06:57:48 delta-bot bash[810394]: 2026-12-23 06:57:48 статистика отправлена
 Dec 23 07:27:56 delta-bot bash[810394]: 2026-12-23 07:27:56 статистика отправлена
 Dec 23 07:58:06 delta-bot bash[810394]: 2026-12-23 07:58:06 статистика отправлена
+Dec 23 08:28:20 delta-bot bash[810394]: 2026-12-23 08:28:20 статистика отправлена
 == delta-calendar
 NRestarts=0
 ExecMainStartTimestamp=Wed 2026-12-23 06:27:13 UTC
 ExecMainStatus=0
-MemoryCurrent=3846144
-Dec 23 05:40:00 delta-bot python[783187]: 23.12 07:40:00 старт calendar_live.py
-Dec 23 05:40:01 delta-bot python[805488]: 07:40:01 монет Binance в Coinalyze: 517
+MemoryCurrent=15228928
 Dec 23 06:27:14 delta-bot python[809535]: 23.12 08:27:14 расписание: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23] :40 UTC → calendar_live.py
 Dec 23 06:40:00 delta-bot python[809535]: 23.12 08:40:00 старт calendar_live.py
 Dec 23 06:40:00 delta-bot python[811684]: 08:40:00 монет Binance в Coinalyze: 517
 Dec 23 07:40:00 delta-bot python[809535]: 23.12 09:40:00 старт calendar_live.py
 Dec 23 07:40:00 delta-bot python[814615]: 09:40:00 монет Binance в Coinalyze: 517
+Dec 23 08:40:00 delta-bot python[809535]: 23.12 10:40:00 старт calendar_live.py
+Dec 23 08:40:00 delta-bot python[818150]: 10:40:00 монет Binance в Coinalyze: 517
 == delta-live
 NRestarts=0
 ExecMainStartTimestamp=Wed 2026-12-23 06:27:21 UTC
 ExecMainStatus=0
-MemoryCurrent=7024640
-Dec 23 05:45:00 delta-bot python[783637]: 23.12 07:45:00 старт live.py
-Dec 23 05:45:25 delta-bot python[805995]: 07:45:25 монет в работе: 337 (капитализация $10M–$400M)
+MemoryCurrent=3080192
 Dec 23 06:27:22 delta-bot python[810004]: 23.12 08:27:22 расписание: [1, 5, 9, 13, 17, 21] :45 UTC → live.py
 Dec 23 06:55:13 delta-bot python[805995]: 08:55:13 фандинг получен для 337, кандидатов по фандингу 55
 Dec 23 06:55:14 delta-bot python[805995]: 08:55:14 кандидатов в шорт: 7
@@ -67,7 +65,7 @@ Dec 23 08:01:12 delta-bot python[805995]: 10:01:12 почти-лонг: DOGSUSDT
 NRestarts=0
 ExecMainStartTimestamp=Wed 2026-12-23 06:27:18 UTC
 ExecMainStatus=0
-MemoryCurrent=95354880
+MemoryCurrent=64790528
 Dec 23 06:01:30 delta-bot python[783506]: 08:01:30   видел ATUSDT (сверху/снизу/L/S): 07:00 2.28/2.50/0.677 · 08:00 1.99/2.59/0.678
 Dec 23 06:01:30 delta-bot python[783506]: 08:01:30   видел CFGUSDT (сверху/снизу/L/S): 07:00 2.10/1.44/0.726 · 08:00 2.40/1.24/0.723
 Dec 23 06:01:30 delta-bot python[783506]: 08:01:30   видел GIGGLEUSDT (сверху/снизу/L/S): 07:00 2.10/1.56/0.816 · 08:00 2.31/1.46/0.816
@@ -124,19 +122,19 @@ Dec 23 08:10:17 delta-bot python[809872]: 10:10:17 проверка Binance: м�
 NRestarts=0
 ExecMainStartTimestamp=Wed 2026-12-23 06:27:14 UTC
 ExecMainStatus=0
-MemoryCurrent=9019392
+MemoryCurrent=16756736
 -- No entries --
 == delta-fomc
 NRestarts=0
 ExecMainStartTimestamp=Wed 2026-12-23 06:27:15 UTC
 ExecMainStatus=0
-MemoryCurrent=2985984
+MemoryCurrent=3235840
 -- No entries --
 == delta-news
 NRestarts=0
 ExecMainStartTimestamp=Wed 2026-12-23 06:27:23 UTC
 ExecMainStatus=0
-MemoryCurrent=30236672
+MemoryCurrent=31395840
 Dec 23 06:27:24 delta-bot python[810069]: 23.12 08:27:24 новости: старт, каналов 11 сайтов 19
 Dec 23 06:27:25 delta-bot python[810069]: 23.12 08:27:25 новости: wublockchainenglish — постов 0, 1 с, ошибок 0
 Dec 23 06:27:25 delta-bot python[810069]: 23.12 08:27:25 новости: WatcherGuru — постов 0, 0 с, ошибок 0
@@ -154,25 +152,24 @@ Dec 23 06:27:39 delta-bot python[810069]: 23.12 08:27:39 новости: сай�
 NRestarts=0
 ExecMainStartTimestamp=Wed 2026-12-23 06:27:29 UTC
 ExecMainStatus=0
-MemoryCurrent=25387008
--- No entries --
+MemoryCurrent=30924800
+Dec 23 08:36:54 delta-bot python[810328]: 23.12 10:36:54 upbit-флажок KRW-DIA ['GLOBAL_PRICE_DIFFERENCES', 'PRICE_FLUCTUATIONS'] DIAUSDT
 == delta-spotlist
 NRestarts=0
 ExecMainStartTimestamp=Wed 2026-12-23 06:27:26 UTC
 ExecMainStatus=0
-MemoryCurrent=8908800
+MemoryCurrent=8798208
 -- No entries --
 == delta-bsignals
 NRestarts=0
 ExecMainStartTimestamp=Wed 2026-12-23 06:27:12 UTC
 ExecMainStatus=0
-MemoryCurrent=34566144
-Dec 23 05:40:35 delta-bot python[783117]: 23.12 07:40:35 bsignals: монет в работе 337
+MemoryCurrent=34316288
 Dec 23 06:27:39 delta-bot python[809467]: 23.12 08:27:39 bsignals: монет в работе 337
 Dec 23 08:00:10 delta-bot python[809467]: 23.12 10:00:10 bsignals: бумага — шорт DIAUSDT по 0.2223
 Dec 23 08:00:10 delta-bot python[809467]: 23.12 10:00:10 bsignals 23.12 10:00: монет 337, лонг-кандидатов 0, шорт с минусовым фандингом 26, сигналы [('шорт', 'DIAUSDT')], 2 с
 == kernel (oom)
 == memory
                total        used        free      shared  buff/cache   available
-Mem:             955         577         133          12         411         378
-Swap:           2399         293        2106
+Mem:             955         581         109          12         431         374
+Swap:           2399         302        2097
