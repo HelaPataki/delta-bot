@@ -2,14 +2,14 @@
 NRestarts=0
 ExecMainStartTimestamp=Wed 2026-12-23 10:29:41 UTC
 ExecMainStatus=0
-MemoryCurrent=12300288
+MemoryCurrent=12554240
 Dec 23 09:28:49 delta-bot python[823152]: 23.12 11:28:49 проверка фандинга: уже сделано 2 из 2
 Dec 23 10:29:42 delta-bot python[828244]: 23.12 12:29:42 проверка фандинга: уже сделано 2 из 2
 == delta-trader
 NRestarts=0
 ExecMainStartTimestamp=Wed 2026-12-23 10:29:52 UTC
 ExecMainStatus=0
-MemoryCurrent=27344896
+MemoryCurrent=28123136
 Dec 23 09:29:05 delta-bot python[823659]: 23.12 11:29:05 🤖 Торгующий бот запущен. Режим: ТОРГОВЛЯ.
 Dec 23 09:29:05 delta-bot python[823659]: Открытых сделок бота: 6, ждут касания уровня: 0.
 Dec 23 10:29:53 delta-bot python[828697]: 23.12 12:29:53 🤖 Торгующий бот запущен. Режим: ТОРГОВЛЯ.
@@ -18,8 +18,7 @@ Dec 23 10:29:53 delta-bot python[828697]: Открытых сделок бота
 NRestarts=0
 ExecMainStartTimestamp=Wed 2026-12-23 10:29:56 UTC
 ExecMainStatus=0
-MemoryCurrent=75575296
-Dec 23 08:58:30 delta-bot bash[810394]: 2026-12-23 08:58:30 статистика отправлена
+MemoryCurrent=77484032
 Dec 23 09:28:37 delta-bot sudo[822333]:   runner : PWD=/home/runner/delta-src ; USER=root ; COMMAND=/usr/local/bin/delta-install-units
 Dec 23 09:28:37 delta-bot sudo[822333]: pam_unix(sudo:session): session opened for user root(uid=0) by (uid=1001)
 Dec 23 09:29:10 delta-bot sudo[822333]: pam_unix(sudo:session): session closed for user root
@@ -30,24 +29,25 @@ Dec 23 10:29:34 delta-bot sudo[827702]: pam_unix(sudo:session): session opened f
 Dec 23 10:29:58 delta-bot sudo[827702]: pam_unix(sudo:session): session closed for user root
 Dec 23 10:30:05 delta-bot bash[828829]: 2026-12-23 10:30:05 статистика отправлена
 Dec 23 11:00:14 delta-bot bash[828829]: 2026-12-23 11:00:14 статистика отправлена
+Dec 23 11:30:23 delta-bot bash[828829]: 2026-12-23 11:30:23 статистика отправлена
 == delta-calendar
 NRestarts=0
 ExecMainStartTimestamp=Wed 2026-12-23 10:29:37 UTC
 ExecMainStatus=0
-MemoryCurrent=13856768
-Dec 23 08:40:00 delta-bot python[809535]: 23.12 10:40:00 старт calendar_live.py
-Dec 23 08:40:00 delta-bot python[818150]: 10:40:00 монет Binance в Coinalyze: 517
+MemoryCurrent=13705216
 Dec 23 09:28:41 delta-bot python[822627]: 23.12 11:28:41 расписание: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23] :40 UTC → calendar_live.py
 Dec 23 09:40:00 delta-bot python[822627]: 23.12 11:40:00 старт calendar_live.py
 Dec 23 09:40:00 delta-bot python[824525]: 11:40:00 монет Binance в Coinalyze: 517
 Dec 23 10:29:38 delta-bot python[827989]: 23.12 12:29:38 расписание: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23] :40 UTC → calendar_live.py
 Dec 23 10:40:00 delta-bot python[827989]: 23.12 12:40:00 старт calendar_live.py
 Dec 23 10:40:00 delta-bot python[829989]: 12:40:00 монет Binance в Coinalyze: 517
+Dec 23 11:40:00 delta-bot python[827989]: 23.12 13:40:00 старт calendar_live.py
+Dec 23 11:40:01 delta-bot python[831507]: 13:40:01 монет Binance в Coinalyze: 517
 == delta-live
 NRestarts=0
 ExecMainStartTimestamp=Wed 2026-12-23 10:29:45 UTC
 ExecMainStatus=0
-MemoryCurrent=55001088
+MemoryCurrent=45273088
 Dec 23 09:28:55 delta-bot python[823373]: 23.12 11:28:55 расписание: [1, 5, 9, 13, 17, 21] :45 UTC → live.py
 Dec 23 09:45:00 delta-bot python[823373]: 23.12 11:45:00 старт live.py
 Dec 23 09:45:25 delta-bot python[825344]: 11:45:25 монет в работе: 338 (капитализация $10M–$400M)
@@ -59,7 +59,7 @@ Dec 23 11:18:02 delta-bot python[825344]: 13:18:02 кандидатов в ло�
 NRestarts=0
 ExecMainStartTimestamp=Wed 2026-12-23 10:29:42 UTC
 ExecMainStatus=0
-MemoryCurrent=84234240
+MemoryCurrent=49963008
 Dec 23 09:01:31 delta-bot python[809872]: 11:01:31   видел CFGUSDT (сверху/снизу/L/S): 10:00 2.40/1.23/0.724 · 11:00 2.10/1.42/0.743
 Dec 23 09:01:31 delta-bot python[809872]: 11:01:31   видел GIGGLEUSDT (сверху/снизу/L/S): 10:00 2.72/1.16/0.824 · 11:00 2.95/1.07/0.839
 Dec 23 09:01:31 delta-bot python[809872]: 11:01:31   видел HOMEUSDT (сверху/снизу/L/S): 10:00 0.52/1.38/0.428 · 11:00 2.32/1.38/0.420
@@ -128,19 +128,19 @@ Dec 23 11:10:16 delta-bot python[828308]: 13:10:16 проверка Binance: м�
 NRestarts=0
 ExecMainStartTimestamp=Wed 2026-12-23 10:29:38 UTC
 ExecMainStatus=0
-MemoryCurrent=9097216
+MemoryCurrent=9146368
 -- No entries --
 == delta-fomc
 NRestarts=0
 ExecMainStartTimestamp=Wed 2026-12-23 10:29:39 UTC
 ExecMainStatus=0
-MemoryCurrent=11137024
+MemoryCurrent=6438912
 -- No entries --
 == delta-news
 NRestarts=0
 ExecMainStartTimestamp=Wed 2026-12-23 10:29:47 UTC
 ExecMainStatus=0
-MemoryCurrent=21622784
+MemoryCurrent=21266432
 Dec 23 09:28:57 delta-bot python[823438]: 23.12 11:28:57 новости: старт, каналов 11 сайтов 19
 Dec 23 09:28:58 delta-bot python[823438]: 23.12 11:28:58 новости: wublockchainenglish — постов 0, 1 с, ошибок 0
 Dec 23 09:28:58 delta-bot python[823438]: 23.12 11:28:58 новости: WatcherGuru — постов 0, 0 с, ошибок 0
@@ -171,23 +171,24 @@ Dec 23 10:30:00 delta-bot python[828502]: 23.12 12:30:00 новости: сай�
 NRestarts=0
 ExecMainStartTimestamp=Wed 2026-12-23 10:29:54 UTC
 ExecMainStatus=0
-MemoryCurrent=30535680
-Dec 23 08:36:54 delta-bot python[810328]: 23.12 10:36:54 upbit-флажок KRW-DIA ['GLOBAL_PRICE_DIFFERENCES', 'PRICE_FLUCTUATIONS'] DIAUSDT
+MemoryCurrent=29913088
+Dec 23 11:43:06 delta-bot python[828764]: 23.12 13:43:06 upbit-флажок KRW-IOST ['GLOBAL_PRICE_DIFFERENCES'] IOSTUSDT
 == delta-spotlist
 NRestarts=0
 ExecMainStartTimestamp=Wed 2026-12-23 10:29:50 UTC
 ExecMainStatus=0
-MemoryCurrent=11866112
+MemoryCurrent=10735616
 -- No entries --
 == delta-bsignals
 NRestarts=0
 ExecMainStartTimestamp=Wed 2026-12-23 10:29:36 UTC
 ExecMainStatus=0
-MemoryCurrent=16986112
+MemoryCurrent=35004416
 Dec 23 09:29:06 delta-bot python[822559]: 23.12 11:29:06 bsignals: монет в работе 338
 Dec 23 10:30:05 delta-bot python[827920]: 23.12 12:30:05 bsignals: монет в работе 338
+Dec 23 12:00:10 delta-bot python[827920]: 23.12 14:00:10 bsignals 23.12 14:00: монет 338, лонг-кандидатов 0, шорт с минусовым фандингом 26, сигналы [], 2 с
 == kernel (oom)
 == memory
                total        used        free      shared  buff/cache   available
-Mem:             955         612         132           7         369         343
-Swap:           2399         266        2133
+Mem:             955         600         171           7         341         354
+Swap:           2399         301        2098
