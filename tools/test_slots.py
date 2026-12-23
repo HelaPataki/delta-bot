@@ -35,4 +35,6 @@ assert abs(q2 / q1 - .75) < .01 and ST["touch"][0]["w"] == .75 and "refit" not i
 go(sig("новости", "M"), sig("новости", "K")); assert ST["touch"][0].get("slots_full"); T.manage(ST, "live"); assert not ST["touch"]
 new(); go(sig("L3", "P", tp_pct=20), sig("L3", "F", tp_pct=30)); assert w() == [("L3", 1.0), ("L3", .5)] and T.used(ST) == 1.5, w()   # 23.12: ⚡ целый и первым, обычный — полслота
 assert abs(ST["pos"][1]["margin"] / ST["pos"][0]["margin"] - .5) < .02, ST["pos"]
+new(); go(*[sig("памп", f"K{i}", tp_pct=None) for i in range(3)]); assert w() == [("памп", .5)] * 2 and T.used(ST) == 1 and not ST["wait"], w()   # 23.12: корейский памп — полслота, не больше 2
+new(); go(sig("памп", "K", tp_pct=None), *[sig("upbit", f"A{i}") for i in range(4)]); assert T.used(ST) == 4 and len(ST["pos"]) == 4 and ST["wait"][0]["strat"] == "памп" and ST["wait"][0]["wait_until"] - time.time() < 3601, (w(), ST["wait"])
 print("OK, все проверки прошли")

@@ -226,6 +226,7 @@ PARTS = [("Торгующий бот", os.path.join(DATA, "trader_state.json"), 
          ("Бумажный спот-листинг", os.path.join(DATA, "spotlist_state.json"), 40 * 60),
          ("Upbit-шорт", os.path.join(DATA, "upbit_state.json"), 10 * 60),
          ("Делистинг-шорт", os.path.join(DATA, "delist_state.json"), 10 * 60),
+         ("Шорт корейского пампа", os.path.join(DATA, "korea_pump_state.json"), 15 * 60),
          ("Сделка по ФРС", os.path.join(DATA, "fomc_state.json"), 10 * 60),
          ("Шорт по новостям", os.path.join(DATA, "news_state.json"), 15 * 60)]
 
