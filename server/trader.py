@@ -239,6 +239,11 @@ def algo(sym, pside, otype, trigger=None, qty=None, activate=None, callback=None
     else:
         p.update({"triggerPrice": L.fmt(trigger, tick), "closePosition": "true"})
     c, j, _, _ = L.signed("POST", "/fapi/v1/algoOrder", p)
+    for _ in range(12):                        # 23.12 (BTW): сразу после входа биржа ещё «не видит» позицию (-4509) — повторяем до ~4 с
+        if c == 200 or not isinstance(j, dict) or j.get("code") != -4509:
+            break
+        time.sleep(0.3)
+        c, j, _, _ = L.signed("POST", "/fapi/v1/algoOrder", p)
     return (j.get("algoId") if c == 200 else None), (c, j)
 
 
