@@ -937,7 +937,7 @@
    "opened": 1797984000.000495,
    "be": false,
    "be_sent": false,
-   "checked_to": 1798034400
+   "checked_to": 1798038000
   }
  ],
  "done": [
@@ -962,7 +962,7 @@
   "U:HUSDT:2026-12-24",
   "U:RESOLVUSDT:2026-12-28"
  ],
- "last_daily": "2026-12-22",
+ "last_daily": "2026-12-23",
  "last_digest": "2026-12-22",
  "reminded": [
   "L:PREDICTUSDT:1792915200"
