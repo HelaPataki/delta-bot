@@ -1,0 +1,8 @@
+name: Upbit notice check (tokyo)
+on: workflow_dispatch
+jobs:
+  q:
+    runs-on: [self-hosted, tokyo]
+    steps:
+      - uses: actions/checkout@v4
+      - run: /home/runner/venv/bin/python -u tools/upbit_notice.py
