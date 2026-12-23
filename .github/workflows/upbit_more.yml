@@ -1,0 +1,50 @@
+name: Upbit more ideas
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - run: MODE=list python upbit_more.py
+      - uses: actions/upload-artifact@v4
+        with: {name: list, path: "results/upbit_more/*.csv"}
+  shard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        s: [0,1,2,3,4,5,6,7,8,9,10,11]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - run: MODE=shard SHARD=${{ matrix.s }} NSHARDS=12 python upbit_more.py
+      - uses: actions/upload-artifact@v4
+        with: {name: "v${{ matrix.s }}", path: "results/upbit_more/parts/*.csv"}
+  combine:
+    needs: [list, shard]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with: {pattern: "v*", path: results/upbit_more/parts, merge-multiple: true}
+      - uses: actions/download-artifact@v4
+        with: {name: list, path: results/upbit_more}
+        continue-on-error: true
+      - run: MODE=combine python upbit_more.py
+      - run: |
+          git config user.name delta-bot; git config user.email delta-bot@users.noreply.github.com
+          git add -f results/upbit_more/*.csv results/upbit_more/volume.csv.gz; git commit -m "upbit more" || echo nothing
+          for i in 1 2 3 4 5; do git pull --rebase --autostash -q && git push && break; sleep 9; done
