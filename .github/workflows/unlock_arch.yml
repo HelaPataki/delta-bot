@@ -1,0 +1,18 @@
+name: Unlock archive
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - run: python unlock_arch.py
+      - run: |
+          git config user.name delta-bot; git config user.email delta-bot@users.noreply.github.com
+          git add -f results/audit23 && git commit -m "unlock_arch run"
+          for i in 1 2 3 4 5; do git pull --rebase --autostash -q && git push && break; sleep 10; done
