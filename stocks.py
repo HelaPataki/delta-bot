@@ -45,5 +45,6 @@ def one(s):
     return R
 
 
-with ThreadPoolExecutor(10) as ex: P = [x for x in ex.map(one, [s for s in Hst.list_symbols()]) if x]
-A = pd.DataFrame([r for x in P for r in x]); A.to_csv(f"{OUT}/days.csv.gz", index=False); print("акций", A.s.nunique(), "дней", len(A), A.date.min(), A.date.max())
+if __name__ == "__main__":
+    with ThreadPoolExecutor(10) as ex: P = [x for x in ex.map(one, [s for s in Hst.list_symbols()]) if x]
+    A = pd.DataFrame([r for x in P for r in x]); A.to_csv(f"{OUT}/days.csv.gz", index=False); print("акций", A.s.nunique(), "дней", len(A), A.date.min(), A.date.max())

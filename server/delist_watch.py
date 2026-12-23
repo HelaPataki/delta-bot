@@ -20,6 +20,7 @@ import requests
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import trade_queue as TQ  # noqa: E402
+from tradfi import TRADFI  # noqa: E402
 from common import DATA, get, kyiv, log, tg  # noqa: E402
 
 STATE = os.path.join(DATA, "delist_state.json")
@@ -77,7 +78,7 @@ def save(st):
     os.replace(tmp, STATE)
 
 
-_ex = {"t": 0, "on": set()}
+_ex = {"t": 0, "on": set(), "trad": set()}
 
 
 def perps():
@@ -85,8 +86,22 @@ def perps():
         j = get("/fapi/v1/exchangeInfo")
         if j:
             _ex["on"] = {s["symbol"] for s in j["symbols"] if s.get("status") == "TRADING" and s["symbol"].endswith("USDT")}
+            _ex["trad"] = {s["symbol"] for s in j["symbols"] if "TRAD" in str(s.get("contractType", "")).upper()
+                           or str(s.get("underlyingType", "COIN")).upper() in ("EQUITY", "STOCK", "COMMODITY", "FOREX", "ETF")}
             _ex["t"] = time.time()
     return _ex["on"]
+
+
+def is_stock(sym):
+    """23.12 (FLEX): акции/фонды/сырьё пропускаем — стратегия проверена только на крипте. Метка биржи, список tradfi.py
+    или объём в выходные в 4+ раза ниже будней (у крипты — в 1–2,5)."""
+    perps()
+    if sym in _ex["trad"] or sym in TRADFI:
+        return True
+    j = get("/fapi/v1/klines", {"symbol": sym, "interval": "1d", "limit": 30}) or []
+    v = [(time.gmtime(k[0] // 1000).tm_wday >= 5, float(k[7])) for k in j[:-1]]
+    wd, we = [q for w, q in v if not w], [q for w, q in v if w]
+    return len(wd) >= 8 and len(we) >= 3 and sum(wd) / len(wd) >= 4 * max(1e-9, sum(we) / len(we))
 
 
 def parse(title, body):
@@ -140,6 +155,12 @@ def step(st):
         if not syms:
             tg(f"🧹 Binance: «{a['title']}» — фьючерсов по этим монетам нет, мимо")
             continue
+        stocks = [s for s in syms if is_stock(s)]
+        if stocks:
+            tg(f"🧹⚪️ Binance объявил делистинг: {', '.join(stocks)} — это акции/фонды, не крипта. Стратегия на них не проверена — пропуск")
+            syms = [s for s in syms if s not in stocks]
+            if not syms:
+                continue
         tdel = min(tdel or T + MAX_D * D, T + MAX_D * D)
         te = (T + 2 * H - 1) // H * H
         for s in syms:
@@ -155,6 +176,9 @@ def step(st):
         sym, head = p["sym"], f"🧹 {p['sym']}"
         if now > p["te"] + LATE_H * H:
             tg(f"{head}: опоздал больше чем на {LATE_H} ч — пропуск")
+            continue
+        if is_stock(sym):                          # объявление пришло до установки этой проверки
+            tg(f"{head}: это акция/фонд, не крипта — пропуск")
             continue
         if p["tdel"] - H - now < 2 * H:
             tg(f"{head}: до делиста меньше 3 ч — не вхожу")
