@@ -20,4 +20,16 @@ NOW[0] = end + 5 * 3600; st = {}; assert Q.day(st, end) and len(E) == 2         
 NOW[0] = end + 300; csv.writer(open(Q.JOURNAL, "w")).writerows([["стратегия", "режим", "причина"]] + [["сквиз", "live", "стоп"]] * 6 + [["сквиз", "live", "подвижный стоп"]] * 2)
 st = {}; assert Q.day(st, end) and len(E) == 2 and "6 стопов" in M[-1]
 Q.days = lambda s, e, n=45: None; assert Q.day({}, end) is False; Q.coins = lambda: None; assert Q.day({}, end) is False
+# бумага «возврат после огромного объёма»
+V = Q.VP; ds = lambda *c: [[0, 1, 1.02, .98, 1, 1e6] for _ in range(25)] + [[0, 1, 1.5, .9, 1.1, 20e6]] + [[0, 1, 1.2, .8, a, b * 1e6] for a, b in c]
+fx = lambda r: [[end - (len(r) - i) * D, *x[1:]] for i, x in enumerate(r)]
+assert V.setup(fx(ds((.95, 2), (1.0, 2), (1.1, 5))), end)["ждали"] == 2                                       # закрытие ровно НА верхе тела
+assert not V.setup(fx(ds((.95, 3), (1.1, 2))), end) and not V.setup(fx(ds((1.2, 2), (.9, 2), (1.2, 2))), end)   # пробой на объёме; сначала вышли вверх
+assert not V.setup(fx(ds((.95, 2), (1.2, 2), (1.2, 2))), end) and not V.setup(fx(ds((.95, 2), *[(1.0, 1)] * 8, (1.2, 2))), end)   # уже возвращались; ждали 9 дней
+z = ds((.95, 2), (1.2, 2)); z[20][5] = 30e6; assert not V.setup(fx(z), end)                                     # не рекорд объёма (случай FHE)
+assert V.outcome([[1, 1.1, .9, 1], [1, 1.6, 1, 1.5], [1.5, 1.5, 1.3, 1.3]], 1) == (1.5, "тейк", 1.6 * .9) and V.outcome([[1, 1, .79, .8]], 1) == (.8, "стоп", .85)
+V.get = lambda p, q: [[0, "1.0", "1.1", "0.95", "1.05"]] * 3; V.LOG = os.path.join(Q.DATA, "vp.csv"); sp = {}; n0 = len(E)
+V.step(sp, {"A": V.setup(fx(ds((.95, 2), (1.1, 5))), end)}, end, lambda s, e: .6); assert len(sp["paper"]) == 1; V.step(sp, {}, end + 13 * D, None); assert len(sp["paper"]) == 1
+V.step(sp, {}, end + 14 * D, None); L_ = list(csv.DictReader(open(V.LOG))); assert not sp["paper"] and [r["событие"] for r in L_] == ["вход", "итог"] and L_[1]["итог 20/50 %"] == "4.8" and len(E) == n0
+Q.coins = lambda: ["X"]; Q.days = lambda s, e, n=45: fx(ds((.95, 2), (1.1, 5))); V.setup = lambda *a: 1 / 0; NOW[0] = end + 300; assert Q.day({}, end) is True   # сбой бумаги не мешает бою
 print("OK, все проверки прошли")

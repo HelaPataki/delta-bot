@@ -33,3 +33,10 @@ for s, e in sorted(L, key=lambda q: q[1]):
 print("L/S живой против истории: средняя разница %", round(100 * sum(d0) / max(len(d0), 1), 2), "максимум", round(100 * max(d0 or [0]), 1), "разошлись по порогу", bad)
 t0 = time.time(); j = Q.get("/futures/data/globalLongShortAccountRatio", {"symbol": "SOLUSDT", "period": "5m", "limit": 2}); print("последняя точка L/S отстаёт на, с", round(time.time() - int(j[-1]["timestamp"]) / 1000))
 st = {"scan": now, "cand": {}, "done": []}; print("полная проверка дня:", Q.day({"last": 0}, now) if not {k for k in L if k[1] == now and (Q.crowd(*k) or 9) < .5} else "сегодня есть сигнал — не запускаю")
+
+# бумага «возврат после огромного объёма»: совпадение с историей big_day_close
+P = [r for r in csv.DictReader(gzip.open("results/big_day_close/all.csv.gz", "rt")) if r["напр"] == "1" and float(r["x"]) >= 10 and float(r["об"]) < 3 and float(r["ждали"]) <= 8 and float(r["рек20"]) > 1]
+W = {(r["s"], int(r["t"]) // 1000) for r in P}; X = sorted(k for k in W if k[0] in U); good = 0
+for s, t in X: v = Q.VP.setup(Q.days(s, t) or [], t); good += v is not None; time.sleep(.08); v or print("  бумага нет:", s, T(t))
+print(f"БУМАГА: совпало {good} из {len(X)}"); G = {(s, e) for s, k in K.items() for e in range(lo, hi + D, D) if (q := [x for x in k or [] if x[0] < e][-45:]) and Q.VP.setup(q, e)}
+H2 = {k for k in W if lo <= k[1] <= hi and k[0] in U}; print("28 дней: живой", len(G), "история", len(H2), "общих", len(G & H2), "лишние", [(s, T(t)) for s, t in G - H2]); print("сегодня:", [(s, v) for s, k in K.items() if (v := Q.VP.setup([x for x in k or [] if x[0] < now][-45:], now))])
