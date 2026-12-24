@@ -2,7 +2,7 @@
 Сигнал: дневной оборот ≥8× медианы 20 прошлых дней (потом режем ×10/×17/…), ≥$1M. Дальше до 10 дней ждём выход цены за тело (или тень) сигнальной свечи.
   «касание» — первая за этот день 5-минутка, вышедшая за уровень изнутри; вход по уровню, объём — только то, что прошло ДО этой 5-минутки;
   «день»    — день закрылся, за день цена выходила за уровень, объём дня известен целиком; вход по открытию следующего дня.
-Вход ПРОТИВ пробоя: обновили минимум → лонг, максимум → шорт. sd=направление сделки. «случайно» — случайные минуты тех же дней в обе стороны (контроль).
+Уровень «низ» (+1) / «верх» (−1). «против» — обманка (вышли за низ → лонг, за верх → шорт), «по» — за пробоем. напр = направление сделки. «случайно» — случайные минуты тех же дней в обе стороны (контроль).
 Выходы по 5-минуткам: стоп × тейк (или без; или подвижный 20/10) × 7/14 дней; стоп и тейк в одной свече — стоп. −0,1% комиссии, −0,1% проскальзывания, фандинг учтён."""
 import datetime as dt, glob, os, zlib
 from concurrent.futures import ProcessPoolExecutor
@@ -75,12 +75,12 @@ def calc(s):
                 A, Z = j[0], j[-1] + 1; pc = np.r_[c[A - 1] if A else C_, c[A:Z - 1]]
                 hit = np.flatnonzero((l[A:Z] < lv) & (pc >= lv)) if sd > 0 else np.flatnonzero((h[A:Z] > lv) & (pc <= lv)); out = l[A:Z].min() < lv if sd > 0 else h[A:Z].max() > lv
                 if out: nb += 1
-                bas = {**cm, "ур": nm, "напр": sd, "день": n + 1, "№": nb}
+                bas = {**cm, "ур": nm, "край": sd, "день": n + 1, "№": nb}
                 if len(hit):
                     e_ = A + hit[0]; e = min(lv, o[e_]) if sd > 0 else max(lv, o[e_]); u = (t[e_] - (T0 + n * D)) / D
-                    R.append({**bas, "вид": "касание", "t": int(t[e_]), "доля дня": u, "об день": (q[e_] - q[A]) / bs, "об 1ч": (q[e_] - q[max(e_ - 12, 0)]) * 24 / bs if e_ >= 6 else np.nan, "об 24ч": (q[e_] - q[max(e_ - 288, 0)]) / bs if e_ >= 288 else np.nan, "внутри": True, **outs(sd, e, e_, a, fc, None)})
+                    for w in (1, -1): R.append({**bas, "вход": "против" if w > 0 else "по", "напр": sd * w, "вид": "касание", "t": int(t[e_]), "доля дня": u, "об день": (q[e_] - q[A]) / bs, "об 1ч": (q[e_] - q[max(e_ - 12, 0)]) * 24 / bs if e_ >= 6 else np.nan, "об 24ч": (q[e_] - q[max(e_ - 288, 0)]) / bs if e_ >= 288 else np.nan, "внутри": True, **outs(sd * w, e, e_, a, fc, None)})
                 if out and Z < len(t) and len(j) > 280:
-                    R.append({**bas, "вид": "день", "t": int(t[Z]), "доля дня": 1, "об день": (q[Z] - q[A]) / bs, "внутри": bool(c[Z - 1] >= lv if sd > 0 else c[Z - 1] <= lv), **outs(sd, o[Z], Z, a, fc, None)})
+                    for w in (1, -1): R.append({**bas, "вход": "против" if w > 0 else "по", "напр": sd * w, "вид": "день", "t": int(t[Z]), "доля дня": 1, "об день": (q[Z] - q[A]) / bs, "внутри": bool(c[Z - 1] >= lv if sd > 0 else c[Z - 1] <= lv), **outs(sd * w, o[Z], Z, a, fc, None)})
         for e_ in g.integers(12, min(2880, len(t) - 1), 2):
             for sd in (1, -1): R.append({**cm, "ур": "-", "напр": sd, "день": int(dd[e_]) + 1, "вид": "случайно", "t": int(t[e_]), "об день": np.nan, "об 1ч": (q[e_] - q[e_ - 12]) * 24 / bs, **outs(sd, o[e_], e_, a, fc, None)})
     return R
@@ -92,6 +92,6 @@ if __name__ == "__main__":
         U = [x for x in os.environ.get("ONLY", "").split(",") if x] or U
         with ProcessPoolExecutor(4) as ex: R = [x for y in ex.map(one, sorted(U)[a::b]) for x in y]
         os.makedirs(f"{OUT}/parts", exist_ok=True); pd.DataFrame(R).to_parquet(f"{OUT}/parts/p{a}.parquet"); print(len(R))
-        if os.environ.get("ONLY"): x = pd.DataFrame(R); x = x[(x.t0 >= 1788900000000) & (x["ур"] != "-")]; print(x[["t0", "x", "ур", "напр", "день", "№", "вид", "t", "об день", "об 1ч", "внутри", "с10 т0 14д", "с10 тп 14д", "с15 тп 14д"]].assign(t=lambda d: pd.to_datetime(d.t, unit="ms")).round(2).to_string())
+        if os.environ.get("ONLY"): x = pd.DataFrame(R); x = x[(x.t0 >= 1788900000000) & (x["ур"] != "-")]; print(x[["t0", "x", "ур", "край", "вход", "день", "№", "вид", "t", "об день", "об 1ч", "внутри", "с10 т0 14д", "с10 тп 14д", "с15 тп 14д"]].assign(t=lambda d: pd.to_datetime(d.t, unit="ms")).round(2).to_string())
     else:
-        x = pd.concat(pd.read_parquet(f) for f in sorted(glob.glob(f"{OUT}/parts/*.parquet"))); f = x.select_dtypes("float").columns; x[f] = x[f].astype("float32"); x.to_parquet(f"{OUT}/all.parquet", compression="zstd", compression_level=15); print(len(x), x.s.nunique(), os.path.getsize(f"{OUT}/all.parquet") / 1e6, x.groupby(["вид", "ур", "напр"]).size())
+        x = pd.concat(pd.read_parquet(f) for f in sorted(glob.glob(f"{OUT}/parts/*.parquet"))); f = x.select_dtypes("float").columns; x[f] = x[f].astype("float32"); x.to_parquet(f"{OUT}/all.parquet", compression="zstd", compression_level=15); print(len(x), x.s.nunique(), os.path.getsize(f"{OUT}/all.parquet") / 1e6, x.groupby(["вид", "ур", "край", "вход"], dropna=False).size())
