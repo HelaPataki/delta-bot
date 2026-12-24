@@ -911,7 +911,7 @@ def refit(p, px):
         return None
     step = rl[1]
     q = math.floor(min(old, a[1] * LEV * 0.96 / px) / step + 1e-9) * step
-    return f"{q:g}" if q >= old * 0.5 and q * px >= max(rl[2] * 1.05, 5.5) else None
+    return L.fmt(q, step) if q >= old * 0.5 and q * px >= max(rl[2] * 1.05, 5.5) else None
 
 
 def upbit_skip(st, md):
