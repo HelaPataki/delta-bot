@@ -38,9 +38,14 @@ BATCH_S = 90
 CAL_RESERVE_H = 12
 # приоритет, если сигналов больше, чем слотов (меньше — важнее) — закреплённое сообщение Анастасии от 30.11:
 # L3 ⚡ (тейк 30) → листинг → разблокировка → Upbit-шорт (15.12) → дельта-лонг → L3 обычный → шорт (фандинг + OI)
+def is_flash(s):
+    """L3 ⚡: с 24.12 метка flash (тейка больше нет), старые записи — по тейку 30."""
+    return bool(s.get("flash")) or (s.get("tp_pct") or 0) >= 30
+
+
 def prio(s):
     if s["strat"] == "L3":
-        return 0 if (s.get("tp_pct") or 0) >= 30 else 4
+        return 0 if is_flash(s) else 4
     return {"листинг": 1, "разблокировка": 2, "upbit": 2.5, "ФРС": 2.6, "делистинг": 2.7, "новости": 2.8, "лонг": 3, "шорт": 5, "памп": 5.5}.get(s["strat"], 9)
 CAL = ("листинг", "разблокировка")
 COLS = ["открыта (Киев)", "закрыта (Киев)", "режим", "стратегия", "монета", "сторона", "вход", "выход", "сумма $",
@@ -345,7 +350,7 @@ def used(st):
 
 
 def need(s):
-    if s.get("strat") == "L3" and (s.get("tp_pct") or 0) < 30:
+    if s.get("strat") == "L3" and not is_flash(s):
         return L3_K
     return SIZE_K.get(s.get("strat"), 1.0)
 
@@ -742,6 +747,17 @@ def adopt(st):
            f"Закрыть по времени: {kyiv(int(a['close_at'] * 1000))}\nСлотов занято: {slots_txt(st)}")
 
 
+def trailed(p, sgn):
+    """Сработал ли подвижный стоп на бирже (по состоянию его ордера); нет ответа — False, решат остальные признаки."""
+    if not p.get("trail") or not p.get("tp_id"):
+        return False
+    try:
+        c, j, _, _ = L.signed("GET", "/fapi/v1/algoOrder", {"algoId": p["tp_id"]})
+    except Exception:                                         # noqa: BLE001
+        return False
+    return c == 200 and isinstance(j, dict) and j.get("algoStatus") in ("TRIGGERED", "FINISHED")
+
+
 def manage(st, md_now):
     now = time.time()
     # касания уровня (дельта-лонг)
@@ -831,6 +847,8 @@ def manage(st, md_now):
                 trail_on = p.get("trail") and p.get("max_fav", 0) >= p["trail"]["activate_pct"]
                 if p["be_done"] and abs(fav) < 1:
                     reason = "безубыток"
+                elif trailed(p, sgn):                         # 24.12: спрашиваем биржу, какой ордер сработал
+                    reason = "подвижный стоп"
                 elif near(p.get("tp")):
                     reason = "тейк"
                 elif near(p.get("sl")):
@@ -848,6 +866,11 @@ def manage(st, md_now):
         fav = sgn * (px / p["entry"] - 1) * 100
         p["max_fav"] = max(p.get("max_fav", 0.0), fav)
         reason = "время" if now >= p["close_at"] else None
+        if not reason and p["mode"] == "live" and p.get("trail") and not p.get("tp_id") \
+                and p["max_fav"] >= p["trail"]["activate_pct"]:       # 24.12: биржа не приняла подвижный стоп — ведём сами
+            peak = p["entry"] * (1 + sgn * p["max_fav"] / 100)
+            if sgn * (px - peak * (1 - sgn * p["trail"]["callback"] / 100)) <= 0:
+                reason = "подвижный стоп"
         if not reason and p["id"] in close_now():
             reason = "вручную"
         if not reason and p["strat"] == "шорт" and p["side"] == "SELL":

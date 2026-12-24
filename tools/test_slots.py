@@ -37,4 +37,14 @@ new(); go(sig("L3", "P", tp_pct=20), sig("L3", "F", tp_pct=30)); assert w() == [
 assert abs(ST["pos"][1]["margin"] / ST["pos"][0]["margin"] - .5) < .02, ST["pos"]
 new(); go(*[sig("памп", f"K{i}", tp_pct=None) for i in range(3)]); assert w() == [("памп", .5)] * 2 and T.used(ST) == 1 and not ST["wait"], w()   # 23.12: корейский памп — полслота, не больше 2
 new(); go(sig("памп", "K", tp_pct=None), *[sig("upbit", f"A{i}") for i in range(4)]); assert T.used(ST) == 4 and len(ST["pos"]) == 4 and ST["wait"][0]["strat"] == "памп" and ST["wait"][0]["wait_until"] - time.time() < 3601, (w(), ST["wait"])
+# 24.12: подвижный стоп L3 — вес и приоритет по метке flash, ордер биржи, запасной выход своими силами
+TR = {"activate_pct": 20.0, "callback": 10.0}; AL = []
+T.algo = lambda *a, **k: (AL.append((a, k)), (7, ""))[1]
+new(); go(sig("L3", "P", tp_pct=None, trail=TR, flash=False, side="BUY"), sig("L3", "F", tp_pct=None, trail=TR, flash=True, side="BUY")); assert w() == [("L3", 1.0), ("L3", .5)] and ST["pos"][0]["sym"] == "F", w()
+a = [x for x in AL if x[0][2] == "TRAILING_STOP_MARKET"]; assert len(a) == 2 and abs(a[0][1]["activate"] - 120) < 1e-6 and a[0][1]["callback"] == 10.0, a
+assert "подвижный стоп: после +20.0% — откат 10%" in MSG[-1] and ST["pos"][0]["tp"] is None, MSG[-1]
+CL = []; fin = T.finish; T.finish = lambda st, p, why, px=None: (CL.append((p["sym"], why)), st["pos"].remove(p)); T.cancel_algos = lambda s: None
+PX.update(F=130.0, P=130.0); T.manage(ST, "live"); PX.update(F=116.0, P=116.0); ST["pos"][0]["tp_id"] = None; T.manage(ST, "live"); assert CL == [("F", "подвижный стоп")], CL   # P ведёт биржа, F — сами
+P0 = ST["pos"][0]; P0["open_ts"] = 0; T.positions = lambda: {}; T.time.sleep = lambda s: None
+T.L.signed = lambda m, path, p: (200, {"algoStatus": "FINISHED"}, 0, 0); T.manage(ST, "live"); assert CL[-1] == ("P", "подвижный стоп"), CL
 print("OK, все проверки прошли")

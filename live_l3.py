@@ -7,7 +7,7 @@ L3 ЛОНГ, проверка каждый час (по закрытию час�
     ≥ 3% капы и больше, чем лонговых в пределах −10%;
   • все аккаунты L/S < 0,8 (толпа в шортах);
   • сигнал «свежий»: прошлые 24 часа условие не выполнялось; по монете одна сделка за раз;
-  • вход по рынку, тейк +20%, стоп −10%, выход по времени через 7 дней; по ¼ депозита на сделку (4 общих слота со всеми стратегиями; бот следит только
+  • вход по рынку, стоп −10%, без тейка: после +20% подвижный стоп на 10% ниже максимума, выход через 14 дней (с 24.12, l3_trail*.py; раньше тейк 20/30 и 7 дней); по ¼ депозита на сделку (4 общих слота со всеми стратегиями; бот следит только
     за своими сделками — занятость слотов проверяешь сама).
 
 Данные: история до вчера — архив Binance (как в тесте), последние часы — Coinalyze (общий ключ с live.py, поэтому
@@ -58,6 +58,7 @@ UP_MIN, LS_MAX, PREFILTER_LS = 3.0, 0.8, 1.3
 TAKE, STOP, HOLD_H = 20.0, 10.0, 168
 # вспышки фандинга (l3_funding / l3_flash_tp): 3+ одиночных выплат ×2 за 30 дней → тейк 30% (остальное как обычно)
 FLASH_N, FLASH_TAKE, FLASH_X2, FLASH_NORM = 3, 30.0, 0.019, 0.015
+TRAIL_ACT, TRAIL_CB, TRAIL_H = 20.0, 10.0, 336   # 24.12 (Анастасия): подвижный стоп вместо тейка для новых сделок, и обычных, и ⚡
 SLOTS = 4                         # общие слоты всех стратегий; бот видит только свои сделки L3
 HL_DAYS = 14
 CALLS_PER_MIN = int(os.environ.get("CZ_PER_MIN", "25"))      # половина лимита ключа — вторая половина у live.py
@@ -631,17 +632,22 @@ def follow(st, coins):
     keep, closed = [], []
     for p, czsym in zip(opened, czs):
         res, price = None, None
+        tr, best, hold = p.get("trail"), p["px"], TRAIL_H if p.get("trail") else HOLD_H
         for b in bars.get(czsym, []):
             bt = b["t"] * 1000
             if bt < p["t"] or bt + H > now * 1000:
                 continue
-            if b["l"] <= p["sl"]:
+            tstop = best * (1 - TRAIL_CB / 100) if tr and best >= p["px"] * (1 + TRAIL_ACT / 100) else None
+            if tstop and b["l"] <= tstop:                     # максимум берём по прошлым часам — внутри часа порядок неизвестен
+                res, price = "подвижный стоп", min(tstop, b["o"])
+            elif b["l"] <= p["sl"]:
                 res, price = "стоп", p["sl"]
-            elif b["h"] >= p["tp"]:
+            elif not tr and b["h"] >= p["tp"]:
                 res, price = "тейк", p["tp"]
             if res:
                 break
-        if not res and now * 1000 >= p["t"] + HOLD_H * H:
+            best = max(best, b["h"])
+        if not res and now * 1000 >= p["t"] + hold * H:
             last = [b for b in bars.get(czsym, []) if b["t"] * 1000 + H <= now * 1000]
             if last:
                 res, price = "время", last[-1]["c"]
@@ -652,8 +658,10 @@ def follow(st, coins):
     st["open"] = keep
     for p, res, price in closed:
         pnl = (price / p["px"] - 1) * 100 - 0.1
-        icon = {"тейк": "✅", "стоп": "🛑", "время": "⏱"}[res]
-        what = {"тейк": f"тейк +{p.get('take', TAKE):g}%", "стоп": f"стоп −{STOP:g}%", "время": "прошло 7 дней — закрыть по рынку"}[res]
+        icon = {"тейк": "✅", "подвижный стоп": "✅", "стоп": "🛑", "время": "⏱"}[res]
+        what = {"тейк": f"тейк +{p.get('take', TAKE):g}%", "стоп": f"стоп −{STOP:g}%",
+                "подвижный стоп": f"подвижный стоп (откат {TRAIL_CB:g}% от максимума)",
+                "время": f"прошло {14 if p.get('trail') else 7} дней — закрыть по рынку"}[res]
         tg(f"{icon} L3 · {p['sym']} — {what}\n"
            f"Вход {kyiv(p['t'])} по {fmt_price(p['px'])} → {fmt_price(price)}: {pnl:+.1f}% (с комиссией)\n"
            f"Слот освободился. Открыто сделок L3: {len(keep)}")
@@ -735,26 +743,26 @@ def send_signals(st, coins, hits, source):
         spot = has_spot(s)
         late_min = int((time.time() * 1000 - r["t"]) / 60000)
         nfl = flashes_30d(s, coins[s]["cz"], r["t"])
-        take = FLASH_TAKE if nfl is not None and nfl >= FLASH_N else TAKE
-        px, tp, sl = r["px"], r["px"] * (1 + take / 100), r["px"] * (1 - STOP / 100)
+        flash = nfl is not None and nfl >= FLASH_N
+        px, act, sl = r["px"], r["px"] * (1 + TRAIL_ACT / 100), r["px"] * (1 - STOP / 100)
         taken = s not in busy
         if s in busy:
             head, note = "⚪️", "По монете уже открыта сделка L3 — по правилам пропускаем."
         else:
-            head, note = "🟢", (f"На сделку ¼ депозита (целый слот из {SLOTS})" if take == FLASH_TAKE else "На сделку ⅛ депозита (полслота)") + ". 🤖 Торгующий бот входит сам через ~1,5 мин."
+            head, note = "🟢", (f"На сделку ¼ депозита (целый слот из {SLOTS})" if flash else "На сделку ⅛ депозита (полслота)") + ". 🤖 Торгующий бот входит сам через ~1,5 мин."
         late_txt = ""
         if late_min > 15:
             late_txt = (f" (С ОПОЗДАНИЕМ — свеча закрылась {late_min // 60} ч {late_min % 60} мин назад, проверь цену)"
                         if late_min >= 60 else f" (С ОПОЗДАНИЕМ — свеча закрылась {late_min} мин назад, проверь цену)")
-        flash_line = ([f"⚡️⚡️⚡️ Вспышек фандинга за 30д: {nfl} — тейк поднят до +{FLASH_TAKE:g}%"] if take == FLASH_TAKE else
-                      [f"Вспышек фандинга за 30д: {nfl}" if nfl is not None else "Вспышки фандинга: нет данных (тейк обычный)"])
-        lines = [f"{head} L3 ЛОНГ · {s}" + (" ⚡️⚡️⚡️" if take == FLASH_TAKE else "") + late_txt,
+        flash_line = ([f"⚡️⚡️⚡️ Вспышек фандинга за 30д: {nfl} — сильный сигнал, целый слот"] if flash else
+                      [f"Вспышек фандинга за 30д: {nfl}" if nfl is not None else "Вспышки фандинга: нет данных (считаем обычным)"])
+        lines = [f"{head} L3 ЛОНГ · {s}" + (" ⚡️⚡️⚡️" if flash else "") + late_txt,
                  f"Свеча закрылась: {kyiv(r['t'])} (Киев)",
                  f"Цена закрытия: {fmt_price(px)} — вход по рынку",
-                 f"Тейк +{take:g}%: {fmt_price(tp)}",
                  f"Стоп −{STOP:g}%: {fmt_price(sl)}",
-                 f"Не сработало до {kyiv(r['t'] + HOLD_H * H)} — закрыть по рынку",
-                 f"(если вошла по другой цене — тейк и стоп считай от своей: +{take:g}% / −{STOP:g}%)",
+                 f"Тейка нет. Подвижный стоп: после {fmt_price(act)} (+{TRAIL_ACT:g}%) — откат {TRAIL_CB:g}% от максимума",
+                 f"Не сработало до {kyiv(r['t'] + TRAIL_H * H)} — закрыть по рынку",
+                 f"(если вошла по другой цене — считай от своей: стоп −{STOP:g}%, включение +{TRAIL_ACT:g}%)",
                  "",
                  f"Шортовых ликвидаций до +10%: {r['up']:.1f}% капы, лонговых до −10%: {r['dn']:.1f}%",
                  f"Толпа (все аккаунты) L/S: {r['ls']:.2f} · капа ~${r['mcap'] / 1e6:.0f}M",
@@ -769,13 +777,14 @@ def send_signals(st, coins, hits, source):
             n += 1
             st["sent"] = (st["sent"] + [key])[-500:]
             if taken:
-                st["open"].append({"sym": s, "cz": coins[s]["cz"], "t": int(r["t"]), "px": px, "tp": tp, "sl": sl, "take": take})
+                st["open"].append({"sym": s, "cz": coins[s]["cz"], "t": int(r["t"]), "px": px, "tp": act, "sl": sl, "trail": True, "flash": flash})
                 if MODE == "live":
-                    TQ.emit("L3", s, "BUY", ref=r["px"], sl_pct=STOP, tp_pct=take, close_at=int(r["t"] / 1000) + HOLD_H * 3600,
+                    TQ.emit("L3", s, "BUY", ref=r["px"], sl_pct=STOP, flash=flash,
+                            trail={"activate_pct": TRAIL_ACT, "callback": TRAIL_CB}, close_at=int(r["t"] / 1000) + TRAIL_H * 3600,
                             candle=int(r["t"] / 1000), note=source)
                 busy.add(s)
             journal({"время (Киев)": kyiv(r["t"]), "событие": "сигнал" if taken else "пропуск", "монета": s,
-                     "цена": fmt_price(px), "тейк": fmt_price(tp), "стоп": fmt_price(sl),
+                     "цена": fmt_price(px), "тейк": f"подв. {fmt_price(act)}", "стоп": fmt_price(sl),
                      "сверху %капы": round(r["up"], 2), "снизу %капы": round(r["dn"], 2), "L/S все": round(r["ls"], 3),
                      "капа $M": round(r["mcap"] / 1e6, 1), "слоты заняты": len(st["open"]),
                      "BTC ниже MA50": btc_low, "спот": spot, "проверка": source, "пришёл через, мин": late_min})
