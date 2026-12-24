@@ -1,0 +1,46 @@
+name: Big day order
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt pyarrow
+      - run: ONLY=SKLUSDT,PHAUSDT MODE=shard SHARD=0 NSHARDS=1 python big_day_order.py
+  shard:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix:
+        s: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt pyarrow
+      - run: MODE=shard SHARD=${{ matrix.s }} NSHARDS=16 python big_day_order.py
+      - uses: actions/upload-artifact@v4
+        with: {name: "p${{ matrix.s }}", path: "results/big_day_order/parts/*.parquet"}
+  combine:
+    needs: shard
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt pyarrow
+      - uses: actions/download-artifact@v4
+        with: {pattern: "p*", path: results/big_day_order/parts, merge-multiple: true}
+      - run: MODE=combine python big_day_order.py
+      - run: |
+          git config user.name delta-bot; git config user.email delta-bot@users.noreply.github.com
+          git add -f results/big_day_order/all.csv.gz && git commit -m "big day order run" || echo nothing
+          for i in 1 2 3 4 5; do git pull --rebase --autostash -q && git push && break; sleep 10; done
