@@ -2,7 +2,7 @@
 свободные деньги = депозит + убыток этой сделки − залоги остальных; если на прежний объём не хватает — старый код бросает сделку, новый открывает, на сколько хватает (≥ половины)."""
 import io, contextlib, numpy as np, pandas as pd
 with contextlib.redirect_stdout(io.StringIO()): exec(open("combo_final_sim.py").read().split("cut = X[")[0])
-T_ = pd.read_csv("results/skip_trades/trades.csv"); P_ = pd.read_csv("results/skip_trades/payments.csv.gz"); P_ = P_.merge(T_[["id", "цена входа"]], on="id"); P_["x"] = P_["цена"] / P_["цена входа"]; f_ = pd.read_csv("results/upbit_listing/upbit_funding_payments.csv.gz"); f_ = f_[f_["ставка %"] <= -.3].groupby(["монета", "вход"]).size()
+T_ = pd.read_csv("results/skip_trades/trades.csv"); P_ = pd.read_csv("results/skip_trades/payments.csv.gz"); P_ = P_.merge(T_[["id", "цена входа"]], on="id"); _s = pd.read_csv("results/skip_trades/stops.csv").set_index("id")["стоп t"]; P_ = P_[~(P_.t >= P_.id.map(_s))].copy(); P_["x"] = P_["цена"] / P_["цена входа"]; f_ = pd.read_csv("results/upbit_listing/upbit_funding_payments.csv.gz"); f_ = f_[f_["ставка %"] <= -.3].groupby(["монета", "вход"]).size()
 PAY = {(t.стратегия, t.монета, t.вход): g for t, g in ((t, P_[P_.id == t.id].sort_values("t")) for t in T_.itertuples()) if len(g)}
 def prep(X):
     X = X.copy(); u = X["стратегия"] == "upbit"; X.loc[u, "r"] -= .06 * np.array([f_.get((a, b), 0) for a, b in zip(X.loc[u, "монета"], X.loc[u, "вход"])]); X["pp"] = [[(int(a), b, c, d) for a, b, c, d in zip(g.t, g["ставка"], g["ход"], g.x)] if (g := PAY.get((s, m, v))) is not None else [] for s, m, v in zip(X["стратегия"], X["монета"], X["вход"])]; return X
