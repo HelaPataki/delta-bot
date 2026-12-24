@@ -1,0 +1,9 @@
+name: Account total (tokyo, read-only)
+on:
+  workflow_dispatch:
+jobs:
+  q:
+    runs-on: [self-hosted, tokyo]
+    steps:
+      - uses: actions/checkout@v4
+      - run: set -a; . /home/runner/delta.env; set +a; /home/runner/venv/bin/python tools/acct_total.py 2>&1 | grep -E "^(INC|SUM|POS|COIN)|Error"
