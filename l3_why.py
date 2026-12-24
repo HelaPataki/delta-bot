@@ -34,7 +34,7 @@ def one(a):
 
 
 if __name__ == "__main__":
-    L = pd.read_csv("results/l3_pit/all4y.csv.gz"); L = L[(L["режим"] == "капа по цене") & L["готова"]].drop(columns=["режим", "готова"]); P.BT["b"] = P.kl("BTCUSDT", [(y, m) for y in range(2022, 2027) for m in range(1, 13)], "futures/um"); R = []
+    L = pd.read_csv("results/l3_pit/all4y.csv.gz"); L = L[(L["режим"] == "капа по цене") & L["готова"]].drop(columns=["режим", "готова"]); C = pd.concat([pd.read_csv(f"results/combo_final{y}_trades.csv") for y in (2025, 2026)]); C = C[C["стратегия"].isin(["L3", "L3f"])].rename(columns={"вход": "t", "r": "r_combo", "стратегия": "вид"})[["монета", "t", "вид", "r_combo"]]; L = L.merge(C, on=["монета", "t"], how="outer"); L["выход"] = L["выход"].fillna(0); L["фильтр"] = L["фильтр"].fillna(False).astype(bool); P.BT["b"] = P.kl("BTCUSDT", [(y, m) for y in range(2022, 2027) for m in range(1, 13)], "futures/um"); R = []
     with ProcessPoolExecutor(4) as ex:
         for r in ex.map(one, [(s, g) for s, g in L.groupby("монета")]): R += r
     os.makedirs(OUT, exist_ok=True); Q = pd.DataFrame(R); Q = Q.dropna(axis=1, how="all"); I = ["t", "выход"] + [x for x in Q if x.startswith("E ")]; Q[I] = Q[I].astype("int64"); Q.to_csv(f"{OUT}/all.csv.gz", index=False, float_format="%.6g"); print(len(L), len(R))
