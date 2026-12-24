@@ -22,6 +22,8 @@ def outs(sd, e, i, a, fc, mx):
     """вход по цене e в начале (или внутри) свечи i; свеча входа проверяется на стоп, но не на тейк"""
     t, o, h, l, c = a; z = min(i + 14 * 288, len(t)); O = o[i:z] / e; F, W = ((h[i:z] / e, l[i:z] / e) if sd > 0 else (2 - l[i:z] / e, 2 - h[i:z] / e)); C = c[i:z] / e if sd > 0 else 2 - c[i:z] / e; O = O if sd > 0 else 2 - O
     r = {}; f = lambda m: int(np.argmax(m)) if m.any() else 10 ** 7; fd = lambda j: -sd * (fc[i + j] - fc[i]); F1 = F.copy(); F1[0] = 1; pk = np.maximum.accumulate(np.r_[1, F1[:-1]]); on = pk >= 1.2
+    for H in (1, 3, 7, 14): r[f"ход {H}д"] = (C[H * 288 - 1] - 1) * 100 + fd(H * 288 - 1) - .2 if len(C) >= H * 288 else np.nan        # без стопа и тейка
+    r["макс плюс 14д"], r["макс минус 14д"] = (F.max() - 1) * 100, (W.min() - 1) * 100; q = f(F >= 1.1); u = f(W <= .9); r["раньше +10 чем −10"] = np.nan if min(q, u) == 10 ** 7 else float(q < u)
     for s in STOPS:
         S_ = 1 - s / 100; js = f(W <= S_)
         for tk in TAKES:
@@ -84,6 +86,6 @@ if __name__ == "__main__":
         U = [x for x in os.environ.get("ONLY", "").split(",") if x] or U
         with ProcessPoolExecutor(4) as ex: R = [x for y in ex.map(one, sorted(U)[a::b]) for x in y]
         os.makedirs(f"{OUT}/parts", exist_ok=True); pd.DataFrame(R).to_parquet(f"{OUT}/parts/p{a}.parquet"); print(len(R))
-        if os.environ.get("ONLY"): x = pd.DataFrame(R); x = x[(x.t0 == 1764460800000)]; print(x[["s", "x", "край", "день", "об", "ур", "до уровня%", "дней до касания", "нога", "напр", "t", "с10 т10 7д", "с10 т10 14д", "с15 тп 14д"]].assign(t=lambda d: pd.to_datetime(d.t, unit="ms").astype(str)).to_string())
+        if os.environ.get("ONLY"): x = pd.DataFrame(R); x = x[(x.t0 == 1764460800000)]; print(x[["s", "x", "край", "день", "об", "ур", "до уровня%", "дней до касания", "нога", "напр", "t", "ход 7д", "ход 14д", "макс плюс 14д", "макс минус 14д", "с10 т10 14д"]].assign(t=lambda d: pd.to_datetime(d.t, unit="ms").astype(str)).to_string())
     else:
         x = pd.concat(pd.read_parquet(f) for f in sorted(glob.glob(f"{OUT}/parts/*.parquet"))); x = x[[c for c in x if not c.startswith("в ")]]; x.to_csv(f"{OUT}/all.csv.gz", index=False, float_format="%.5g"); print(len(x), x.s.nunique(), os.path.getsize(f"{OUT}/all.csv.gz") / 1e6)
