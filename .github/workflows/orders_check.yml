@@ -1,0 +1,13 @@
+name: Orders check (tokyo, read-only)
+on:
+  workflow_dispatch:
+    inputs:
+      sym: {default: "DIAUSDT"}
+      hours: {default: "6"}
+jobs:
+  q:
+    runs-on: [self-hosted, tokyo]
+    steps:
+      - uses: actions/checkout@v4
+      - env: {SYM: "${{ inputs.sym }}", HOURS: "${{ inputs.hours }}"}
+        run: set -a; . /home/runner/delta.env; set +a; /home/runner/venv/bin/python tools/orders_check.py 2>&1 | grep -E "^(INC|SUM|POS|ORD)|Error"
