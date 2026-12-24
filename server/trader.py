@@ -896,15 +896,36 @@ def manage(st, md_now):
                + (" (БУМАГА)" if p["mode"] == "paper" else ""))
 
 
-UPBIT_SKIP = -0.3        # 17.12 (Анастасия): Upbit-шорт пропускает выплаты фандинга со ставкой ≤ −0,3% за выплату
+UPBIT_SKIP = -1.0        # 24.12 (было −0,3): пропускаем только большие выплаты. По тикам 2026 и живым сделкам при −0,3…−1% пользы нет
+                         # (цена к перезаходу падает на размер выплаты), при ≤ −1% около +0,2…0,3% за выплату, при ≤ −1,5% +0,5%
 
 
 SKIP_STRATS = ("upbit", "новости", "делистинг")
 NAME = {"upbit": "Upbit-шорт", "новости": "Шорт по новостям", "делистинг": "Делистинг-шорт", "памп": "Шорт корейского пампа"}
 
 
+def fits(p):
+    """Хватит ли денег открыть тот же объём снова: свободные + залог этой позиции (с её убытком), запас 3%."""
+    a, j = account(), ask("/fapi/v2/positionRisk")
+    z = next((x for x in j or [] if x.get("symbol") == p["sym"] and float(x.get("positionAmt") or 0) < 0), None)
+    if not a or not z:
+        return False
+    need = float(p["qty"]) * float(z["markPrice"]) / LEV
+    return a[1] + float(z.get("isolatedMargin") or 0) >= need * 1.03
+
+
+def refit(p, px):
+    """Объём (строка), который помещается в свободный залог; None, если меньше половины прежнего."""
+    a, rl, old = account(), L.rules(p["sym"]), float(p["qty"])
+    if not a or not rl or not px:
+        return None
+    step = rl[1]
+    q = math.floor(min(old, a[1] * LEV * 0.96 / px) / step + 1e-9) * step
+    return L.fmt(q, step) if q >= old * 0.5 and q * px >= max(rl[2] * 1.05, 5.5) else None
+
+
 def upbit_skip(st, md):
-    """Upbit-шорт: перед выплатой со ставкой ≤ −0,3% закрыть позицию за ~8 с, сразу после смены выплаты открыть
+    """Upbit-шорт: перед выплатой со ставкой ≤ −1% закрыть позицию за ~8 с, сразу после смены выплаты открыть
     тем же объёмом; стоп — на прежней цене, срок — прежний. На истории 2023–26: +5,6% → +8,1% на сделку
     (results/upbit_listing/upbit_funding_summary.md). Только сделки бота (ручные позиции не трогаем)."""
     now = time.time()
@@ -932,6 +953,10 @@ def upbit_skip(st, md):
         time.sleep(0.2)
     done = []
     for p, r in sel:
+        if not fits(p):                                             # 24.12 (DIA): на перезаход не хватит залога — не закрываем, платим
+            log("выплата", p["sym"], r, "залога на перезаход мало — держим")
+            tg(f"ℹ️ {NAME[p['strat']]} · {p['sym']}: выплата {r:+.2f}%, но на повторный вход не хватит залога — держу и плачу")
+            continue
         c, j, _, _ = market(p["sym"], "BUY", p["qty"], close_side="SELL")
         if c != 200:
             tg(f"⚠️ {NAME[p['strat']]} · {p['sym']}: не смог закрыть перед выплатой ({str(j)[:150]}) — держу как есть, заплачу фандинг")
@@ -957,6 +982,13 @@ def upbit_skip(st, md):
             finish(st, p, "стоп", px_out or None)
             continue
         c, j, _, _ = market(p["sym"], "SELL", p["qty"])
+        if c != 200 and "-2019" in str(j):                          # 24.12 (DIA): залога на прежний объём не хватило — открыть, на сколько хватает
+            q = refit(p, px)
+            if q:
+                c, j, _, _ = market(p["sym"], "SELL", q)
+                if c == 200:
+                    tg(f"ℹ️ {NAME[p['strat']]} · {p['sym']}: залога на прежний объём не хватило — открыл снова меньше: {q} вместо {p['qty']}")
+                    p["qty"] = q
         if c != 200:
             p.pop("skip_state", None)
             tg(f"🚨 {NAME[p['strat']]} · {p['sym']}: после выплаты не смог открыть шорт снова ({str(j)[:150]}) — сделка закрыта")
