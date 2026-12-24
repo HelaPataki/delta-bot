@@ -904,6 +904,16 @@ SKIP_STRATS = ("upbit", "новости", "делистинг")
 NAME = {"upbit": "Upbit-шорт", "новости": "Шорт по новостям", "делистинг": "Делистинг-шорт", "памп": "Шорт корейского пампа"}
 
 
+def fits(p):
+    """Хватит ли денег открыть тот же объём снова: свободные + залог этой позиции (с её убытком), запас 3%."""
+    a, j = account(), ask("/fapi/v2/positionRisk", {"symbol": p["sym"]})
+    z = next((x for x in j or [] if x.get("symbol") == p["sym"] and float(x.get("positionAmt") or 0) < 0), None)
+    if not a or not z:
+        return False
+    need = float(p["qty"]) * float(z["markPrice"]) / LEV
+    return a[1] + float(z.get("isolatedMargin") or 0) >= need * 1.03
+
+
 def refit(p, px):
     """Объём (строка), который помещается в свободный залог; None, если меньше половины прежнего."""
     a, rl, old = account(), L.rules(p["sym"]), float(p["qty"])
@@ -943,6 +953,10 @@ def upbit_skip(st, md):
         time.sleep(0.2)
     done = []
     for p, r in sel:
+        if not fits(p):                                             # 24.12 (DIA): на перезаход не хватит залога — не закрываем, платим
+            log("выплата", p["sym"], r, "залога на перезаход мало — держим")
+            tg(f"ℹ️ {NAME[p['strat']]} · {p['sym']}: выплата {r:+.2f}%, но на повторный вход не хватит залога — держу и плачу")
+            continue
         c, j, _, _ = market(p["sym"], "BUY", p["qty"], close_side="SELL")
         if c != 200:
             tg(f"⚠️ {NAME[p['strat']]} · {p['sym']}: не смог закрыть перед выплатой ({str(j)[:150]}) — держу как есть, заплачу фандинг")
