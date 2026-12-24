@@ -842,15 +842,6 @@
    "protocol": "ondo-finance"
   },
   {
-   "id": "U:ZROUSDT:2027-01-20",
-   "kind": "разблокировка",
-   "sym": "ZROUSDT",
-   "entry": 1799971200,
-   "date": "2027-01-20",
-   "size": 3.3,
-   "protocol": "layerzero"
-  },
-  {
    "id": "U:APRUSDT:2027-01-23",
    "kind": "разблокировка",
    "sym": "APRUSDT",
@@ -912,15 +903,6 @@
    "date": "2027-02-14",
    "size": 4.0,
    "protocol": "cyberconnect"
-  },
-  {
-   "id": "U:ZROUSDT:2027-02-19",
-   "kind": "разблокировка",
-   "sym": "ZROUSDT",
-   "entry": 1802563200,
-   "date": "2027-02-19",
-   "size": 3.2,
-   "protocol": "layerzero"
   }
  ],
  "open": [
@@ -937,7 +919,7 @@
    "opened": 1797984000.000495,
    "be": false,
    "be_sent": false,
-   "checked_to": 1798120800
+   "checked_to": 1798124400
   }
  ],
  "done": [
@@ -963,7 +945,7 @@
   "U:RESOLVUSDT:2026-12-28",
   "U:GUNUSDT:2026-12-31"
  ],
- "last_daily": "2026-12-23",
+ "last_daily": "2026-12-24",
  "last_digest": "2026-12-23",
  "reminded": [
   "L:PREDICTUSDT:1792915200"
