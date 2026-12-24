@@ -906,7 +906,7 @@ NAME = {"upbit": "Upbit-шорт", "новости": "Шорт по новост
 
 def fits(p):
     """Хватит ли денег открыть тот же объём снова: свободные + залог этой позиции (с её убытком), запас 3%."""
-    a, j = account(), ask("/fapi/v2/positionRisk", {"symbol": p["sym"]})
+    a, j = account(), ask("/fapi/v2/positionRisk")
     z = next((x for x in j or [] if x.get("symbol") == p["sym"] and float(x.get("positionAmt") or 0) < 0), None)
     if not a or not z:
         return False
