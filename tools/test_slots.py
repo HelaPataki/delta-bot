@@ -47,4 +47,11 @@ CL = []; fin = T.finish; T.finish = lambda st, p, why, px=None: (CL.append((p["s
 PX.update(F=130.0, P=130.0); T.manage(ST, "live"); PX.update(F=116.0, P=116.0); ST["pos"][0]["tp_id"] = None; T.manage(ST, "live"); assert CL == [("F", "подвижный стоп")], CL   # P ведёт биржа, F — сами
 P0 = ST["pos"][0]; P0["open_ts"] = 0; T.positions = lambda: {}; T.time.sleep = lambda s: None
 T.L.signed = lambda m, path, p: (200, {"algoStatus": "FINISHED"}, 0, 0); T.manage(ST, "live"); assert CL[-1] == ("P", "подвижный стоп"), CL
+# 24.12: лонг «сквиз» — полслота, не больше 2, стоп 15, подвижный 20/10; монета, где уже есть шорт, — пропуск; после целых сделок в ту же пачку
+T.positions = lambda: {p["sym"]: 1 for p in ST["pos"]}; T.finish = fin; PX.clear(); AL.clear(); T.L.signed = signed
+sq = lambda sym: {**sig("сквиз", sym, tp_pct=None, trail=TR, side="BUY"), "sl_pct": 15.0, "hold_h": None, "close_at": time.time() + 14 * 86400}
+new(); go(sig("новости", "INIT")); go(*[sq(f"Q{i}") for i in range(3)], sq("INIT")); assert w() == [("новости", .25)] + [("сквиз", .5)] * 2 and not ST["wait"], (w(), ST["wait"])
+p = ST["pos"][1]; assert p["side"] == "BUY" and abs(p["sl"] - 85) < 1e-6 and p["tp"] is None and p["trail"] == TR and p["close_at"] - time.time() > 13.9 * 86400, p
+a = [x for x in AL if x[0][2] == "TRAILING_STOP_MARKET"]; b = [x for x in AL if x[0][2] == "STOP_MARKET"]; assert len(a) == 2 and abs(a[0][1]["activate"] - 120) < 1e-6 and abs(b[-1][1]["trigger"] - 85) < 1e-6
+new(); go(sq("Q"), *[sig("upbit", f"A{i}") for i in range(4)]); assert T.used(ST) == 4 and all(p["strat"] == "upbit" for p in ST["pos"]) and ST["wait"][0]["strat"] == "сквиз", w()
 print("OK, все проверки прошли")
