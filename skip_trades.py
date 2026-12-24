@@ -31,9 +31,18 @@ def one(a):
             for nm, m in (("a", t - 8000), ("b", t + 2000), ("b1", t + 1200)):
                 i = np.searchsorted(v[0], m, side="right") - 1
                 if i >= 0 and m - v[0][i] < 60000: C[t, nm] = (v[0][i], v[1][i])
-    for i, st, y, t, r in P: a, b, b1 = (C.get((t, k), (0, np.nan))[1] for k in ("a", "b", "b1")); R.append({"id": i, "монета": s, "стратегия": st, "год": y, "t": t, "ставка": r, "ход": (b / a - 1) * 100, "ход1": (b1 / a - 1) * 100})
+    for i, st, y, t, r in P: a, b, b1 = (C.get((t, k), (0, np.nan))[1] for k in ("a", "b", "b1")); R.append({"id": i, "монета": s, "стратегия": st, "год": y, "t": t, "ставка": r, "ход": (b / a - 1) * 100, "ход1": (b1 / a - 1) * 100, "цена": a})
     return R
 
 
 with ThreadPoolExecutor(6) as ex: R = pd.DataFrame([r for l in ex.map(one, list(X.groupby("монета"))) for r in l])
-os.makedirs("results/skip_trades", exist_ok=True); R.to_csv("results/skip_trades/payments.csv.gz", index=False); X.to_csv("results/skip_trades/trades.csv", index=False); print(len(X), len(R), (R["ставка"] <= -.3).sum(), R[R["ставка"] <= -.3]["ход"].isna().sum())
+os.makedirs("results/skip_trades", exist_ok=True); R.to_csv("results/skip_trades/payments.csv.gz", index=False); 
+def ent(x):
+    v = day((x.монета, pd.Timestamp(x.вход, unit="ms").strftime("%Y-%m-%d")))
+    if v is None: return np.nan
+    i = np.searchsorted(v[0], x.вход); return v[1][min(i, len(v[1]) - 1)]
+
+
+H_ = set(R[R["ставка"] <= -.3]["id"])
+with ThreadPoolExecutor(6) as ex: X["цена входа"] = list(ex.map(lambda x: ent(x) if x.id in H_ else np.nan, list(X.itertuples())))
+X.to_csv("results/skip_trades/trades.csv", index=False); print(len(X), len(R), (R["ставка"] <= -.3).sum(), R[R["ставка"] <= -.3]["ход"].isna().sum())
