@@ -1,0 +1,21 @@
+name: Big day save
+on: workflow_dispatch
+permissions:
+  actions: read
+  contents: write
+jobs:
+  q:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt pyarrow
+      - uses: actions/download-artifact@v4
+        with: {pattern: "p*", path: results/big_day/parts, merge-multiple: true, run-id: 51531956452, github-token: "${{ github.token }}"}
+      - run: python big_day_save.py
+      - run: |
+          git config user.name delta-bot; git config user.email delta-bot@users.noreply.github.com
+          git add -f results/big_day/body_events.csv.gz; git commit -m "big day events" || echo nothing
+          for i in 1 2 3 4 5; do git pull --rebase --autostash -q && git push && break; sleep 9; done
