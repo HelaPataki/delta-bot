@@ -919,7 +919,7 @@
    "opened": 1797984000.000495,
    "be": false,
    "be_sent": false,
-   "checked_to": 1798124400
+   "checked_to": 1798131600
   }
  ],
  "done": [
@@ -943,10 +943,12 @@
   "U:ZROUSDT:2026-12-21",
   "U:HUSDT:2026-12-24",
   "U:RESOLVUSDT:2026-12-28",
-  "U:GUNUSDT:2026-12-31"
+  "U:GUNUSDT:2026-12-31",
+  "U:MAVUSDT:2027-01-01",
+  "U:EIGENUSDT:2027-01-01"
  ],
  "last_daily": "2026-12-24",
- "last_digest": "2026-12-23",
+ "last_digest": "2026-12-24",
  "reminded": [
   "L:PREDICTUSDT:1792915200"
  ],
