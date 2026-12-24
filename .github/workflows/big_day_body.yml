@@ -1,0 +1,17 @@
+name: Big day body
+on: workflow_dispatch
+permissions:
+  actions: read
+  contents: read
+jobs:
+  q:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q pandas numpy pyarrow
+      - uses: actions/download-artifact@v4
+        with: {pattern: "p*", path: results/big_day/parts, merge-multiple: true, run-id: 51531956452, github-token: "${{ github.token }}"}
+      - run: python big_day_body.py
