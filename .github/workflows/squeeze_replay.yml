@@ -1,0 +1,9 @@
+name: Squeeze replay (tokyo)
+on: workflow_dispatch
+jobs:
+  q:
+    runs-on: [self-hosted, tokyo]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: nice -n 15 /home/runner/venv/bin/python -u tools/squeeze_replay.py
