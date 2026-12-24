@@ -37,7 +37,7 @@ def one(s):
 
 
 def calc(s):
-    ms = Hst.months(dt.date(2021, 11, 1), G.LAST); d = G.kl(s, "1d", ms)
+    ms = list(Hst.months(dt.date(2021, 11, 1), G.LAST)); d = G.kl(s, "1d", ms)
     if d is None or len(d) < 30: return []
     k = G.kl(s, "1h", ms); t, o, h, l, c = (k[z].to_numpy() for z in ("t", "o", "h", "l", "c"))
     F = [PL.zip_csv(f"{B}/monthly/fundingRate/{s}/{s}-fundingRate-{m:%Y-%m}.zip") for m in ms if m <= dt.date(2026, 11, 1) and m >= pd.to_datetime(d.t[0], unit="ms").date().replace(day=1)]; F = [f for f in F if f is not None]; fc = np.zeros(len(t))
