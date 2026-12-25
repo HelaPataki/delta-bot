@@ -130,7 +130,7 @@ def day(st, end):
             why, ok = "нет данных о толпе", False
         else:
             ok = ls < CROWD
-            why = "СИГНАЛ" if ok else "толпа не в шортах"
+            why = "СИГНАЛ" if ok else "толпа в шортах слабо (нужно L/S ниже 0.5)"
         if ok and time.time() > end + LATE_S:
             ok, why = False, "опоздал"
         if ok and tripped():
