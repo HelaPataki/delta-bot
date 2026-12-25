@@ -903,6 +903,33 @@
    "date": "2027-02-14",
    "size": 4.0,
    "protocol": "cyberconnect"
+  },
+  {
+   "id": "U:HUSDT:2027-02-23",
+   "kind": "разблокировка",
+   "sym": "HUSDT",
+   "entry": 1802908800,
+   "date": "2027-02-23",
+   "size": 3.6,
+   "protocol": "humanity"
+  },
+  {
+   "id": "U:ZROUSDT:2027-01-20",
+   "kind": "разблокировка",
+   "sym": "ZROUSDT",
+   "entry": 1799971200,
+   "date": "2027-01-20",
+   "size": 3.3,
+   "protocol": "layerzero"
+  },
+  {
+   "id": "U:ZROUSDT:2027-02-19",
+   "kind": "разблокировка",
+   "sym": "ZROUSDT",
+   "entry": 1802563200,
+   "date": "2027-02-19",
+   "size": 3.2,
+   "protocol": "layerzero"
   }
  ],
  "open": [
@@ -919,7 +946,7 @@
    "opened": 1797984000.000495,
    "be": false,
    "be_sent": false,
-   "checked_to": 1798207200
+   "checked_to": 1798210800
   }
  ],
  "done": [
@@ -947,7 +974,7 @@
   "U:MAVUSDT:2027-01-01",
   "U:EIGENUSDT:2027-01-01"
  ],
- "last_daily": "2026-12-24",
+ "last_daily": "2026-12-25",
  "last_digest": "2026-12-24",
  "reminded": [
   "L:PREDICTUSDT:1792915200"
