@@ -1,0 +1,8 @@
+name: Updates check (tokyo, read-only)
+on: workflow_dispatch
+jobs:
+  q:
+    runs-on: [self-hosted, tokyo]
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tools/updates_check.sh 2>&1
