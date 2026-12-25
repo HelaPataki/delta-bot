@@ -1,0 +1,12 @@
+name: Coin metrics (tokyo, read-only)
+on:
+  workflow_dispatch:
+    inputs:
+      sym: {default: ZBTUSDT}
+jobs:
+  q:
+    runs-on: [self-hosted, tokyo]
+    steps:
+      - uses: actions/checkout@v4
+      - env: {SYM: "${{ inputs.sym }}"}
+        run: /home/runner/venv/bin/python tools/coin_metrics.py 2>&1
