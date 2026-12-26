@@ -17,11 +17,12 @@ for t in sorted(H): print("M1D", T(t)[:5], H[t])
 H = {}
 for nm, p, f in (("все", "globalLongShortAccountRatio", "longShortRatio"), ("топ_акк", "topLongShortAccountRatio", "longShortRatio"), ("топ_поз", "topLongShortPositionRatio", "longShortRatio"), ("тейк", "takerlongshortRatio", "buySellRatio"), ("OI", "openInterestHist", "sumOpenInterest")):
     r = []
-    for a in range(2): r += g(F + "/futures/data/" + p, symbol=S, period="5m", limit=500, startTime=P - 8 * 3600000 + a * 41 * 3600000, endTime=min(now, P - 8 * 3600000 + (a + 1) * 41 * 3600000))
+    for a in range(2):
+        q = g(F + "/futures/data/" + p, symbol=S, period="5m", limit=500, startTime=P - 8 * 3600000 + a * 41 * 3600000, endTime=min(now, P - 8 * 3600000 + (a + 1) * 41 * 3600000)); r += q if isinstance(q, list) else []
     for x in r: H.setdefault(int(x["timestamp"]), {})[nm] = round(float(x[f]), 3)
 k5 = {}
 for a in range(3): 
-    for k in g(F + "/fapi/v1/klines", symbol=S, interval="5m", limit=1000, startTime=P - 8 * 3600000 + a * 80 * 3600000): k5[k[0]] = k
+    for k in g(F + "/fapi/v1/klines", symbol=S, interval="5m", limit=1000, startTime=P - 8 * 3600000 + a * 80 * 3600000) if P - 8 * 3600000 + a * 80 * 3600000 < now else []: k5[k[0]] = k
 s5 = {}
 try:
     for k in g(SP + "/api/v3/klines", symbol=S, interval="5m", limit=1000, startTime=P - 8 * 3600000): s5[k[0]] = k
