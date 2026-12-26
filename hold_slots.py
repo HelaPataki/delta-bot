@@ -1,6 +1,7 @@
 import pandas as pd, io, contextlib
 s_ = open("total_2026.py").read()
 with contextlib.redirect_stdout(io.StringIO()): exec(s_[:s_.index('def go(')].replace("RSV = 0;", "RSV = 0;", 1))
+K["кс"], MAXS["кс"], PR["кс"] = .5, 2, 5.6   # 26.12: «сквиз» — полслота, не больше 2, последним (до этого в CSV-прогонах шёл целым слотом без предела)
 P = pd.read_csv("results/hold/paths.csv.gz"); P = P[P.v == "нов"]
 def mk(rules):
     z = P.copy()
