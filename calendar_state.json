@@ -779,15 +779,6 @@
  },
  "planned": [
   {
-   "id": "U:GUNUSDT:2026-12-31",
-   "kind": "разблокировка",
-   "sym": "GUNUSDT",
-   "entry": 1798243200,
-   "date": "2026-12-31",
-   "size": 4.5,
-   "protocol": "gunz"
-  },
-  {
    "id": "U:STABLEUSDT:2027-01-08",
    "kind": "разблокировка",
    "sym": "STABLEUSDT",
@@ -946,7 +937,21 @@
    "opened": 1797984000.000495,
    "be": false,
    "be_sent": false,
-   "checked_to": 1798232400
+   "checked_to": 1798239600
+  },
+  {
+   "id": "U:GUNUSDT:2026-12-31",
+   "kind": "разблокировка",
+   "sym": "GUNUSDT",
+   "entry": 1798243200,
+   "date": "2026-12-31",
+   "size": 4.5,
+   "protocol": "gunz",
+   "exit": 1798761600,
+   "price": 0.001091,
+   "opened": 1798243200.0001392,
+   "be": false,
+   "be_sent": false
   }
  ],
  "done": [
@@ -959,7 +964,8 @@
   "U:LISTAUSDT:2026-12-21",
   "U:ZROUSDT:2026-12-21",
   "U:HUSDT:2026-12-24",
-  "U:RESOLVUSDT:2026-12-28"
+  "U:RESOLVUSDT:2026-12-28",
+  "U:GUNUSDT:2026-12-31"
  ],
  "headsup": [
   "U:MONUSDT:2026-11-25",
