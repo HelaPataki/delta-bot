@@ -1,0 +1,19 @@
+name: Unlock delay
+on: workflow_dispatch
+permissions:
+  actions: read
+  contents: write
+jobs:
+  q:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt pyarrow
+      - run: python unlock_delay.py
+      - run: |
+          git config user.name delta-bot; git config user.email delta-bot@users.noreply.github.com
+          git add -f results/hold/unlock_delay.csv; git commit -m "hold paths" || echo nothing
+          for i in 1 2 3 4 5; do git pull --rebase --autostash -q && git push && break; sleep 9; done
