@@ -2,7 +2,7 @@
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-26 10:30:33 UTC
 ExecMainStatus=0
-MemoryCurrent=12779520
+MemoryCurrent=12644352
 Dec 26 10:30:39 delta-bot python[48679]: 26.12 12:30:39 проверка фандинга: уже сделано 2 из 2
 Dec 26 12:05:01 delta-bot python[48679]: 26.12 14:05:01 📝 Фандинг на бумаге (без денег) · 14:00 · ШОРТ MEUSDT (-2.02%/8ч): -0.35% → -0.19$ на $54, закрыто через 5 мин.
 Dec 26 12:05:01 delta-bot python[48679]: Всего на бумаге: 21 сделок, итог +19.51$
@@ -10,31 +10,31 @@ Dec 26 12:05:01 delta-bot python[48679]: Всего на бумаге: 21 сде
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-26 10:30:39 UTC
 ExecMainStatus=0
-MemoryCurrent=22425600
+MemoryCurrent=20357120
 Dec 26 10:30:41 delta-bot python[48726]: 26.12 12:30:41 🤖 Торгующий бот запущен. Режим: ТОРГОВЛЯ.
 Dec 26 10:30:41 delta-bot python[48726]: Открытых сделок бота: 6, ждут касания уровня: 0.
 == delta-update
 NRestarts=0
 ExecMainStartTimestamp=Fri 2026-12-25 10:35:07 UTC
 ExecMainStatus=0
-MemoryCurrent=94736384
-Dec 26 09:42:03 delta-bot bash[916]: 2026-12-26 09:42:03 статистика отправлена
+MemoryCurrent=90181632
 Dec 26 10:12:11 delta-bot bash[916]: 2026-12-26 10:12:11 статистика отправлена
 Dec 26 10:42:20 delta-bot bash[916]: 2026-12-26 10:42:20 статистика отправлена
 Dec 26 11:12:29 delta-bot bash[916]: 2026-12-26 11:12:29 статистика отправлена
 Dec 26 11:42:37 delta-bot bash[916]: 2026-12-26 11:42:37 статистика отправлена
+Dec 26 12:12:45 delta-bot bash[916]: 2026-12-26 12:12:45 статистика отправлена
 == delta-calendar
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-26 10:30:33 UTC
 ExecMainStatus=0
-MemoryCurrent=11616256
-Dec 26 09:40:00 delta-bot python[909]: 26.12 11:40:00 старт calendar_live.py
-Dec 26 09:40:00 delta-bot python[46645]: 11:40:00 монет Binance в Coinalyze: 517
+MemoryCurrent=13967360
 Dec 26 10:30:37 delta-bot python[48671]: 26.12 12:30:37 расписание: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23] :40 UTC → calendar_live.py
 Dec 26 10:40:00 delta-bot python[48671]: 26.12 12:40:00 старт calendar_live.py
 Dec 26 10:40:00 delta-bot python[48869]: 12:40:00 монет Binance в Coinalyze: 517
 Dec 26 11:40:00 delta-bot python[48671]: 26.12 13:40:00 старт calendar_live.py
 Dec 26 11:40:02 delta-bot python[50783]: 13:40:02 монет Binance в Coinalyze: 517
+Dec 26 12:40:00 delta-bot python[48671]: 26.12 14:40:00 старт calendar_live.py
+Dec 26 12:40:00 delta-bot python[52237]: 14:40:00 монет Binance в Coinalyze: 517
 == delta-live
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-26 10:30:34 UTC
@@ -65,7 +65,7 @@ Dec 26 12:01:12 delta-bot python[47248]: 14:01:12 почти-лонг: GUSDT о�
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-26 10:30:33 UTC
 ExecMainStatus=0
-MemoryCurrent=110686208
+MemoryCurrent=86179840
 Dec 26 10:01:30 delta-bot python[912]: 12:01:30   видел EULUSDT (сверху/снизу/L/S): 11:00 2.24/3.10/0.544 · 12:00 2.24/3.10/0.546
 Dec 26 10:01:30 delta-bot python[912]: 12:01:30   видел HOMEUSDT (сверху/снизу/L/S): 11:00 2.65/3.19/0.441 · 12:00 0.12/3.62/0.436
 Dec 26 10:01:30 delta-bot python[912]: 12:01:30   видел IDOLUSDT (сверху/снизу/L/S): 11:00 2.27/1.93/0.909 · 12:00 2.69/1.91/0.857
@@ -118,19 +118,19 @@ Dec 26 12:10:15 delta-bot python[48680]: 14:10:15 проверка Binance: мо
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-26 10:30:33 UTC
 ExecMainStatus=0
-MemoryCurrent=8941568
+MemoryCurrent=9097216
 -- No entries --
 == delta-fomc
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-26 10:30:33 UTC
 ExecMainStatus=0
-MemoryCurrent=2252800
+MemoryCurrent=2289664
 -- No entries --
 == delta-news
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-26 10:30:34 UTC
 ExecMainStatus=0
-MemoryCurrent=21110784
+MemoryCurrent=20480000
 Dec 26 10:30:38 delta-bot python[48684]: 26.12 12:30:38 новости: старт, каналов 11 сайтов 19
 Dec 26 10:30:40 delta-bot python[48684]: 26.12 12:30:40 новости: wublockchainenglish — постов 0, 2 с, ошибок 0
 Dec 26 10:30:40 delta-bot python[48684]: 26.12 12:30:40 новости: WatcherGuru — постов 0, 0 с, ошибок 1
@@ -148,31 +148,32 @@ Dec 26 10:30:49 delta-bot python[48684]: 26.12 12:30:49 новости: сайт
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-26 10:30:35 UTC
 ExecMainStatus=0
-MemoryCurrent=24817664
+MemoryCurrent=24682496
 Dec 26 11:30:47 delta-bot python[48692]: 26.12 13:30:47 upbit-флажок KRW-ID ['GLOBAL_PRICE_DIFFERENCES'] IDUSDT
+Dec 26 12:15:53 delta-bot python[48692]: 26.12 14:15:53 upbit-флажок KRW-2Z ['GLOBAL_PRICE_DIFFERENCES'] 2ZUSDT
 == delta-koreapump
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-26 10:30:33 UTC
 ExecMainStatus=0
-MemoryCurrent=18927616
+MemoryCurrent=17416192
 -- No entries --
 == delta-squeeze
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-26 10:30:34 UTC
 ExecMainStatus=0
-MemoryCurrent=2162688
+MemoryCurrent=3964928
 -- No entries --
 == delta-spotlist
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-26 10:30:34 UTC
 ExecMainStatus=0
-MemoryCurrent=8462336
+MemoryCurrent=8495104
 -- No entries --
 == delta-bsignals
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-26 10:30:33 UTC
 ExecMainStatus=0
-MemoryCurrent=35811328
+MemoryCurrent=35422208
 Dec 26 10:31:04 delta-bot python[48670]: 26.12 12:31:04 bsignals: монет в работе 336
 Dec 26 12:00:11 delta-bot python[48670]: 26.12 14:00:11 binance /futures/data/openInterestHist 503 {"status":"ERROR","type":"GENERAL","code":"000004","errorData":"Service load is too heavy. Please try again later."}
 Dec 26 12:00:11 delta-bot python[48670]: 26.12 14:00:11 binance /futures/data/openInterestHist 503 {"status":"ERROR","type":"GENERAL","code":"000004","errorData":"Service load is too heavy. Please try again later."}
@@ -182,5 +183,5 @@ Dec 26 12:00:17 delta-bot python[48670]: 26.12 14:00:17 bsignals 26.12 14:00: м
 == kernel (oom)
 == memory
                total        used        free      shared  buff/cache   available
-Mem:             955         555          70           8         488         400
-Swap:           2399         351        2048
+Mem:             955         583         125           8         405         371
+Swap:           2399         353        2046
