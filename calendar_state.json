@@ -937,7 +937,7 @@
    "opened": 1797984000.000495,
    "be": false,
    "be_sent": false,
-   "checked_to": 1798275600
+   "checked_to": 1798279200
   },
   {
    "id": "U:GUNUSDT:2026-12-31",
@@ -952,7 +952,7 @@
    "opened": 1798243200.0001392,
    "be": false,
    "be_sent": false,
-   "checked_to": 1798275600
+   "checked_to": 1798279200
   }
  ],
  "done": [
