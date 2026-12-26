@@ -17,6 +17,7 @@ import traceback
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import korea_open as KO  # noqa: E402
 import trade_queue as TQ  # noqa: E402
 from common import DATA, get, kyiv, log, tg  # noqa: E402
 from upbit_watch import perps, up  # noqa: E402
@@ -212,6 +213,13 @@ def main():
                 if now > end + LATE_S or hour(st, end):
                     st["last"] = end
                     st["done"] = {k: v for k, v in st["done"].items() if v >= end - 24 * H}
+            if end % 86400 == H and st["last"] == end and st.get("open_day") != end and now < end + 1800:
+                try:                                       # 26.12: бумажный шорт «корейское открытие»; его ошибки не мешают основной работе
+                    if KO.day(sys.modules[__name__], st, end):
+                        st["open_day"] = end
+                except Exception:  # noqa: BLE001
+                    log("корейское открытие (бумага):", traceback.format_exc())
+                    st["open_day"] = end
             st["alive"] = int(now)
             json.dump(st, open(STATE + ".tmp", "w"))
             os.replace(STATE + ".tmp", STATE)
