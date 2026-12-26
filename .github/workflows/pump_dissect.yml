@@ -1,0 +1,12 @@
+name: Pump dissect (tokyo, read-only)
+on:
+  workflow_dispatch:
+    inputs:
+      sym: {default: MOVEUSDT}
+jobs:
+  q:
+    runs-on: [self-hosted, tokyo]
+    steps:
+      - uses: actions/checkout@v4
+      - env: {SYM: "${{ inputs.sym }}"}
+        run: /home/runner/venv/bin/python tools/pump_dissect.py 2>&1
