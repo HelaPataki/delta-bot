@@ -2,40 +2,40 @@
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-26 19:25:28 UTC
 ExecMainStatus=0
-MemoryCurrent=12267520
+MemoryCurrent=11747328
 -- No entries --
 == delta-trader
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-26 19:25:40 UTC
 ExecMainStatus=0
-MemoryCurrent=16359424
+MemoryCurrent=24276992
 -- No entries --
 == delta-update
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-26 19:25:44 UTC
 ExecMainStatus=0
-MemoryCurrent=84410368
-Dec 26 20:56:18 delta-bot bash[71122]: 2026-12-26 20:56:18 статистика отправлена
+MemoryCurrent=89317376
 Dec 26 21:26:27 delta-bot bash[71122]: 2026-12-26 21:26:27 статистика отправлена
 Dec 26 21:56:35 delta-bot bash[71122]: 2026-12-26 21:56:35 статистика отправлена
 Dec 26 22:26:43 delta-bot bash[71122]: 2026-12-26 22:26:43 статистика отправлена
 Dec 26 22:56:52 delta-bot bash[71122]: 2026-12-26 22:56:52 статистика отправлена
+Dec 26 23:27:00 delta-bot bash[71122]: 2026-12-26 23:27:00 статистика отправлена
 == delta-calendar
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-26 19:25:25 UTC
 ExecMainStatus=0
-MemoryCurrent=6447104
-Dec 26 20:40:00 delta-bot python[70110]: 26.12 22:40:00 старт calendar_live.py
-Dec 26 20:40:01 delta-bot python[74341]: 22:40:01 монет Binance в Coinalyze: 517
+MemoryCurrent=42844160
 Dec 26 21:40:00 delta-bot python[70110]: 26.12 23:40:00 старт calendar_live.py
 Dec 26 21:40:00 delta-bot python[76333]: 23:40:00 монет Binance в Coinalyze: 517
 Dec 26 22:40:00 delta-bot python[70110]: 27.12 00:40:00 старт calendar_live.py
 Dec 26 22:40:00 delta-bot python[77912]: 00:40:00 монет Binance в Coinalyze: 517
+Dec 26 23:40:00 delta-bot python[70110]: 27.12 01:40:00 старт calendar_live.py
+Dec 26 23:40:00 delta-bot python[79804]: 01:40:00 монет Binance в Coinalyze: 517
 == delta-live
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-26 19:25:33 UTC
 ExecMainStatus=0
-MemoryCurrent=50995200
+MemoryCurrent=50163712
 Dec 26 21:45:00 delta-bot python[70653]: 26.12 23:45:00 старт live.py
 Dec 26 21:45:25 delta-bot python[76753]: 23:45:25 монет в работе: 335 (капитализация $10M–$400M)
 Dec 26 22:55:09 delta-bot python[76753]: 00:55:09 фандинг получен для 335, кандидатов по фандингу 73
@@ -45,7 +45,7 @@ Dec 26 23:18:02 delta-bot python[76753]: 01:18:02 кандидатов в лон
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-26 19:25:30 UTC
 ExecMainStatus=0
-MemoryCurrent=70189056
+MemoryCurrent=41385984
 Dec 26 21:01:30 delta-bot python[70514]: 23:01:30   видел ATUSDT (сверху/снизу/L/S): 22:00 2.70/2.83/0.788 · 23:00 2.22/2.87/0.779
 Dec 26 21:01:30 delta-bot python[70514]: 23:01:30   видел EULUSDT (сверху/снизу/L/S): 22:00 2.40/2.59/0.548 · 23:00 2.32/2.76/0.553
 Dec 26 21:01:30 delta-bot python[70514]: 23:01:30   видел INITUSDT (сверху/снизу/L/S): 22:00 2.16/0.70/0.698 · 23:00 1.66/0.64/0.699
@@ -84,52 +84,52 @@ Dec 26 23:10:20 delta-bot python[70514]: 01:10:20 проверка Binance: мо
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-26 19:25:26 UTC
 ExecMainStatus=0
-MemoryCurrent=9281536
+MemoryCurrent=9420800
 -- No entries --
 == delta-fomc
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-26 19:25:26 UTC
 ExecMainStatus=0
-MemoryCurrent=3235840
+MemoryCurrent=2871296
 -- No entries --
 == delta-news
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-26 19:25:34 UTC
 ExecMainStatus=0
-MemoryCurrent=22597632
+MemoryCurrent=21823488
 -- No entries --
 == delta-upbit
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-26 19:25:42 UTC
 ExecMainStatus=0
-MemoryCurrent=30085120
+MemoryCurrent=29581312
 -- No entries --
 == delta-koreapump
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-26 19:25:29 UTC
 ExecMainStatus=0
-MemoryCurrent=29687808
+MemoryCurrent=29564928
 -- No entries --
 == delta-squeeze
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-26 19:25:39 UTC
 ExecMainStatus=0
-MemoryCurrent=5324800
+MemoryCurrent=2289664
 -- No entries --
 == delta-spotlist
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-26 19:25:37 UTC
 ExecMainStatus=0
-MemoryCurrent=8568832
+MemoryCurrent=8323072
 -- No entries --
 == delta-bsignals
 NRestarts=0
 ExecMainStartTimestamp=Sat 2026-12-26 19:25:23 UTC
 ExecMainStatus=0
-MemoryCurrent=29716480
+MemoryCurrent=29188096
 -- No entries --
 == kernel (oom)
 == memory
                total        used        free      shared  buff/cache   available
-Mem:             955         621         117           8         375         334
-Swap:           2399         350        2049
+Mem:             955         634         131           8         347         320
+Swap:           2399         356        2043
