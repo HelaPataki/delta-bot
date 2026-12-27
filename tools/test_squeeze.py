@@ -13,12 +13,12 @@ assert not Q.setup(k(), end + D)                                                
 K = {"A": k(), "B": k(vol=50), "C": k(brk=1), "N": k()}; LS = {"A": .4, "B": .6, "N": None}
 Q.coins = lambda: list(K); Q.days = lambda s, e, n=45: K[s]; Q.crowd = lambda s, e: LS[s]
 st = {"last": 0}; assert Q.day(st, end) is False and [e[0][1] for e in E] == ["A"], E                          # N ждёт L/S
-kw = E[0][1]; assert E[0][0] == ("сквиз", "A", "BUY") and kw["sl_pct"] == 15 and kw["trail"] == {"activate_pct": 20.0, "callback": 10.0} and kw["close_at"] == end + 14 * D and "tp_pct" not in kw
+kw = E[0][1]; assert E[0][0] == ("сквиз", "A", "BUY") and kw["sl_pct"] == 15 and kw["trail"] == {"activate_pct": 50.0, "callback": 10.0} and kw["close_at"] == end + 14 * D and "tp_pct" not in kw
 import json; st = json.load(open(Q.STATE)); assert Q.day(st, end) is False and len(E) == 1                     # перезапуск — без повтора
 LS["N"] = .3; assert Q.day(st, end) is True and len(E) == 2; print(M[0], "\n")
 NOW[0] = end + 5 * 3600; st = {}; assert Q.day(st, end) and len(E) == 2                                        # опоздали — не входим
-NOW[0] = end + 300; csv.writer(open(Q.JOURNAL, "w")).writerows([["стратегия", "режим", "причина"]] + [["сквиз", "live", "стоп"]] * 6 + [["сквиз", "live", "подвижный стоп"]] * 2)
-st = {}; assert Q.day(st, end) and len(E) == 2 and "6 стопов" in M[-1]
+NOW[0] = end + 300; csv.writer(open(Q.JOURNAL, "w")).writerows([["стратегия", "режим", "причина"]] + [["сквиз", "live", "стоп"]] * 8 + [["сквиз", "live", "подвижный стоп"]] * 2)
+assert Q.tripped(); st = {}; assert Q.day(st, end) and len(E) == 2 and "8 стопов" in M[-1]
 Q.days = lambda s, e, n=45: None; assert Q.day({}, end) is False; Q.coins = lambda: None; assert Q.day({}, end) is False
 # бумага «возврат после огромного объёма»
 V = Q.VP; ds = lambda *c: [[0, 1, 1.02, .98, 1, 1e6] for _ in range(25)] + [[0, 1, 1.5, .9, 1.1, 20e6]] + [[0, 1, 1.2, .8, a, b * 1e6] for a, b in c]
