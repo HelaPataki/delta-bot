@@ -17,6 +17,7 @@ import traceback
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import trade_queue as TQ  # noqa: E402
+import smooth_paper as SP  # noqa: E402
 import volume_paper as VP  # noqa: E402
 from tradfi import TRADFI  # noqa: E402
 from common import DATA, get, kyiv, log, tg  # noqa: E402
@@ -99,7 +100,7 @@ def day(st, end):
         u = coins()
         if not u:
             return False
-        cand, miss, vol = {}, 0, {}
+        cand, miss, vol, smo = {}, 0, {}, {}
         for s in u:
             k = days(s, end)
             if k is None:
@@ -109,13 +110,15 @@ def day(st, end):
             try:                                          # бумага: ошибки здесь не должны мешать «сквизу»
                 if k and (v := VP.setup(k, end)):
                     vol[s] = v
+                if k and (v := SP.setup(k, end)):
+                    smo[s] = v
             except Exception:  # noqa: BLE001
                 log("бумага:", s, traceback.format_exc()[-200:])
             time.sleep(0.05)
         if miss > len(u) // 20:
             log("сквиз: нет свечей у", miss, "монет — повторю")
             return False
-        st.update(scan=end, cand=cand, done=[], vol=vol)
+        st.update(scan=end, cand=cand, done=[], vol=vol, smo=smo)
         write([kyiv(end * 1000), "—", "", "", "", "", "", "", f"проверено монет {len(u)}, без ответа {miss}, кандидатов {len(cand)}"])
         log("сквиз: монет", len(u), "кандидаты", {s: round(z["x"]) for s, z in cand.items()})
     left = False
@@ -155,6 +158,10 @@ def day(st, end):
             VP.step(st, st.get("vol") or {}, end, crowd)
         except Exception:  # noqa: BLE001
             log("бумага:", traceback.format_exc()[-400:])
+        try:
+            SP.step(st, st.get("smo") or {}, end)
+        except Exception:  # noqa: BLE001
+            log("бумага плавный:", traceback.format_exc()[-400:])
         json_save(st)
     return not left
 
