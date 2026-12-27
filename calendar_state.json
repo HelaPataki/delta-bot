@@ -901,7 +901,7 @@
    "opened": 1797984000.000495,
    "be": false,
    "be_sent": false,
-   "checked_to": 1798351200
+   "checked_to": 1798354800
   },
   {
    "id": "U:GUNUSDT:2026-12-31",
@@ -916,7 +916,7 @@
    "opened": 1798243200.0001392,
    "be": false,
    "be_sent": false,
-   "checked_to": 1798351200
+   "checked_to": 1798354800
   },
   {
    "id": "U:MAVUSDT:2027-01-01",
@@ -931,7 +931,7 @@
    "opened": 1798329600.0004117,
    "be": false,
    "be_sent": false,
-   "checked_to": 1798351200
+   "checked_to": 1798354800
   },
   {
    "id": "U:EIGENUSDT:2027-01-01",
@@ -946,7 +946,7 @@
    "opened": 1798329601.0302298,
    "be": false,
    "be_sent": false,
-   "checked_to": 1798351200
+   "checked_to": 1798354800
   }
  ],
  "done": [
