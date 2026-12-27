@@ -6,7 +6,7 @@ def go(nm, w=None, c=None, days=1):
     global Z, CT
     Z = B0
     if w is not None:
-        g = A[w].dropna(subset=[c]); t0 = g["л t"].astype("int64"); K["св"], MAXS["св"], PR["св"] = .5, 2, 5.9
+        g = A[w].dropna(subset=[c]); t0 = (g.t + g["л мин"] * 60000).astype("int64"); K["св"], MAXS["св"], PR["св"] = .5, 2, 5.9
         Z = pd.concat([B0, pd.DataFrame({"стратегия": "св", "монета": g["м"], "вход": t0, "выход": t0 + days * 86400000, "r": g[c]})], ignore_index=True)
     CT = sorted(Z["вход"][Z["стратегия"].isin(CALS)]); R = [sim(Z, i, .15, .5) for i in range(500)]; e = np.array([r[0] for r in R])
     print(f"{y} {nm:34s} средний ${np.median(e):7,.0f} 5% ${np.percentile(e,5):6,.0f} худш ${e.min():6,.0f} | сделок {np.mean([sum(p[3]=='св' for p in r[3]) for r in R]):.0f}", flush=True)
