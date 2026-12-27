@@ -28,17 +28,6 @@
    "trail": true,
    "flash": false,
    "hold": 336
-  },
-  {
-   "sym": "MAGMAUSDT",
-   "cz": "MAGMAUSDT_PERP.A",
-   "t": 1798351200000,
-   "px": 0.35964,
-   "tp": 0.431568,
-   "sl": 0.323676,
-   "trail": true,
-   "flash": true,
-   "hold": 120
   }
  ],
  "last_on": {},
@@ -507,5 +496,5 @@
    "龙虾USDT": 2.71086106
   }
  },
- "last_run": "27.12.2026 14:10"
+ "last_run": "27.12.2026 15:01"
 }
