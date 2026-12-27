@@ -2,31 +2,29 @@
 NRestarts=0
 ExecMainStartTimestamp=Sun 2026-12-27 15:28:37 UTC
 ExecMainStatus=0
-MemoryCurrent=13402112
+MemoryCurrent=13475840
 -- No entries --
 == delta-trader
 NRestarts=0
 ExecMainStartTimestamp=Sun 2026-12-27 15:28:51 UTC
 ExecMainStatus=0
-MemoryCurrent=16101376
+MemoryCurrent=16113664
 -- No entries --
 == delta-update
 NRestarts=0
 ExecMainStartTimestamp=Sun 2026-12-27 15:28:56 UTC
 ExecMainStatus=0
-MemoryCurrent=93384704
-Dec 27 15:59:14 delta-bot bash[128638]: 2026-12-27 15:59:14 статистика отправлена
+MemoryCurrent=94375936
 Dec 27 16:29:23 delta-bot bash[128638]: 2026-12-27 16:29:23 статистика отправлена
 Dec 27 16:59:31 delta-bot bash[128638]: 2026-12-27 16:59:31 статистика отправлена
 Dec 27 17:29:40 delta-bot bash[128638]: 2026-12-27 17:29:40 статистика отправлена
 Dec 27 17:59:49 delta-bot bash[128638]: 2026-12-27 17:59:49 статистика отправлена
+Dec 27 18:29:58 delta-bot bash[128638]: 2026-12-27 18:29:58 статистика отправлена
 == delta-calendar
 NRestarts=0
 ExecMainStartTimestamp=Sun 2026-12-27 15:28:32 UTC
 ExecMainStatus=0
-MemoryCurrent=17559552
-Dec 27 15:40:00 delta-bot python[127544]: 27.12 17:40:00 старт calendar_live.py
-Dec 27 15:40:00 delta-bot python[129028]: 17:40:00 монет Binance в Coinalyze: 517
+MemoryCurrent=17395712
 Dec 27 16:40:00 delta-bot python[127544]: 27.12 18:40:00 старт calendar_live.py
 Dec 27 16:40:00 delta-bot python[130695]: 18:40:00 монет Binance в Coinalyze: 517
 Dec 27 16:40:00 delta-bot python[130695]: 18:40:00 новых монет для проверки листинга: 0
@@ -36,11 +34,13 @@ Dec 27 16:40:43 delta-bot python[130695]: 18:40:43 разблокировок в
 Dec 27 17:40:00 delta-bot python[127544]: 27.12 19:40:00 старт calendar_live.py
 Dec 27 17:40:00 delta-bot python[132709]: 19:40:00 монет Binance в Coinalyze: 517
 Dec 27 18:00:00 delta-bot python[132709]: 20:00:00 сводка: 0 строк
+Dec 27 18:40:00 delta-bot python[127544]: 27.12 20:40:00 старт calendar_live.py
+Dec 27 18:40:01 delta-bot python[135158]: 20:40:01 монет Binance в Coinalyze: 517
 == delta-live
 NRestarts=0
 ExecMainStartTimestamp=Sun 2026-12-27 15:28:42 UTC
 ExecMainStatus=0
-MemoryCurrent=33484800
+MemoryCurrent=45178880
 Dec 27 16:01:10 delta-bot python[122673]: 18:01:10 проверка после закрытия: 20 монет
 Dec 27 16:01:10 delta-bot python[122673]: 18:01:10 сигналы: шорт [], лонг []
 Dec 27 16:01:10 delta-bot python[122673]: 18:01:10 проверка после закрытия: 20 монет
@@ -75,11 +75,13 @@ Dec 27 16:01:13 delta-bot python[122673]: 18:01:13 сигналы: шорт [], 
 Dec 27 16:01:13 delta-bot python[122673]: 18:01:13 почти-лонг: OGNUSDT объём x1.4 дельта -16% → мимо: объём, дельта | VELVETUSDT объём x1.9 дельта -13% → мимо: объём, дельта | SEIUSDT объём x1.3 дельта -14% → мимо: объём, дельта
 Dec 27 17:45:00 delta-bot python[128158]: 27.12 19:45:00 старт live.py
 Dec 27 17:45:25 delta-bot python[133114]: 19:45:25 монет в работе: 338 (капитализация $10M–$400M)
+Dec 27 18:55:10 delta-bot python[133114]: 20:55:10 фандинг получен для 338, кандидатов по фандингу 66
+Dec 27 18:55:11 delta-bot python[133114]: 20:55:11 кандидатов в шорт: 4
 == delta-l3
 NRestarts=0
 ExecMainStartTimestamp=Sun 2026-12-27 15:28:39 UTC
 ExecMainStatus=0
-MemoryCurrent=70369280
+MemoryCurrent=67948544
 Dec 27 16:01:31 delta-bot python[128021]: 18:01:31   видел CFGUSDT (сверху/снизу/L/S): 17:00 3.29/1.65/0.893 · 18:00 3.28/1.63/0.895
 Dec 27 16:01:31 delta-bot python[128021]: 18:01:31   видел EULUSDT (сверху/снизу/L/S): 17:00 2.16/2.06/0.636 · 18:00 2.18/2.08/0.650
 Dec 27 16:01:31 delta-bot python[128021]: 18:01:31   видел HOMEUSDT (сверху/снизу/L/S): 17:00 2.92/5.49/0.446 · 18:00 2.12/1.06/0.450
@@ -124,31 +126,31 @@ Dec 27 18:10:20 delta-bot python[128021]: 20:10:20 проверка Binance: м�
 NRestarts=0
 ExecMainStartTimestamp=Sun 2026-12-27 15:28:34 UTC
 ExecMainStatus=0
-MemoryCurrent=8933376
+MemoryCurrent=8982528
 -- No entries --
 == delta-fomc
 NRestarts=0
 ExecMainStartTimestamp=Sun 2026-12-27 15:28:35 UTC
 ExecMainStatus=0
-MemoryCurrent=3760128
+MemoryCurrent=3756032
 -- No entries --
 == delta-news
 NRestarts=0
 ExecMainStartTimestamp=Sun 2026-12-27 15:28:44 UTC
 ExecMainStatus=0
-MemoryCurrent=29356032
+MemoryCurrent=29794304
 -- No entries --
 == delta-upbit
 NRestarts=0
 ExecMainStartTimestamp=Sun 2026-12-27 15:28:53 UTC
 ExecMainStatus=0
-MemoryCurrent=29151232
+MemoryCurrent=29081600
 -- No entries --
 == delta-koreapump
 NRestarts=0
 ExecMainStartTimestamp=Sun 2026-12-27 15:28:38 UTC
 ExecMainStatus=0
-MemoryCurrent=16908288
+MemoryCurrent=16822272
 -- No entries --
 == delta-squeeze
 NRestarts=0
@@ -160,13 +162,13 @@ MemoryCurrent=4276224
 NRestarts=0
 ExecMainStartTimestamp=Sun 2026-12-27 15:28:47 UTC
 ExecMainStatus=0
-MemoryCurrent=8245248
+MemoryCurrent=8269824
 -- No entries --
 == delta-bsignals
 NRestarts=0
 ExecMainStartTimestamp=Sun 2026-12-27 15:28:30 UTC
 ExecMainStatus=0
-MemoryCurrent=3170304
+MemoryCurrent=2879488
 Dec 27 16:00:10 delta-bot python[127475]: 27.12 18:00:10 binance /futures/data/openInterestHist 503 {"status":"ERROR","type":"GENERAL","code":"000004","errorData":"Service load is too heavy. Please try again later."}
 Dec 27 16:00:10 delta-bot python[127475]: 27.12 18:00:10 binance /futures/data/openInterestHist 503 {"status":"ERROR","type":"GENERAL","code":"000004","errorData":"Service load is too heavy. Please try again later."}
 Dec 27 16:00:10 delta-bot python[127475]: 27.12 18:00:10 binance /futures/data/openInterestHist 503 {"status":"ERROR","type":"GENERAL","code":"000004","errorData":"Service load is too heavy. Please try again later."}
@@ -175,7 +177,7 @@ Dec 27 16:00:12 delta-bot python[127475]: 27.12 18:00:12 bsignals 27.12 18:00: �
 NRestarts=0
 ExecMainStartTimestamp=Sun 2026-12-27 15:28:33 UTC
 ExecMainStatus=0
-MemoryCurrent=11681792
+MemoryCurrent=11698176
 Dec 27 16:00:02 delta-bot python[127612]: 27.12 18:00:02 бумага 15м: свеча PIPPINUSDT -0.6
 Dec 27 16:15:02 delta-bot python[127612]: 27.12 18:15:02 бумага 15м: свеча THEUSDT -1.1
 Dec 27 16:15:02 delta-bot python[127612]: 27.12 18:15:02 бумага 15м: свеча DRIFTUSDT -14.4
@@ -184,5 +186,5 @@ Dec 27 17:30:00 delta-bot python[127612]: 27.12 19:30:00 бумага 15м: св
 == kernel (oom)
 == memory
                total        used        free      shared  buff/cache   available
-Mem:             955         564         147           8         402         391
-Swap:           2399         490        1909
+Mem:             955         581         125           9         407         373
+Swap:           2399         487        1912
