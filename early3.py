@@ -36,14 +36,14 @@ def show(n, X, e=EXS[0]):
 if os.environ.get("MODE") == "fetch":
     from concurrent.futures import ProcessPoolExecutor
     import pump_life as PL
-    d, E = base("results/alts_down/daily.csv.gz", 2022, 2024, 1.2, -.3); print("кандидатов", len(E))
+    d, E = base("results/alts_down/daily.csv.gz", 2022, 2024, 1.2, 0.); print("кандидатов", len(E))
     def one(a):
         s, ts = a
         try: m = PL.metrics(s, sorted({pd.Timestamp(int(t) - k * D, unit="ms").date() for t in ts for k in (0, 14)}))
         except Exception as e: print(s, repr(e)); return pd.DataFrame()  # noqa: BLE001
         if m is None: return pd.DataFrame()
         m["t"] = (m.t // D * D).astype("int64"); z = m.groupby("t").agg(oi=("oi", "last"), oiv=("oi_usd", "last"), ls=("glob", "mean"), tp=("top_pos", "mean")); z["s"] = s; return z.reset_index()
-    with ProcessPoolExecutor(6) as ex: R = pd.concat(list(ex.map(one, [(s, list(g.t)) for s, g in E.groupby("s")])))
+    with ProcessPoolExecutor(16) as ex: R = pd.concat(list(ex.map(one, [(s, list(g.t)) for s, g in E.groupby("s")])))
     R.to_csv(OUT, index=False, float_format="%.6g"); print(len(R)); sys.exit()
 if __name__ == "__main__":
     d, E = base("results/slide26/all.csv.gz", 2025, 2026); E = trades(d, E); S = (E["от дна"] <= .2) & (E.b14 >= 0) & (E.oi14 >= 0) & (E.ls < 1)
@@ -59,7 +59,7 @@ if __name__ == "__main__":
         for s in ("BRUSDT", "QUSDT", "AINUSDT", "BTWUSDT", "MAGMAUSDT", "EVAAUSDT"): print(s, "сигналы:", [(v, round(r)) for v, r in P[P.s == s][["в", f"r{EXS[0]}"]].to_numpy()])
         if os.path.exists(OUT):
             d2, O = base("results/alts_down/daily.csv.gz", 2022, 2024, 1.2, -.3); L = pd.read_csv(OUT); a = L.rename(columns={"oi": "oi0"}); O = O.reset_index().merge(a, on=["s", "t"], how="left"); z = L[["s", "t", "oi"]].assign(t=L.t + 14 * D); O = O.merge(z, on=["s", "t"], how="left").set_index("index"); O["oi14"] = O.oi0 / O.oi - 1; O = trades(d2, O); print("\nНЕЗАВИСИМО 2022–24, есть данные", O.ls.notna().mean().round(2)); T_ = (O.b14 >= 0) & (O.oi14 >= 0)
-            [show(f"ПРАВИЛО {e}", O[T_ & (O.ls < 1)], e) for e in EXS]; show("L/S 1–1.6", O[T_ & O.ls.between(1, 1.6)]); show("L/S >1.6", O[T_ & (O.ls > 1.6)]); show("OI14 <0, L/S<1", O[(O.b14 >= 0) & (O.oi14 < 0) & (O.ls < 1)]); show("покупки14 −0.3..0", O[(O.b14 < 0) & (O.oi14 >= 0) & (O.ls < 1)])
+            [show(f"ПРАВИЛО {e}", O[T_ & (O.ls < 1)], e) for e in EXS]; show("ПРАВИЛО + рывок ≥25%", O[T_ & (O.ls < 1) & (O.imp >= .25)]); show("без рывка", O[T_ & (O.ls < 1) & (O.imp < .25)]); show("L/S 1–1.6", O[T_ & O.ls.between(1, 1.6)]); show("L/S >1.6", O[T_ & (O.ls > 1.6)]); show("OI14 <0, L/S<1", O[(O.b14 >= 0) & (O.oi14 < 0) & (O.ls < 1)]); show("покупки14 −0.3..0", O[(O.b14 < 0) & (O.oi14 >= 0) & (O.ls < 1)])
         sys.exit()
     import io, contextlib
     y = int(sys.argv[1]); P0 = {e: pick(E[S & (E.y == y)], e) for e in EXS}; P1 = {e: pick(E[(E["от дна"] <= .2) & (E.b14 >= 0) & (E.oc >= 10) & (E.y == y)], e) for e in EXS}; s_ = open("reserve_check.py").read(); EX_ = EXS
