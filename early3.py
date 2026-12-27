@@ -33,7 +33,7 @@ def show(n, X, e=EXS[0]):
         if len(v) < 10: o.append(f"{y}: — ({len(v)})"); continue
         u = (v - v.mean()).groupby(z.t // (7 * D)).sum(); o.append(f"{y}: {v.mean():+5.1f}±{(u**2).sum()**.5/len(v):3.1f} б3 {v.drop(v.nlargest(3).index).mean():+5.1f} ({len(v)},{(v>0).mean():.0%}) +100:{(z.up>=1).mean():.0%}")
     print(f"{n:44}", " | ".join(o), flush=True)
-if os.environ.get("MODE") == "fetch":
+if os.environ.get("MODE") == "fetch3":
     from concurrent.futures import ProcessPoolExecutor
     import pump_life as PL
     d, E = base("results/alts_down/daily.csv.gz", 2022, 2024, 1.2, 0.); print("кандидатов", len(E))
