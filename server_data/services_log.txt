@@ -2,7 +2,7 @@
 NRestarts=0
 ExecMainStartTimestamp=Sun 2026-12-27 08:29:45 UTC
 ExecMainStatus=0
-MemoryCurrent=11853824
+MemoryCurrent=12861440
 Dec 27 08:05:00 delta-bot python[70380]: 27.12 10:05:00 📝 Фандинг на бумаге (без денег) · 10:00 · ШОРТ IDUSDT (-2.04%/8ч): -0.70% → -0.10$ на $14, закрыто через 5 мин.
 Dec 27 08:05:00 delta-bot python[70380]: Всего на бумаге: 26 сделок, итог +19.16$
 Dec 27 08:29:46 delta-bot python[104580]: 27.12 10:29:46 проверка фандинга: уже сделано 2 из 2
@@ -10,7 +10,7 @@ Dec 27 08:29:46 delta-bot python[104580]: 27.12 10:29:46 проверка фан
 NRestarts=0
 ExecMainStartTimestamp=Sun 2026-12-27 08:29:59 UTC
 ExecMainStatus=0
-MemoryCurrent=24993792
+MemoryCurrent=24276992
 Dec 27 08:10:56 delta-bot python[70989]: 27.12 10:10:56 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
 Dec 27 08:10:56 delta-bot python[70989]: 27.12 10:10:56 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
 Dec 27 08:10:57 delta-bot python[70989]: 27.12 10:10:57 биржа: /fapi/v2/positionRisk 429 {'code': -1003, 'msg': 'Too many requests; current limit of IP(198.13.47.73) is 2400 requests per minute. Please use the
@@ -21,8 +21,7 @@ Dec 27 08:30:01 delta-bot python[105200]: Открытых сделок бота
 NRestarts=0
 ExecMainStartTimestamp=Sun 2026-12-27 08:30:03 UTC
 ExecMainStatus=0
-MemoryCurrent=122896384
-Dec 27 06:59:12 delta-bot bash[71122]: 2026-12-27 06:59:12 статистика отправлена
+MemoryCurrent=91754496
 Dec 27 07:29:21 delta-bot bash[71122]: 2026-12-27 07:29:21 статистика отправлена
 Dec 27 07:59:30 delta-bot bash[71122]: 2026-12-27 07:59:30 статистика отправлена
 Dec 27 08:29:37 delta-bot sudo[103938]:   runner : PWD=/home/runner/delta-src ; USER=root ; COMMAND=/usr/local/bin/delta-install-units
@@ -30,25 +29,24 @@ Dec 27 08:29:37 delta-bot sudo[103938]: pam_unix(sudo:session): session opened f
 Dec 27 08:30:05 delta-bot sudo[103938]: pam_unix(sudo:session): session closed for user root
 Dec 27 08:30:11 delta-bot bash[105341]: 2026-12-27 08:30:11 статистика отправлена
 Dec 27 09:00:20 delta-bot bash[105341]: 2026-12-27 09:00:20 статистика отправлена
+Dec 27 09:30:31 delta-bot bash[105341]: 2026-12-27 09:30:31 статистика отправлена
 == delta-calendar
 NRestarts=0
 ExecMainStartTimestamp=Sun 2026-12-27 08:29:40 UTC
 ExecMainStatus=0
-MemoryCurrent=4509696
-Dec 27 06:40:00 delta-bot python[70110]: 27.12 08:40:00 старт calendar_live.py
-Dec 27 06:40:00 delta-bot python[93692]: 08:40:00 монет Binance в Coinalyze: 517
+MemoryCurrent=20754432
 Dec 27 07:40:00 delta-bot python[70110]: 27.12 09:40:00 старт calendar_live.py
 Dec 27 07:40:00 delta-bot python[97607]: 09:40:00 монет Binance в Coinalyze: 517
 Dec 27 08:29:41 delta-bot python[104233]: 27.12 10:29:41 расписание: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23] :40 UTC → calendar_live.py
 Dec 27 08:40:00 delta-bot python[104233]: 27.12 10:40:00 старт calendar_live.py
 Dec 27 08:40:00 delta-bot python[106184]: 10:40:00 монет Binance в Coinalyze: 517
+Dec 27 09:40:00 delta-bot python[104233]: 27.12 11:40:00 старт calendar_live.py
+Dec 27 09:40:00 delta-bot python[108971]: 11:40:00 монет Binance в Coinalyze: 517
 == delta-live
 NRestarts=0
 ExecMainStartTimestamp=Sun 2026-12-27 08:29:51 UTC
 ExecMainStatus=0
-MemoryCurrent=15929344
-Dec 27 06:55:09 delta-bot python[90732]: 08:55:09 фандинг получен для 335, кандидатов по фандингу 55
-Dec 27 06:55:10 delta-bot python[90732]: 08:55:10 кандидатов в шорт: 7
+MemoryCurrent=45776896
 Dec 27 07:18:02 delta-bot python[90732]: 09:18:02 кандидатов в лонг: 35, близких к порогу: 19 (из 335 с данными)
 Dec 27 08:01:10 delta-bot python[90732]: 10:01:10 проверка после закрытия: 20 монет
 Dec 27 08:01:10 delta-bot python[90732]: 10:01:10 сигналы: шорт [], лонг []
@@ -66,6 +64,8 @@ Dec 27 08:01:12 delta-bot python[90732]: 10:01:12 проверка после з
 Dec 27 08:01:12 delta-bot python[90732]: 10:01:12 сигналы: шорт [], лонг []
 Dec 27 08:01:12 delta-bot python[90732]: 10:01:12 почти-лонг: SAFEUSDT объём x1.9 дельта -21% → мимо: объём | SLXUSDT объём x1.8 дельта -18% → мимо: объём | RAVEUSDT объём x1.4 дельта -10% → мимо: объём, дельта
 Dec 27 08:29:52 delta-bot python[104860]: 27.12 10:29:52 расписание: [1, 5, 9, 13, 17, 21] :45 UTC → live.py
+Dec 27 09:45:00 delta-bot python[104860]: 27.12 11:45:00 старт live.py
+Dec 27 09:45:24 delta-bot python[109370]: 11:45:24 монет в работе: 338 (капитализация $10M–$400M)
 == delta-l3
 NRestarts=0
 ExecMainStartTimestamp=Sun 2026-12-27 08:29:47 UTC
@@ -129,19 +129,19 @@ Dec 27 09:10:15 delta-bot python[104717]: 11:10:15 проверка Binance: м�
 NRestarts=0
 ExecMainStartTimestamp=Sun 2026-12-27 08:29:42 UTC
 ExecMainStatus=0
-MemoryCurrent=9134080
+MemoryCurrent=9195520
 -- No entries --
 == delta-fomc
 NRestarts=0
 ExecMainStartTimestamp=Sun 2026-12-27 08:29:43 UTC
 ExecMainStatus=0
-MemoryCurrent=2723840
+MemoryCurrent=2904064
 -- No entries --
 == delta-news
 NRestarts=0
 ExecMainStartTimestamp=Sun 2026-12-27 08:29:52 UTC
 ExecMainStatus=0
-MemoryCurrent=27258880
+MemoryCurrent=25640960
 Dec 27 08:29:55 delta-bot python[104927]: 27.12 10:29:55 новости: старт, каналов 11 сайтов 19
 Dec 27 08:29:56 delta-bot python[104927]: 27.12 10:29:56 новости: wublockchainenglish — постов 0, 1 с, ошибок 0
 Dec 27 08:29:56 delta-bot python[104927]: 27.12 10:29:56 новости: WatcherGuru — постов 0, 0 с, ошибок 2
@@ -159,31 +159,31 @@ Dec 27 08:30:07 delta-bot python[104927]: 27.12 10:30:07 новости: сай�
 NRestarts=0
 ExecMainStartTimestamp=Sun 2026-12-27 08:30:01 UTC
 ExecMainStatus=0
-MemoryCurrent=28708864
+MemoryCurrent=29696000
 -- No entries --
 == delta-koreapump
 NRestarts=0
 ExecMainStartTimestamp=Sun 2026-12-27 08:29:46 UTC
 ExecMainStatus=0
-MemoryCurrent=20787200
+MemoryCurrent=20967424
 -- No entries --
 == delta-squeeze
 NRestarts=0
 ExecMainStartTimestamp=Sun 2026-12-27 08:29:57 UTC
 ExecMainStatus=0
-MemoryCurrent=16531456
+MemoryCurrent=8622080
 -- No entries --
 == delta-spotlist
 NRestarts=0
 ExecMainStartTimestamp=Sun 2026-12-27 08:29:55 UTC
 ExecMainStatus=0
-MemoryCurrent=17936384
+MemoryCurrent=17940480
 -- No entries --
 == delta-bsignals
 NRestarts=0
 ExecMainStartTimestamp=Sun 2026-12-27 08:29:39 UTC
 ExecMainStatus=0
-MemoryCurrent=15687680
+MemoryCurrent=4153344
 Dec 27 07:40:36 delta-bot python[70034]: 27.12 09:40:36 bsignals: монет в работе 337
 Dec 27 08:00:11 delta-bot python[70034]: 27.12 10:00:11 bsignals 27.12 10:00: монет 337, лонг-кандидатов 1, шорт с минусовым фандингом 39, сигналы [], 3 с
 Dec 27 08:30:05 delta-bot python[104162]: 27.12 10:30:05 bsignals: монет в работе 337
@@ -191,11 +191,12 @@ Dec 27 08:30:05 delta-bot python[104162]: 27.12 10:30:05 bsignals: монет в
 NRestarts=0
 ExecMainStartTimestamp=Sun 2026-12-27 08:29:41 UTC
 ExecMainStatus=0
-MemoryCurrent=12222464
+MemoryCurrent=12775424
 Dec 27 08:29:42 delta-bot python[104308]: 27.12 10:29:42 бумага 15м: монет 514 открытых 0
 Dec 27 08:45:00 delta-bot python[104308]: 27.12 10:45:00 бумага 15м: свеча PIXELUSDT -0.2
+Dec 27 10:00:00 delta-bot python[104308]: 27.12 12:00:00 бумага 15м: свеча MAGMAUSDT 3.0
 == kernel (oom)
 == memory
                total        used        free      shared  buff/cache   available
-Mem:             955         604          81           7         428         351
-Swap:           2399         323        2076
+Mem:             955         609          90           8         415         346
+Swap:           2399         344        2055
