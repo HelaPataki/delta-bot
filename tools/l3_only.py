@@ -15,7 +15,7 @@ def path(s, t0, days):
     while a < min(NOW, t0 + days * 864 * 10**5):
         r = get("/fapi/v1/klines", {"symbol": s, "interval": "1m", "startTime": a, "limit": 1500})
         if not r: break
-        k += r; a = int(r[-1][0]) + 60000; time.sleep(.1)
+        k += r; a = int(r[-1][0]) + 60000; time.sleep(1.2)
         if len(r) < 1500: break
     f = get("/fapi/v1/fundingRate", {"symbol": s, "startTime": t0, "limit": 1000}) or []
     return [(int(z[0]), *(float(z[i]) for i in (1, 2, 3, 4))) for z in k], [(int(z["fundingTime"]), float(z["fundingRate"]) * 100) for z in f]

@@ -1,0 +1,10 @@
+name: 429 check (tokyo)
+on: workflow_dispatch
+jobs:
+  q:
+    runs-on: [self-hosted, tokyo]
+    steps:
+      - run: |
+          for u in delta-trader delta-l3 delta-live delta-calendar delta-delist delta-koreapump delta-squeeze delta-news delta-upbit delta-book delta-bsignals delta-funding; do echo "U $u $(systemctl is-active $u) ошибок: $(journalctl -u $u --since '-40min' --no-pager 2>/dev/null | grep -cE '429|418|1003')"; done
+          journalctl -u 'delta-*' --since '-40min' --no-pager | grep -E '429|418|-1003' | tail -8 | cut -c1-200 | sed 's/^/L /'
+          curl -s -D - -o /dev/null https://fapi.binance.com/fapi/v1/time | grep -i used-weight | sed 's/^/W /'
