@@ -1,0 +1,4 @@
+import numpy as np, pandas as pd
+d = pd.read_csv("results/slide26/all.csv.gz").sort_values(["s", "t"]); d["д"] = pd.to_datetime(d.t, unit="ms"); g = d.groupby("s"); d["m"] = g.c.pct_change() * 100; d["vx"] = d.q / g.q.transform(lambda v: v.rolling(20).median().shift(1)); d["OI$M"] = d.oiv / 1e6; d["oi%"] = g.oi.pct_change() * 100; d["сп"] = d.sq / d.q; d["ts"] = d.q / d.n; d["b"] = (2 * d.tb - 1) * 100; d["oc"] = d.oiv / d.cap / 1e4; d["$M"] = d.q / 1e6
+for s, a, b in (("BRUSDT", "2026-08-25", "2026-09-22"), ("QUSDT", "2026-10-01", "2026-10-20"), ("AINUSDT", "2026-10-14", "2026-11-03"), ("BTWUSDT", "2026-08-01", "2026-08-20")):
+    print(s); print(d[(d.s == s) & d["д"].between(a, b)][["д", "o", "h", "l", "c", "m", "$M", "vx", "oi%", "oc", "ls", "ta", "tp", "f", "b", "ts"]].assign(д=lambda x: x["д"].dt.strftime("%d.%m")).round(3).to_string(index=False))
