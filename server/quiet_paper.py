@@ -11,7 +11,7 @@ from common import DATA, get, kyiv
 LOG = os.path.join(DATA, "quiet_paper.csv")
 D = 86400
 K, UP, MIN_USD, CROWD, IMP, HOLD = 14, 1.2, 1e6, 1.0, .25, SP.HOLD
-HEAD = ["время (Киев)", "событие", "монета", "от дна 14 дн %", "покупки 14 дн % оборота", "OI 14 дн %", "L/S за день", "рывок за 30 дн %", "был рывок ≥25%", "вход", "итог %", "как закрылась", "дней", "фандинг %",
+HEAD = ["время (Киев)", "событие", "монета", "от дна 14 дн %", "покупки 14 дн % оборота", "OI 14 дн %", "L/S за день", "рывок за 30 дн %", "был рывок ≥25%", "дней с рывка", "покупки 7 дн %", "OI 7 дн %", "вход", "итог %", "как закрылась", "дней", "фандинг %",
         "макс %", "мин %"]
 
 
@@ -25,13 +25,16 @@ def setup(k, end):
     buy = sum((2 * x[6] - 1) * x[5] for x in w) / q * 100
     if up > UP or buy < 0:
         return None
-    return {"дно": round((up - 1) * 100, 1), "покупки": round(buy, 2), "рывок": round((max(x[2] / x[1] for x in k[-30:]) - 1) * 100, 1)}
+    v = k[-7:]
+    buy7 = sum((2 * x[6] - 1) * x[5] for x in v) / max(sum(x[5] for x in v), 1) * 100
+    ago = next((i for i, x in enumerate(reversed(k[-30:])) if x[2] / x[1] - 1 >= IMP), "")
+    return {"п7": round(buy7, 2), "дней": ago, "дно": round((up - 1) * 100, 1), "покупки": round(buy, 2), "рывок": round((max(x[2] / x[1] for x in k[-30:]) - 1) * 100, 1)}
 
 
-def oi_change(s, end):
+def oi_change(s, end, days=K):
     """OI в монетах: последняя точка закрывшегося дня против последней точки 14 дней назад, %; None — нет данных."""
     v = []
-    for e in (end, end - K * D):
+    for e in (end, end - days * D):
         j = get("/futures/data/openInterestHist", {"symbol": s, "period": "5m", "startTime": (e - 1800) * 1000, "endTime": e * 1000 - 1, "limit": 10})
         if not j:
             return None
@@ -81,7 +84,8 @@ def step(st, found, end):
         j = get("/fapi/v1/klines", {"symbol": s, "interval": "1h", "startTime": end * 1000, "limit": 1})
         if not j:
             continue
+        o7 = oi_change(s, end, 7)                                       # для разбора в феврале, на вход не влияет
         e, b = float(j[0][1]), "да" if z["рывок"] >= IMP * 100 else "нет"
         write(**{"время (Киев)": kyiv(end * 1000), "событие": "вход", "монета": s, "от дна 14 дн %": z["дно"], "покупки 14 дн % оборота": z["покупки"], "OI 14 дн %": round(oi, 1), "L/S за день": round(ls, 3),
-                 "рывок за 30 дн %": z["рывок"], "был рывок ≥25%": b, "вход": e})
+                 "рывок за 30 дн %": z["рывок"], "был рывок ≥25%": b, "дней с рывка": z["дней"], "покупки 7 дн %": z["п7"], "OI 7 дн %": "" if o7 is None else round(o7, 1), "вход": e})
         op.append({"s": s, "t": end, "e": e, "b": b})

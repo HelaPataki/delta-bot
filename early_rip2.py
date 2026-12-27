@@ -1,0 +1,10 @@
+"""Рывок + набор продолжается и в последнюю неделю (покупки 7д ≥0, OI 7д ≥0 — естественные нули): годы, соседи, выходы, примеры; пишет сделки для слотов."""
+import sys, pickle; src = open("early_rip.py").read(); src = src[:src.index('print("правило с рывком')]; exec(src)
+f = lambda w, ex=e: " | ".join((lambda v: f"{y}: {v.mean():+5.1f} б3 {v.drop(v.nlargest(3).index).mean():+5.1f} ({len(v)}, {(v>0).mean():.0%}, стоп {(v<-13).mean():.0%})" if len(v) > 5 else f"{y}: — ({len(v)})")(X.pick(E[w & (E.y == y)], ex)[f"r{ex}"]) for y in (2025, 2026))
+B7, O7 = E.b7 >= 0, E.oi7 >= 0
+for n, w in {"рывок": S, "+ покупки7≥0": S & B7, "+ OI7≥0": S & O7, "+ оба (ФИЛЬТР)": S & B7 & O7, "отсеянное": S & ~(B7 & O7), "+ оба и рывок ≤10 дн": S & B7 & O7 & (E["дней с рывка"] <= 10), "+ оба и рывок >10 дн": S & B7 & O7 & (E["дней с рывка"] > 10), "+ оба и цена 14д<+3.5%": S & B7 & O7 & (E["цена 14д %"] < 3.5), "без L/S: оба": (E.oi14 >= 0) & B7 & O7, "без L/S: отсеянное": (E.oi14 >= 0) & ~(B7 & O7)}.items(): print(f"{n:26}", f(w))
+print("соседи:"); [print(f"покупки7≥{a} OI7≥{b_:+.0%}", f(S & (E.b7 >= a) & (E.oi7 >= b_))) for a in (-.5, 0, .5) for b_ in (-.05, 0, .05)]
+print("рывок не меньше:"); [print(f"≥{a:.0%}", f(S & B7 & O7 & (E.imp >= a))) for a in (.25, .3, .4, .6)]
+print("выходы:"); [print(x, f(S & B7 & O7, x)) for x in X.EXS]
+Q = X.pick(E[S & B7 & O7 & (E.y == 2026)], e); Q["вх"] = pd.to_datetime(Q.t + D, unit="ms").dt.strftime("%d.%m"); print(Q[["s", "вх", r, "up", "b7", "oi7", "ls"]].round(2).sort_values("вх", key=lambda v: v.str[3:] + v.str[:2]).tail(20).to_string(index=False)); P0 = X.pick(E[S], e); print("из примеров:", [(z.s, pd.to_datetime(z.t + D, unit="ms").strftime("%d.%m"), round(z.b7, 2), round(z.oi7, 2), round(getattr(z, "дней_с_рывка", P0.at[z.Index, "дней с рывка"]))) for z in P0.itertuples() if z.s in ("LISTAUSDT", "BTWUSDT", "CAPUSDT", "BEAMXUSDT", "ARIAUSDT", "MMTUSDT", "BRUSDT") and z.y == 2026])
+for y in (2025, 2026): pickle.dump({(n, x): X.pick(E[w & (E.y == y)], x)[["s", "t", f"r{x}", f"j{x}"]] for n, w in (("рывок", S), ("рывок+фильтр", S & B7 & O7)) for x in X.EXS[:2]}, open(f"/tmp/pp{y}.pkl", "wb"))
