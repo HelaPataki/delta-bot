@@ -1,0 +1,13 @@
+name: Candle probe (tokyo, read-only)
+on:
+  workflow_dispatch:
+    inputs:
+      sym: {default: MAGMAUSDT}
+      at: {default: "2026-12-27 04:45"}
+jobs:
+  q:
+    runs-on: [self-hosted, tokyo]
+    steps:
+      - uses: actions/checkout@v4
+      - env: {SYM: "${{ inputs.sym }}", AT: "${{ inputs.at }}"}
+        run: /home/runner/venv/bin/python tools/candle_probe.py 2>&1
