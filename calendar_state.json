@@ -907,21 +907,6 @@
  ],
  "open": [
   {
-   "id": "U:RESOLVUSDT:2026-12-28",
-   "kind": "разблокировка",
-   "sym": "RESOLVUSDT",
-   "entry": 1797984000,
-   "date": "2026-12-28",
-   "size": 3.2,
-   "protocol": "resolv",
-   "exit": 1798502400,
-   "price": 0.00793,
-   "opened": 1797984000.000495,
-   "be": false,
-   "be_sent": false,
-   "checked_to": 1798405200
-  },
-  {
    "id": "U:GUNUSDT:2026-12-31",
    "kind": "разблокировка",
    "sym": "GUNUSDT",
@@ -934,7 +919,7 @@
    "opened": 1798243200.0001392,
    "be": false,
    "be_sent": false,
-   "checked_to": 1798405200
+   "checked_to": 1798408800
   },
   {
    "id": "U:MAVUSDT:2027-01-01",
@@ -949,7 +934,7 @@
    "opened": 1798329600.0004117,
    "be": false,
    "be_sent": false,
-   "checked_to": 1798405200
+   "checked_to": 1798408800
   },
   {
    "id": "U:EIGENUSDT:2027-01-01",
@@ -964,7 +949,7 @@
    "opened": 1798329601.0302298,
    "be": false,
    "be_sent": false,
-   "checked_to": 1798405200
+   "checked_to": 1798408800
   }
  ],
  "done": [
