@@ -135,9 +135,14 @@ def main():
                     st["last"][s] = b - Q
                     if r["событие"] == "вход":
                         k, late = get("/fapi/v1/ticker/bookTicker", {"symbol": s}, tries=2), round(time.time() - b, 1)
-                        x = get("/fapi/v1/klines", {"symbol": s, "interval": "15m", "startTime": b * 1000, "limit": 1}, tries=2)
-                        if k and x:
-                            r.update({"вход": float(k["bidPrice"]), "открытие след. свечи": float(x[0][1]), "вход через с": late})
+                        x = None
+                        for _ in range(5):                        # новой свечи нет, пока нет первой сделки (28.12 VTHO)
+                            x = get("/fapi/v1/klines", {"symbol": s, "interval": "15m", "startTime": b * 1000, "limit": 1}, tries=2)
+                            if x or not k:
+                                break
+                            time.sleep(1)
+                        if k and float(k["bidPrice"]) > 0:
+                            r.update({"вход": float(k["bidPrice"]), "открытие след. свечи": float(x[0][1]) if x else float(k["bidPrice"]), "вход через с": late})
                             st["op"].append({"s": s, "t": b, "e": r["вход"], "o": r["открытие след. свечи"]})
                             oi = change("/futures/data/openInterestHist", "sumOpenInterest", s, b - Q)
                             r["OI %"] = round((oi[1] / oi[0] - 1) * 100, 1) if oi[0] else ""
