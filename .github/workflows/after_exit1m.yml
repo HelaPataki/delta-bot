@@ -1,0 +1,13 @@
+name: After exit 1m (tokyo)
+on:
+  workflow_dispatch:
+    inputs:
+      sym: {required: true}
+      from: {required: true}
+jobs:
+  q:
+    runs-on: [self-hosted, tokyo]
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/after_exit1m.py
+        env: {SYM: "${{ inputs.sym }}", FROM: "${{ inputs.from }}"}
