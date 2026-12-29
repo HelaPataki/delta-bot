@@ -2,43 +2,41 @@
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:21 UTC
 ExecMainStatus=0
-MemoryCurrent=12578816
+MemoryCurrent=12562432
 Dec 29 08:05:00 delta-bot python[169340]: 29.12 10:05:00 📝 Фандинг на бумаге (без денег) · 10:00 · ШОРТ ICNTUSDT (-4.00%/8ч): -2.65% → -4.47$ на $169, закрыто через 5 мин.
 Dec 29 08:05:00 delta-bot python[169340]: Всего на бумаге: 30 сделок, итог +15.84$
 == delta-trader
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:43 UTC
 ExecMainStatus=0
-MemoryCurrent=27738112
+MemoryCurrent=27611136
 -- No entries --
 == delta-update
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:47 UTC
 ExecMainStatus=0
-MemoryCurrent=89030656
-Dec 29 07:06:46 delta-bot bash[170146]: 2026-12-29 07:06:46 статистика отправлена
+MemoryCurrent=83005440
 Dec 29 07:36:55 delta-bot bash[170146]: 2026-12-29 07:36:55 статистика отправлена
 Dec 29 08:07:04 delta-bot bash[170146]: 2026-12-29 08:07:04 статистика отправлена
 Dec 29 08:37:13 delta-bot bash[170146]: 2026-12-29 08:37:13 статистика отправлена
 Dec 29 09:07:23 delta-bot bash[170146]: 2026-12-29 09:07:23 статистика отправлена
+Dec 29 09:37:32 delta-bot bash[170146]: 2026-12-29 09:37:32 статистика отправлена
 == delta-calendar
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:14 UTC
 ExecMainStatus=0
-MemoryCurrent=8257536
-Dec 29 06:40:00 delta-bot python[168716]: 29.12 08:40:00 старт calendar_live.py
-Dec 29 06:40:00 delta-bot python[210602]: 08:40:00 монет Binance в Coinalyze: 517
+MemoryCurrent=18239488
 Dec 29 07:40:00 delta-bot python[168716]: 29.12 09:40:00 старт calendar_live.py
 Dec 29 07:40:01 delta-bot python[213139]: 09:40:01 монет Binance в Coinalyze: 517
 Dec 29 08:40:00 delta-bot python[168716]: 29.12 10:40:00 старт calendar_live.py
 Dec 29 08:40:00 delta-bot python[214557]: 10:40:00 монет Binance в Coinalyze: 517
+Dec 29 09:40:00 delta-bot python[168716]: 29.12 11:40:00 старт calendar_live.py
+Dec 29 09:40:00 delta-bot python[216974]: 11:40:00 монет Binance в Coinalyze: 517
 == delta-live
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:29 UTC
 ExecMainStatus=0
-MemoryCurrent=1298432
-Dec 29 06:55:10 delta-bot python[209065]: 08:55:10 фандинг получен для 337, кандидатов по фандингу 53
-Dec 29 06:55:10 delta-bot python[209065]: 08:55:10 кандидатов в шорт: 5
+MemoryCurrent=33316864
 Dec 29 07:18:02 delta-bot python[209065]: 09:18:02 кандидатов в лонг: 32, близких к порогу: 43 (из 337 с данными)
 Dec 29 08:01:10 delta-bot python[209065]: 10:01:10 проверка после закрытия: 20 монет
 Dec 29 08:01:10 delta-bot python[209065]: 10:01:10 сигналы: шорт [], лонг []
@@ -61,16 +59,13 @@ Dec 29 08:01:13 delta-bot python[209065]: 10:01:13 почти-лонг: SSVUSDT 
 Dec 29 08:01:13 delta-bot python[209065]: 10:01:13 проверка после закрытия: 3 монет
 Dec 29 08:01:13 delta-bot python[209065]: 10:01:13 сигналы: шорт [], лонг []
 Dec 29 08:01:13 delta-bot python[209065]: 10:01:13 почти-лонг: CETUSUSDT объём x1.6 дельта -21% → мимо: объём | EDENUSDT объём x3.0 дельта 3% → мимо: объём, дельта | DEEPUSDT объём x1.4 дельта 4% → мимо: объём, дельта
+Dec 29 09:45:00 delta-bot python[169633]: 29.12 11:45:00 старт live.py
+Dec 29 09:45:25 delta-bot python[217004]: 11:45:25 монет в работе: 337 (капитализация $10M–$400M)
 == delta-l3
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:24 UTC
 ExecMainStatus=0
-MemoryCurrent=51089408
-Dec 29 07:01:32 delta-bot python[169488]: 09:01:32   видел ATUSDT (сверху/снизу/L/S): 08:00 2.30/3.25/0.551 · 09:00 2.73/2.92/0.551
-Dec 29 07:01:32 delta-bot python[169488]: 09:01:32   видел CFGUSDT (сверху/снизу/L/S): 08:00 3.03/0.37/0.852 · 09:00 1.96/0.45/0.870
-Dec 29 07:01:32 delta-bot python[169488]: 09:01:32   видел MEMEUSDT (сверху/снизу/L/S): 08:00 3.77/2.41/0.790 ✔ · 09:00 5.18/1.20/0.797 ✔
-Dec 29 07:01:32 delta-bot python[169488]: 09:01:32   видел MMTUSDT (сверху/снизу/L/S): 08:00 1.81/1.29/0.505 · 09:00 2.06/1.07/0.514
-Dec 29 07:01:32 delta-bot python[169488]: 09:01:32 проверка Binance: монет 369, посчитано карт 105, сигналов 0, 17 с
+MemoryCurrent=96473088
 Dec 29 07:10:18 delta-bot python[169488]: 09:10:18   видел ATUSDT (сверху/снизу/L/S): 08:00 2.30/3.25/0.551 · 09:00 2.73/2.92/0.551
 Dec 29 07:10:18 delta-bot python[169488]: 09:10:18   видел CFGUSDT (сверху/снизу/L/S): 08:00 3.03/0.37/0.852 · 09:00 1.96/0.45/0.870
 Dec 29 07:10:18 delta-bot python[169488]: 09:10:18   видел MEMEUSDT (сверху/снизу/L/S): 08:00 3.77/2.41/0.790 ✔ · 09:00 5.18/1.20/0.797 ✔
@@ -98,66 +93,72 @@ Dec 29 09:10:18 delta-bot python[169488]: 11:10:18   видел EDENUSDT (све
 Dec 29 09:10:18 delta-bot python[169488]: 11:10:18   видел MEMEUSDT (сверху/снизу/L/S): 10:00 5.09/1.26/0.794 ✔ · 11:00 5.08/1.20/0.789 ✔
 Dec 29 09:10:18 delta-bot python[169488]: 11:10:18 L3 EDENUSDT: отсеян фильтром топ-трейдеров (L/S крупных 1.0475, покупки/продажи 1.167)
 Dec 29 09:10:18 delta-bot python[169488]: 11:10:18 проверка Binance: монет 369, посчитано карт 105, сигналов 0, 19 с
+Dec 29 10:01:31 delta-bot python[169488]: 12:01:31   видел ATUSDT (сверху/снизу/L/S): 11:00 2.77/2.92/0.547 · 12:00 2.75/2.56/0.555
+Dec 29 10:01:31 delta-bot python[169488]: 12:01:31   видел MEMEUSDT (сверху/снизу/L/S): 11:00 5.22/1.23/0.789 ✔ · 12:00 4.61/1.42/0.826
+Dec 29 10:01:31 delta-bot python[169488]: 12:01:31 проверка Binance: монет 369, посчитано карт 106, сигналов 0, 17 с
 == delta-delist
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:16 UTC
 ExecMainStatus=0
-MemoryCurrent=8638464
+MemoryCurrent=8626176
 -- No entries --
 == delta-fomc
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:17 UTC
 ExecMainStatus=0
-MemoryCurrent=1986560
+MemoryCurrent=1949696
 -- No entries --
 == delta-news
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:31 UTC
 ExecMainStatus=0
-MemoryCurrent=29159424
--- No entries --
+MemoryCurrent=27258880
+Dec 29 10:04:05 delta-bot python[169724]: 29.12 12:04:05 новости: эирдроп (бумага) COAIUSDT 【币安 Alpha 第四波 ChainOpera AI (COAI) 空投开放申领】  Foresight News 消息，币安 Alpha 第四波 Chain
 == delta-upbit
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:45 UTC
 ExecMainStatus=0
-MemoryCurrent=24629248
+MemoryCurrent=24440832
 -- No entries --
 == delta-koreapump
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:23 UTC
 ExecMainStatus=0
-MemoryCurrent=22237184
+MemoryCurrent=22278144
 -- No entries --
 == delta-squeeze
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:38 UTC
 ExecMainStatus=0
-MemoryCurrent=2105344
+MemoryCurrent=2101248
 -- No entries --
 == delta-spotlist
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:36 UTC
 ExecMainStatus=0
-MemoryCurrent=8155136
+MemoryCurrent=8142848
 -- No entries --
 == delta-bsignals
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:13 UTC
 ExecMainStatus=0
-MemoryCurrent=36958208
+MemoryCurrent=36569088
 Dec 29 08:00:11 delta-bot python[168646]: 29.12 10:00:11 bsignals 29.12 10:00: монет 336, лонг-кандидатов 1, шорт с минусовым фандингом 24, сигналы [], 3 с
 Dec 29 09:00:36 delta-bot python[168646]: 29.12 11:00:36 bsignals: монет в работе 337
 == delta-candle15
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:15 UTC
 ExecMainStatus=0
-MemoryCurrent=14356480
+MemoryCurrent=14336000
 Dec 29 07:15:01 delta-bot python[168790]: 29.12 09:15:01 бумага 15м: свеча SQDUSDT -5.3
 Dec 29 08:00:00 delta-bot python[168790]: 29.12 10:00:00 бумага 15м: свеча AIOTUSDT None
 Dec 29 08:15:00 delta-bot python[168790]: 29.12 10:15:00 бумага 15м: свеча EDENUSDT -3.1
 Dec 29 09:00:03 delta-bot python[168790]: 29.12 11:00:03 бумага 15м: свеча TRUSTUSDT None
+Dec 29 10:00:03 delta-bot python[168790]: 29.12 12:00:03 бумага 15м: свеча PLAYUSDT -4.2
+Dec 29 10:00:03 delta-bot python[168790]: 29.12 12:00:03 бумага 15м: свеча CCUSDT -10.0
+Dec 29 10:00:04 delta-bot python[168790]: 29.12 12:00:04 бумага 15м: свеча COAIUSDT None
 == kernel (oom)
 == memory
                total        used        free      shared  buff/cache   available
-Mem:             955         608         146          13         368         347
-Swap:           2399         461        1938
+Mem:             955         637          75          13         411         318
+Swap:           2399         464        1935
