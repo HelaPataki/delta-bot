@@ -9,43 +9,34 @@ Dec 29 20:05:00 delta-bot python[169340]: Всего на бумаге: 32 сд�
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:43 UTC
 ExecMainStatus=0
-MemoryCurrent=28336128
+MemoryCurrent=25522176
 -- No entries --
 == delta-update
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:47 UTC
 ExecMainStatus=0
-MemoryCurrent=98238464
-Dec 29 19:40:43 delta-bot bash[236638]: To github.com:HelaPataki/delta-bot.git
-Dec 29 19:40:43 delta-bot bash[236638]:  ! [rejected]          HEAD -> main (fetch first)
-Dec 29 19:40:43 delta-bot bash[236638]: error: failed to push some refs to 'github.com:HelaPataki/delta-bot.git'
-Dec 29 19:40:43 delta-bot bash[236638]: hint: Updates were rejected because the remote contains work that you do not
-Dec 29 19:40:43 delta-bot bash[236638]: hint: have locally. This is usually caused by another repository pushing to
-Dec 29 19:40:43 delta-bot bash[236638]: hint: the same ref. If you want to integrate the remote changes, use
-Dec 29 19:40:43 delta-bot bash[236638]: hint: 'git pull' before pushing again.
-Dec 29 19:40:43 delta-bot bash[236638]: hint: See the 'Note about fast-forwards' in 'git push --help' for details.
-Dec 29 19:40:53 delta-bot bash[170146]: 2026-12-29 19:40:53 статистика отправлена
+MemoryCurrent=101457920
 Dec 29 20:11:02 delta-bot bash[170146]: 2026-12-29 20:11:02 статистика отправлена
 Dec 29 20:41:12 delta-bot bash[170146]: 2026-12-29 20:41:12 статистика отправлена
 Dec 29 21:11:20 delta-bot bash[170146]: 2026-12-29 21:11:20 статистика отправлена
 Dec 29 21:41:30 delta-bot bash[170146]: 2026-12-29 21:41:30 статистика отправлена
+Dec 29 22:11:39 delta-bot bash[170146]: 2026-12-29 22:11:39 статистика отправлена
 == delta-calendar
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:14 UTC
 ExecMainStatus=0
-MemoryCurrent=10231808
-Dec 29 19:40:00 delta-bot python[168716]: 29.12 21:40:00 старт calendar_live.py
-Dec 29 19:40:00 delta-bot python[236129]: 21:40:00 монет Binance в Coinalyze: 517
+MemoryCurrent=13955072
 Dec 29 20:40:00 delta-bot python[168716]: 29.12 22:40:00 старт calendar_live.py
 Dec 29 20:40:00 delta-bot python[237852]: 22:40:00 монет Binance в Coinalyze: 517
 Dec 29 21:40:00 delta-bot python[168716]: 29.12 23:40:00 старт calendar_live.py
 Dec 29 21:40:00 delta-bot python[239731]: 23:40:00 монет Binance в Coinalyze: 517
+Dec 29 22:40:00 delta-bot python[168716]: 30.12 00:40:00 старт calendar_live.py
+Dec 29 22:40:00 delta-bot python[241223]: 00:40:00 монет Binance в Coinalyze: 517
 == delta-live
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:29 UTC
 ExecMainStatus=0
-MemoryCurrent=36098048
-Dec 29 19:18:02 delta-bot python[232347]: 21:18:02 кандидатов в лонг: 50, близких к порогу: 53 (из 338 с данными)
+MemoryCurrent=35479552
 Dec 29 20:01:10 delta-bot python[232347]: 22:01:10 проверка после закрытия: 20 монет
 Dec 29 20:01:10 delta-bot python[232347]: 22:01:10 сигналы: шорт [], лонг []
 Dec 29 20:01:10 delta-bot python[232347]: 22:01:10 проверка после закрытия: 20 монет
@@ -75,7 +66,7 @@ Dec 29 21:45:24 delta-bot python[240349]: 23:45:24 монет в работе: 3
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:24 UTC
 ExecMainStatus=0
-MemoryCurrent=99512320
+MemoryCurrent=44843008
 Dec 29 20:01:30 delta-bot python[169488]: 22:01:30   видел ATUSDT (сверху/снизу/L/S): 21:00 4.24/4.06/0.508 ✔ · 22:00 3.70/4.67/0.509
 Dec 29 20:01:30 delta-bot python[169488]: 22:01:30   видел MIRAUSDT (сверху/снизу/L/S): 21:00 2.74/3.11/0.693 · 22:00 2.86/3.20/0.692
 Dec 29 20:01:30 delta-bot python[169488]: 22:01:30 проверка Binance: монет 369, посчитано карт 99, сигналов 0, 15 с
@@ -98,43 +89,43 @@ Dec 29 22:10:17 delta-bot python[169488]: 00:10:17 проверка Binance: м�
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:16 UTC
 ExecMainStatus=0
-MemoryCurrent=8597504
+MemoryCurrent=8744960
 -- No entries --
 == delta-fomc
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:17 UTC
 ExecMainStatus=0
-MemoryCurrent=1937408
+MemoryCurrent=1896448
 -- No entries --
 == delta-news
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:31 UTC
 ExecMainStatus=0
-MemoryCurrent=26984448
+MemoryCurrent=26959872
 -- No entries --
 == delta-upbit
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:45 UTC
 ExecMainStatus=0
-MemoryCurrent=24739840
+MemoryCurrent=24485888
 Dec 29 20:02:21 delta-bot python[170073]: 29.12 22:02:21 upbit-флажок KRW-CVC ['GLOBAL_PRICE_DIFFERENCES'] CVCUSDT
 == delta-koreapump
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:23 UTC
 ExecMainStatus=0
-MemoryCurrent=21307392
+MemoryCurrent=21225472
 -- No entries --
 == delta-squeeze
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:38 UTC
 ExecMainStatus=0
-MemoryCurrent=2142208
+MemoryCurrent=2027520
 -- No entries --
 == delta-spotlist
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:36 UTC
 ExecMainStatus=0
-MemoryCurrent=8736768
+MemoryCurrent=8720384
 -- No entries --
 == delta-bsignals
 NRestarts=0
@@ -147,10 +138,10 @@ Dec 29 21:20:37 delta-bot python[168646]: 29.12 23:20:37 bsignals: монет в
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:15 UTC
 ExecMainStatus=0
-MemoryCurrent=18935808
-Dec 29 19:15:00 delta-bot python[168790]: 29.12 21:15:00 бумага 15м: свеча BANANAUSDT -4.3
+MemoryCurrent=14082048
+-- No entries --
 == kernel (oom)
 == memory
                total        used        free      shared  buff/cache   available
-Mem:             955         638          75           8         399         317
-Swap:           2399         537        1862
+Mem:             955         658         104           8         350         297
+Swap:           2399         538        1861
