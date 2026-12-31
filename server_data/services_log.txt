@@ -2,41 +2,41 @@
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:21 UTC
 ExecMainStatus=0
-MemoryCurrent=12316672
+MemoryCurrent=11157504
 Dec 31 04:05:00 delta-bot python[169340]: 31.12 06:05:00 📝 Фандинг на бумаге (без денег) · 06:00 · ШОРТ PROVEUSDT (-3.23%/8ч): -0.18% → -0.31$ на $172, закрыто через 5 мин.
 Dec 31 04:05:00 delta-bot python[169340]: Всего на бумаге: 39 сделок, итог +10.72$
 == delta-trader
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:43 UTC
 ExecMainStatus=0
-MemoryCurrent=15929344
+MemoryCurrent=19308544
 -- No entries --
 == delta-update
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:47 UTC
 ExecMainStatus=0
-MemoryCurrent=89415680
-Dec 31 03:50:55 delta-bot bash[170146]: 2026-12-31 03:50:55 статистика отправлена
+MemoryCurrent=89833472
 Dec 31 04:21:04 delta-bot bash[170146]: 2026-12-31 04:21:04 статистика отправлена
 Dec 31 04:51:13 delta-bot bash[170146]: 2026-12-31 04:51:13 статистика отправлена
 Dec 31 05:21:21 delta-bot bash[170146]: 2026-12-31 05:21:21 статистика отправлена
 Dec 31 05:51:30 delta-bot bash[170146]: 2026-12-31 05:51:30 статистика отправлена
+Dec 31 06:21:40 delta-bot bash[170146]: 2026-12-31 06:21:40 статистика отправлена
 == delta-calendar
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:14 UTC
 ExecMainStatus=0
-MemoryCurrent=17473536
-Dec 31 03:40:00 delta-bot python[168716]: 31.12 05:40:00 старт calendar_live.py
-Dec 31 03:40:00 delta-bot python[306296]: 05:40:00 монет Binance в Coinalyze: 517
+MemoryCurrent=18800640
 Dec 31 04:40:00 delta-bot python[168716]: 31.12 06:40:00 старт calendar_live.py
 Dec 31 04:40:00 delta-bot python[307989]: 06:40:00 монет Binance в Coinalyze: 517
 Dec 31 05:40:00 delta-bot python[168716]: 31.12 07:40:00 старт calendar_live.py
 Dec 31 05:40:00 delta-bot python[309762]: 07:40:00 монет Binance в Coinalyze: 517
+Dec 31 06:40:00 delta-bot python[168716]: 31.12 08:40:00 старт calendar_live.py
+Dec 31 06:40:00 delta-bot python[312826]: 08:40:00 монет Binance в Coinalyze: 517
 == delta-live
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:29 UTC
 ExecMainStatus=0
-MemoryCurrent=32960512
+MemoryCurrent=27471872
 Dec 31 04:01:10 delta-bot python[302659]: 06:01:10 проверка после закрытия: 20 монет
 Dec 31 04:01:10 delta-bot python[302659]: 06:01:10 сигналы: шорт [], лонг []
 Dec 31 04:01:10 delta-bot python[302659]: 06:01:10 проверка после закрытия: 20 монет
@@ -75,7 +75,7 @@ Dec 31 05:45:25 delta-bot python[310153]: 07:45:25 монет в работе: 3
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:24 UTC
 ExecMainStatus=0
-MemoryCurrent=36544512
+MemoryCurrent=30875648
 Dec 31 04:01:30 delta-bot python[169488]: 06:01:30   видел ATUSDT (сверху/снизу/L/S): 05:00 4.13/4.96/0.587 · 06:00 4.78/4.61/0.581 ✔
 Dec 31 04:01:30 delta-bot python[169488]: 06:01:30   видел CFGUSDT (сверху/снизу/L/S): 05:00 3.06/0.43/0.886 · 06:00 3.08/0.42/0.896
 Dec 31 04:01:30 delta-bot python[169488]: 06:01:30   видел EULUSDT (сверху/снизу/L/S): 05:00 2.26/2.86/0.594 · 06:00 2.26/3.04/0.594
@@ -112,32 +112,32 @@ Dec 31 06:10:17 delta-bot python[169488]: 08:10:17 проверка Binance: м�
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:16 UTC
 ExecMainStatus=0
-MemoryCurrent=8945664
+MemoryCurrent=8994816
 -- No entries --
 == delta-fomc
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:17 UTC
 ExecMainStatus=0
-MemoryCurrent=1880064
+MemoryCurrent=1896448
 -- No entries --
 == delta-news
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:31 UTC
 ExecMainStatus=0
-MemoryCurrent=30453760
+MemoryCurrent=30412800
 -- No entries --
 == delta-upbit
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:45 UTC
 ExecMainStatus=0
-MemoryCurrent=20860928
+MemoryCurrent=24670208
 Dec 31 06:19:46 delta-bot python[170073]: 31.12 08:19:46 upbit-флажок KRW-MINA ['GLOBAL_PRICE_DIFFERENCES'] MINAUSDT
 Dec 31 06:20:47 delta-bot python[170073]: 31.12 08:20:47 upbit-флажок KRW-MINA ['PRICE_FLUCTUATIONS'] MINAUSDT
 == delta-koreapump
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:23 UTC
 ExecMainStatus=0
-MemoryCurrent=24739840
+MemoryCurrent=20193280
 Dec 31 04:00:10 delta-bot python[169419]: 31.12 06:00:10 памп: KRW-ARKM ARKMUSDT всплеск не свежий или объём мал
 Dec 31 04:00:13 delta-bot python[169419]: 31.12 06:00:13 памп: KRW-SAFE SAFEUSDT всплеск не свежий или объём мал
 Dec 31 05:00:17 delta-bot python[169419]: 31.12 07:00:17 памп: KRW-ARKM ARKMUSDT всплеск не свежий или объём мал
@@ -148,19 +148,19 @@ Dec 31 06:00:16 delta-bot python[169419]: 31.12 08:00:16 памп: KRW-SAFE SAFE
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:38 UTC
 ExecMainStatus=0
-MemoryCurrent=2129920
+MemoryCurrent=2125824
 -- No entries --
 == delta-spotlist
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:36 UTC
 ExecMainStatus=0
-MemoryCurrent=8085504
+MemoryCurrent=8110080
 -- No entries --
 == delta-bsignals
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:13 UTC
 ExecMainStatus=0
-MemoryCurrent=34811904
+MemoryCurrent=17633280
 Dec 31 04:00:12 delta-bot python[168646]: 31.12 06:00:12 bsignals: бумага — шорт PROVEUSDT по 0.121
 Dec 31 04:00:12 delta-bot python[168646]: 31.12 06:00:12 bsignals 31.12 06:00: монет 340, лонг-кандидатов 0, шорт с минусовым фандингом 28, сигналы [('шорт', 'PROVEUSDT')], 4 с
 Dec 31 04:20:37 delta-bot python[168646]: 31.12 06:20:37 bsignals: монет в работе 341
@@ -168,12 +168,14 @@ Dec 31 04:20:37 delta-bot python[168646]: 31.12 06:20:37 bsignals: монет в
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:15 UTC
 ExecMainStatus=0
-MemoryCurrent=11821056
+MemoryCurrent=11853824
 Dec 31 04:30:00 delta-bot python[168790]: 31.12 06:30:00 бумага 15м: свеча POPCATUSDT 1.6
 Dec 31 04:45:00 delta-bot python[168790]: 31.12 06:45:00 бумага 15м: свеча TURBOUSDT -7.7
 Dec 31 05:45:00 delta-bot python[168790]: 31.12 07:45:00 бумага 15м: свеча KOMAUSDT 2.2
+Dec 31 06:30:01 delta-bot python[168790]: 31.12 08:30:01 бумага 15м: свеча MINAUSDT -7.7
+Dec 31 06:30:01 delta-bot python[168790]: 31.12 08:30:01 бумага 15м: свеча ZKPUSDT -3.7
 == kernel (oom)
 == memory
                total        used        free      shared  buff/cache   available
-Mem:             955         609         115           8         388         346
-Swap:           2399         607        1792
+Mem:             955         589         126           8         396         366
+Swap:           2399         619        1780
