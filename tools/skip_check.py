@@ -3,16 +3,22 @@ import os, sys, tempfile, time
 os.environ["DELTA_DATA"] = tempfile.mkdtemp(); sys.path.insert(0, "server")
 from common import get, kyiv
 s, a = os.environ["SYM"], int(os.environ["FROM"]) * 1000; sd, e, dd = os.environ["ARGS"].split(","); sd = -1 if sd == "шорт" else 1; e = float(e); end = int(a + float(dd) * 86400000)
+import csv, io, zipfile, urllib.request, bisect, datetime as dt
+DAY = {}
+def day(d):
+    if d not in DAY:
+        u = f"https://data.binance.vision/data/futures/um/daily/aggTrades/{s}/{s}-aggTrades-{d}.zip"
+        try: z = zipfile.ZipFile(io.BytesIO(urllib.request.urlopen(u, timeout=60).read())); rows = [x for x in csv.reader(io.TextIOWrapper(z.open(z.namelist()[0]))) if x[0].isdigit()]; DAY[d] = ([int(x[5]) for x in rows], [float(x[1]) for x in rows])
+        except Exception as ee: print("OK нет архива", d, ee); DAY[d] = ([], [])
+    return DAY[d]
+def around(T):
+    dd_ = lambda x: dt.datetime.fromtimestamp(x / 1000, dt.timezone.utc).strftime("%Y-%m-%d"); t1, p1 = day(dd_(T - 8000)); i = bisect.bisect_right(t1, T - 8000) - 1; t2, p2 = day(dd_(T + 2000)); j = bisect.bisect_left(t2, T + 2000)
+    return ([p1[i]] if i >= 0 else []), ([p2[j]] if j < len(t2) else [])
 F = get("/fapi/v1/fundingRate", {"symbol": s, "startTime": a, "endTime": end, "limit": 1000}); R = []
 for f in F:
     T, r = int(f["fundingTime"]) // 60000 * 60000, float(f["fundingRate"]) * 100; m = float(f.get("markPrice") or e); pay = -sd * r * m / e; g = None
-    if sd * r > 0.299:
-        pass
     if pay <= -.299 * m / e:
-        q = []
-        for w0, w1 in ((T - 20000, T - 7000), (T + 1500, T + 20000)):
-            z = get("/fapi/v1/aggTrades", {"symbol": s, "startTime": w0, "endTime": w1, "limit": 1000}); q.append(z); time.sleep(1.2)
-        A = [float(x["p"]) for x in q[0] if int(x["T"]) <= T - 8000]; B = [float(x["p"]) for x in q[1] if int(x["T"]) >= T + 2000]
+        A, B = around(T)
         if A and B: g = sd * (A[-1] - B[0]) / e * 100 - .1 * m / e   # польза/потеря от выхода и нового входа вместо выплаты
     R.append((T, r, pay, g))
 tot = sum(p for _, _, p, _ in R); print("OK выплат", len(R), "сумма, %", round(tot, 2))
