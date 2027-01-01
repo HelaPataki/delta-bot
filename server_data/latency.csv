@@ -3399,3 +3399,4 @@
 01.01 21:00:09,лимит-ордер (не исполнится),DOGEUSDT,6,3,принят и отменён
 01.01 22:00:00,"в секунду выплаты (+0,1 с)",CVCUSDT,6,3,принят и отменён
 01.01 23:00:00,"в секунду выплаты (+0,1 с)",LEVERUSDT,9,,"400 {'code': -4140, 'msg': 'Invalid symbol status for opening position.'}"
+02.01 00:00:00,"в секунду выплаты (+0,1 с)",ZKJUSDT,7,,"400 {'code': -4140, 'msg': 'Invalid symbol status for opening position.'}"
