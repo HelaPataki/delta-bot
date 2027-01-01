@@ -2,29 +2,29 @@
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:21 UTC
 ExecMainStatus=0
-MemoryCurrent=11534336
+MemoryCurrent=11522048
 -- No entries --
 == delta-trader
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:43 UTC
 ExecMainStatus=0
-MemoryCurrent=28065792
+MemoryCurrent=26968064
 -- No entries --
 == delta-update
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:47 UTC
 ExecMainStatus=0
-MemoryCurrent=101343232
-Jan 01 09:29:52 delta-bot bash[170146]: 2027-01-01 09:29:52 статистика отправлена
+MemoryCurrent=111255552
 Jan 01 10:00:01 delta-bot bash[170146]: 2027-01-01 10:00:01 статистика отправлена
 Jan 01 10:30:12 delta-bot bash[170146]: 2027-01-01 10:30:12 статистика отправлена
 Jan 01 11:00:22 delta-bot bash[170146]: 2027-01-01 11:00:22 статистика отправлена
 Jan 01 11:30:31 delta-bot bash[170146]: 2027-01-01 11:30:31 статистика отправлена
+Jan 01 12:00:40 delta-bot bash[170146]: 2027-01-01 12:00:40 статистика отправлена
 == delta-calendar
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:14 UTC
 ExecMainStatus=0
-MemoryCurrent=19894272
+MemoryCurrent=15630336
 Jan 01 09:40:00 delta-bot python[168716]: 01.01 11:40:00 старт calendar_live.py
 Jan 01 09:40:02 delta-bot python[373264]: 11:40:02 монет Binance в Coinalyze: 517
 Jan 01 10:40:00 delta-bot python[168716]: 01.01 12:40:00 старт calendar_live.py
@@ -35,23 +35,33 @@ Jan 01 11:40:00 delta-bot python[385168]: 13:40:00 монет Binance в Coinaly
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:29 UTC
 ExecMainStatus=0
-MemoryCurrent=32104448
+MemoryCurrent=1064960
 Jan 01 09:45:00 delta-bot python[169633]: 01.01 11:45:00 старт live.py
 Jan 01 09:45:25 delta-bot python[373752]: 11:45:25 монет в работе: 340 (капитализация $10M–$400M)
 Jan 01 10:55:09 delta-bot python[373752]: 12:55:09 фандинг получен для 340, кандидатов по фандингу 41
 Jan 01 10:55:09 delta-bot python[373752]: 12:55:09 кандидатов в шорт: 4
 Jan 01 11:18:02 delta-bot python[373752]: 13:18:02 кандидатов в лонг: 18, близких к порогу: 22 (из 340 с данными)
+Jan 01 12:01:10 delta-bot python[373752]: 14:01:10 проверка после закрытия: 18 монет
+Jan 01 12:01:10 delta-bot python[373752]: 14:01:10 сигналы: шорт [], лонг []
+Jan 01 12:01:10 delta-bot python[373752]: 14:01:10 почти-лонг: UBUSDT объём x8.1 дельта -9% → мимо: дельта | ONUSDT объём x7.2 дельта -5% → мимо: дельта | RIFUSDT объём x10.9 дельта -3% → мимо: дельта
+Jan 01 12:01:10 delta-bot python[373752]: 14:01:10 проверка после закрытия: 4 монет
+Jan 01 12:01:10 delta-bot python[373752]: 14:01:10 сигналы: шорт [], лонг []
+Jan 01 12:01:10 delta-bot python[373752]: 14:01:10 почти-шорт: BANANAUSDT фандинг -0.41% OI +23% цена +24% → мимо: OI | FLUIDUSDT фандинг -0.15% OI +16% цена +7% → мимо: фандинг, OI | ATHUSDT фандинг -0.04% OI +45% цена +5% → мимо: фандинг, OI
+Jan 01 12:01:10 delta-bot python[373752]: 14:01:10 дополнительная проверка: шорт 37, лонг (близкие к порогу) 22 монет
+Jan 01 12:01:10 delta-bot python[373752]: 14:01:10 проверка после закрытия: 37 монет
+Jan 01 12:01:11 delta-bot python[373752]: 14:01:11 сигналы: шорт [], лонг []
+Jan 01 12:01:11 delta-bot python[373752]: 14:01:11 почти-шорт: TURBOUSDT фандинг -0.48% OI +11% цена +0% → мимо: OI | REDUSDT фандинг -0.44% OI -20% цена -1% → мимо: OI | ENJUSDT фандинг -0.31% OI -10% цена -18% → мимо: OI, цена
+Jan 01 12:01:11 delta-bot python[373752]: 14:01:11 проверка после закрытия: 20 монет
+Jan 01 12:01:11 delta-bot python[373752]: 14:01:11 сигналы: шорт [], лонг []
+Jan 01 12:01:11 delta-bot python[373752]: 14:01:11 почти-лонг: ARIAUSDT объём x1.6 дельта -28% → мимо: объём | REZUSDT объём x1.6 дельта -15% → мимо: объём, дельта | TAIKOUSDT объём x2.0 дельта -10% → мимо: объём, дельта
+Jan 01 12:01:11 delta-bot python[373752]: 14:01:11 проверка после закрытия: 2 монет
+Jan 01 12:01:11 delta-bot python[373752]: 14:01:11 сигналы: шорт [], лонг []
+Jan 01 12:01:11 delta-bot python[373752]: 14:01:11 почти-лонг: YGGUSDT объём x1.3 дельта -22% → мимо: объём | SOONUSDT объём x1.4 дельта -5% → мимо: объём, дельта
 == delta-l3
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:24 UTC
 ExecMainStatus=0
-MemoryCurrent=64147456
-Jan 01 09:01:30 delta-bot python[169488]: 11:01:30   видел ATUSDT (сверху/снизу/L/S): 10:00 4.08/2.06/0.549 ✔ · 11:00 2.77/3.31/0.564
-Jan 01 09:01:30 delta-bot python[169488]: 11:01:30   видел BIGTIMEUSDT (сверху/снизу/L/S): 10:00 2.91/3.57/0.728 · 11:00 3.04/3.44/0.724
-Jan 01 09:01:30 delta-bot python[169488]: 11:01:30 проверка Binance: монет 378, посчитано карт 89, сигналов 0, 16 с
-Jan 01 09:10:16 delta-bot python[169488]: 11:10:16   видел ATUSDT (сверху/снизу/L/S): 10:00 4.08/2.06/0.549 ✔ · 11:00 2.77/3.31/0.564
-Jan 01 09:10:16 delta-bot python[169488]: 11:10:16   видел BIGTIMEUSDT (сверху/снизу/L/S): 10:00 2.91/3.57/0.728 · 11:00 3.04/3.44/0.724
-Jan 01 09:10:16 delta-bot python[169488]: 11:10:16 проверка Binance: монет 378, посчитано карт 89, сигналов 0, 16 с
+MemoryCurrent=66781184
 Jan 01 10:01:30 delta-bot python[169488]: 12:01:30   видел ATUSDT (сверху/снизу/L/S): 11:00 2.78/3.32/0.564 · 12:00 2.96/3.21/0.554
 Jan 01 10:01:30 delta-bot python[169488]: 12:01:30   видел BIGTIMEUSDT (сверху/снизу/L/S): 11:00 3.01/3.41/0.724 · 12:00 2.93/3.50/0.739
 Jan 01 10:01:30 delta-bot python[169488]: 12:01:30 проверка Binance: монет 378, посчитано карт 89, сигналов 0, 15 с
@@ -64,53 +74,65 @@ Jan 01 11:01:33 delta-bot python[169488]: 13:01:33 проверка Binance: м�
 Jan 01 11:10:16 delta-bot python[169488]: 13:10:16   видел ATUSDT (сверху/снизу/L/S): 12:00 2.95/3.21/0.554 · 13:00 2.76/3.30/0.558
 Jan 01 11:10:16 delta-bot python[169488]: 13:10:16   видел BIGTIMEUSDT (сверху/снизу/L/S): 12:00 2.92/3.49/0.739 · 13:00 2.91/3.56/0.735
 Jan 01 11:10:16 delta-bot python[169488]: 13:10:16 проверка Binance: монет 378, посчитано карт 90, сигналов 0, 16 с
+Jan 01 12:01:30 delta-bot python[169488]: 14:01:30   видел ATUSDT (сверху/снизу/L/S): 13:00 2.78/3.32/0.558 · 14:00 3.17/3.04/0.559 ✔
+Jan 01 12:01:30 delta-bot python[169488]: 14:01:30   видел BANKUSDT (сверху/снизу/L/S): 13:00 0.43/1.03/0.845 · 14:00 2.70/0.93/0.847
+Jan 01 12:01:30 delta-bot python[169488]: 14:01:30   видел BIGTIMEUSDT (сверху/снизу/L/S): 13:00 2.90/3.55/0.735 · 14:00 2.77/3.56/0.746
+Jan 01 12:01:30 delta-bot python[169488]: 14:01:30   видел FARTCOINUSDT (сверху/снизу/L/S): 13:00 1.89/0.04/0.804 · 14:00 3.31/0.32/0.812
+Jan 01 12:01:30 delta-bot python[169488]: 14:01:30   видел WOOUSDT (сверху/снизу/L/S): 13:00 1.99/0.68/0.621 · 14:00 2.01/0.68/0.622
+Jan 01 12:01:30 delta-bot python[169488]: 14:01:30 проверка Binance: монет 378, посчитано карт 91, сигналов 0, 16 с
+Jan 01 12:10:16 delta-bot python[169488]: 14:10:16   видел ATUSDT (сверху/снизу/L/S): 13:00 2.78/3.32/0.558 · 14:00 3.17/3.04/0.559 ✔
+Jan 01 12:10:16 delta-bot python[169488]: 14:10:16   видел BANKUSDT (сверху/снизу/L/S): 13:00 0.43/1.03/0.845 · 14:00 2.70/0.93/0.847
+Jan 01 12:10:16 delta-bot python[169488]: 14:10:16   видел BIGTIMEUSDT (сверху/снизу/L/S): 13:00 2.90/3.55/0.735 · 14:00 2.77/3.56/0.746
+Jan 01 12:10:16 delta-bot python[169488]: 14:10:16   видел FARTCOINUSDT (сверху/снизу/L/S): 13:00 1.89/0.04/0.804 · 14:00 3.31/0.32/0.812
+Jan 01 12:10:16 delta-bot python[169488]: 14:10:16   видел WOOUSDT (сверху/снизу/L/S): 13:00 1.99/0.68/0.621 · 14:00 2.01/0.68/0.622
+Jan 01 12:10:16 delta-bot python[169488]: 14:10:16 проверка Binance: монет 378, посчитано карт 91, сигналов 0, 17 с
 == delta-delist
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:16 UTC
 ExecMainStatus=0
-MemoryCurrent=8626176
+MemoryCurrent=8843264
 -- No entries --
 == delta-fomc
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:17 UTC
 ExecMainStatus=0
-MemoryCurrent=1871872
+MemoryCurrent=1867776
 -- No entries --
 == delta-news
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:31 UTC
 ExecMainStatus=0
-MemoryCurrent=32047104
+MemoryCurrent=32362496
 -- No entries --
 == delta-upbit
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:45 UTC
 ExecMainStatus=0
-MemoryCurrent=20672512
+MemoryCurrent=19746816
 -- No entries --
 == delta-koreapump
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:23 UTC
 ExecMainStatus=0
-MemoryCurrent=22052864
+MemoryCurrent=22048768
 -- No entries --
 == delta-squeeze
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:38 UTC
 ExecMainStatus=0
-MemoryCurrent=2289664
+MemoryCurrent=2265088
 -- No entries --
 == delta-spotlist
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:36 UTC
 ExecMainStatus=0
-MemoryCurrent=8175616
+MemoryCurrent=8171520
 -- No entries --
 == delta-bsignals
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:13 UTC
 ExecMainStatus=0
-MemoryCurrent=34078720
+MemoryCurrent=34103296
 Jan 01 11:10:42 delta-bot python[168646]: 01.01 13:10:42 bsignals: монет в работе 345
 Jan 01 12:00:10 delta-bot python[168646]: 01.01 14:00:10 bsignals: бумага — шорт CVCUSDT по 0.0102
 Jan 01 12:00:10 delta-bot python[168646]: 01.01 14:00:10 bsignals 01.01 14:00: монет 345, лонг-кандидатов 0, шорт с минусовым фандингом 20, сигналы [('шорт', 'CVCUSDT')], 3 с
@@ -118,8 +140,7 @@ Jan 01 12:00:10 delta-bot python[168646]: 01.01 14:00:10 bsignals 01.01 14:00: �
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:15 UTC
 ExecMainStatus=0
-MemoryCurrent=19197952
-Jan 01 09:30:00 delta-bot python[168790]: 01.01 11:30:00 бумага 15м: свеча COWUSDT 0.4
+MemoryCurrent=14761984
 Jan 01 10:00:01 delta-bot python[168790]: 01.01 12:00:01 бумага 15м: свеча STARUSDT None
 Jan 01 10:15:02 delta-bot python[168790]: 01.01 12:15:02 бумага 15м: свеча CVCUSDT -5.1
 Jan 01 10:15:02 delta-bot python[168790]: 01.01 12:15:02 бумага 15м: свеча ATHUSDT -6.5
@@ -127,8 +148,9 @@ Jan 01 10:30:02 delta-bot python[168790]: 01.01 12:30:02 бумага 15м: св
 Jan 01 10:45:01 delta-bot python[168790]: 01.01 12:45:01 бумага 15м: свеча 1000CHEEMSUSDT 1.1
 Jan 01 11:15:01 delta-bot python[168790]: 01.01 13:15:01 бумага 15м: свеча TOWNSUSDT None
 Jan 01 11:45:00 delta-bot python[168790]: 01.01 13:45:00 бумага 15м: свеча RESOLVUSDT 0.7
+Jan 01 12:15:01 delta-bot python[168790]: 01.01 14:15:01 бумага 15м: свеча HEMIUSDT -4.5
 == kernel (oom)
 == memory
                total        used        free      shared  buff/cache   available
-Mem:             955         657          68           8         398         298
-Swap:           2399         662        1737
+Mem:             955         620         104           8         398         334
+Swap:           2399         635        1764
