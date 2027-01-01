@@ -928,7 +928,7 @@
    "opened": 1798329600.0004117,
    "be": false,
    "be_sent": false,
-   "checked_to": 1798815600
+   "checked_to": 1798822800
   },
   {
    "id": "U:EIGENUSDT:2027-01-01",
@@ -943,7 +943,7 @@
    "opened": 1798329601.0302298,
    "be": false,
    "be_sent": false,
-   "checked_to": 1798815600
+   "checked_to": 1798822800
   }
  ],
  "done": [
@@ -976,7 +976,7 @@
   "U:STABLEUSDT:2027-01-08"
  ],
  "last_daily": "2027-01-01",
- "last_digest": "2026-12-31",
+ "last_digest": "2027-01-01",
  "reminded": [
   "L:PREDICTUSDT:1792915200"
  ],
