@@ -903,6 +903,15 @@
    "date": "2027-02-19",
    "size": 3.2,
    "protocol": "layerzero"
+  },
+  {
+   "id": "U:GUNUSDT:2027-03-02",
+   "kind": "разблокировка",
+   "sym": "GUNUSDT",
+   "entry": 1803513600,
+   "date": "2027-03-02",
+   "size": 4.0,
+   "protocol": "gunz"
   }
  ],
  "open": [
@@ -919,7 +928,7 @@
    "opened": 1798329600.0004117,
    "be": false,
    "be_sent": false,
-   "checked_to": 1798812000
+   "checked_to": 1798815600
   },
   {
    "id": "U:EIGENUSDT:2027-01-01",
@@ -934,7 +943,7 @@
    "opened": 1798329601.0302298,
    "be": false,
    "be_sent": false,
-   "checked_to": 1798812000
+   "checked_to": 1798815600
   }
  ],
  "done": [
@@ -966,7 +975,7 @@
   "U:EIGENUSDT:2027-01-01",
   "U:STABLEUSDT:2027-01-08"
  ],
- "last_daily": "2026-12-31",
+ "last_daily": "2027-01-01",
  "last_digest": "2026-12-31",
  "reminded": [
   "L:PREDICTUSDT:1792915200"
