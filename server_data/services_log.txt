@@ -2,42 +2,40 @@
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:21 UTC
 ExecMainStatus=0
-MemoryCurrent=11902976
+MemoryCurrent=12210176
 -- No entries --
 == delta-trader
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:43 UTC
 ExecMainStatus=0
-MemoryCurrent=27287552
+MemoryCurrent=27947008
 -- No entries --
 == delta-update
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:47 UTC
 ExecMainStatus=0
-MemoryCurrent=127918080
-Jan 01 01:57:39 delta-bot bash[170146]: 2027-01-01 01:57:39 статистика отправлена
+MemoryCurrent=122466304
 Jan 01 02:27:49 delta-bot bash[170146]: 2027-01-01 02:27:49 статистика отправлена
 Jan 01 02:57:57 delta-bot bash[170146]: 2027-01-01 02:57:57 статистика отправлена
 Jan 01 03:28:06 delta-bot bash[170146]: 2027-01-01 03:28:06 статистика отправлена
 Jan 01 03:58:15 delta-bot bash[170146]: 2027-01-01 03:58:15 статистика отправлена
+Jan 01 04:28:23 delta-bot bash[170146]: 2027-01-01 04:28:23 статистика отправлена
 == delta-calendar
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:14 UTC
 ExecMainStatus=0
-MemoryCurrent=19808256
-Jan 01 01:40:00 delta-bot python[168716]: 01.01 03:40:00 старт calendar_live.py
-Jan 01 01:40:00 delta-bot python[353004]: 03:40:00 монет Binance в Coinalyze: 517
+MemoryCurrent=18898944
 Jan 01 02:40:00 delta-bot python[168716]: 01.01 04:40:00 старт calendar_live.py
 Jan 01 02:40:00 delta-bot python[356201]: 04:40:00 монет Binance в Coinalyze: 517
 Jan 01 03:40:00 delta-bot python[168716]: 01.01 05:40:00 старт calendar_live.py
 Jan 01 03:40:01 delta-bot python[359357]: 05:40:01 монет Binance в Coinalyze: 517
+Jan 01 04:40:00 delta-bot python[168716]: 01.01 06:40:00 старт calendar_live.py
+Jan 01 04:40:00 delta-bot python[360998]: 06:40:00 монет Binance в Coinalyze: 517
 == delta-live
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:29 UTC
 ExecMainStatus=0
-MemoryCurrent=1318912
-Jan 01 01:45:00 delta-bot python[169633]: 01.01 03:45:00 старт live.py
-Jan 01 01:45:25 delta-bot python[353487]: 03:45:25 монет в работе: 340 (капитализация $10M–$400M)
+MemoryCurrent=1323008
 Jan 01 02:55:15 delta-bot python[353487]: 04:55:15 фандинг получен для 340, кандидатов по фандингу 41
 Jan 01 02:55:15 delta-bot python[353487]: 04:55:15 кандидатов в шорт: 6
 Jan 01 03:18:02 delta-bot python[353487]: 05:18:02 кандидатов в лонг: 30, близких к порогу: 24 (из 340 с данными)
@@ -63,7 +61,7 @@ Jan 01 04:01:11 delta-bot python[353487]: 06:01:11 почти-лонг: HIVEUSDT
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:24 UTC
 ExecMainStatus=0
-MemoryCurrent=38068224
+MemoryCurrent=38072320
 Jan 01 02:01:30 delta-bot python[169488]: 04:01:30   видел ATUSDT (сверху/снизу/L/S): 03:00 3.60/2.74/0.534 ✔ · 04:00 3.29/3.08/0.540 ✔
 Jan 01 02:01:30 delta-bot python[169488]: 04:01:30   видел MIRAUSDT (сверху/снизу/L/S): 03:00 2.75/1.83/0.789 · 04:00 1.33/1.96/0.807
 Jan 01 02:01:30 delta-bot python[169488]: 04:01:30 проверка Binance: монет 378, посчитано карт 91, сигналов 0, 15 с
@@ -92,25 +90,25 @@ MemoryCurrent=8978432
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:17 UTC
 ExecMainStatus=0
-MemoryCurrent=1929216
+MemoryCurrent=1966080
 -- No entries --
 == delta-news
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:31 UTC
 ExecMainStatus=0
-MemoryCurrent=27996160
+MemoryCurrent=28557312
 -- No entries --
 == delta-upbit
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:45 UTC
 ExecMainStatus=0
-MemoryCurrent=24875008
+MemoryCurrent=24883200
 Jan 01 02:41:22 delta-bot python[170073]: 01.01 04:41:22 upbit-флажок KRW-HOME ['GLOBAL_PRICE_DIFFERENCES'] HOMEUSDT
 == delta-koreapump
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:23 UTC
 ExecMainStatus=0
-MemoryCurrent=24698880
+MemoryCurrent=24727552
 Jan 01 02:00:17 delta-bot python[169419]: 01.01 04:00:17 памп: KRW-TRUST TRUSTUSDT всплеск не свежий или объём мал
 Jan 01 03:00:13 delta-bot python[169419]: 01.01 05:00:13 памп: KRW-TRUST TRUSTUSDT всплеск не свежий или объём мал
 Jan 01 04:00:18 delta-bot python[169419]: 01.01 06:00:18 памп: KRW-TRUST TRUSTUSDT всплеск не свежий или объём мал
@@ -118,13 +116,13 @@ Jan 01 04:00:18 delta-bot python[169419]: 01.01 06:00:18 памп: KRW-TRUST TRU
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:38 UTC
 ExecMainStatus=0
-MemoryCurrent=2555904
+MemoryCurrent=2605056
 -- No entries --
 == delta-spotlist
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:36 UTC
 ExecMainStatus=0
-MemoryCurrent=8196096
+MemoryCurrent=8216576
 -- No entries --
 == delta-bsignals
 NRestarts=0
@@ -136,10 +134,10 @@ Jan 01 04:00:12 delta-bot python[168646]: 01.01 06:00:12 bsignals 01.01 06:00: �
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:15 UTC
 ExecMainStatus=0
-MemoryCurrent=11530240
+MemoryCurrent=20353024
 -- No entries --
 == kernel (oom)
 == memory
                total        used        free      shared  buff/cache   available
-Mem:             955         602         135           8         376         353
-Swap:           2399         634        1765
+Mem:             955         619         125           8         369         336
+Swap:           2399         631        1768
