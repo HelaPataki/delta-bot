@@ -8,23 +8,23 @@ MemoryCurrent=12009472
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:43 UTC
 ExecMainStatus=0
-MemoryCurrent=19275776
+MemoryCurrent=19038208
 -- No entries --
 == delta-update
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:47 UTC
 ExecMainStatus=0
-MemoryCurrent=109117440
-Jan 01 23:34:11 delta-bot bash[170146]: 2027-01-01 23:34:11 статистика отправлена
+MemoryCurrent=97996800
 Jan 02 00:04:24 delta-bot bash[170146]: 2027-01-02 00:04:24 статистика отправлена
 Jan 02 00:34:33 delta-bot bash[170146]: 2027-01-02 00:34:33 статистика отправлена
 Jan 02 01:04:42 delta-bot bash[170146]: 2027-01-02 01:04:42 статистика отправлена
 Jan 02 01:34:51 delta-bot bash[170146]: 2027-01-02 01:34:51 статистика отправлена
+Jan 02 02:05:00 delta-bot bash[170146]: 2027-01-02 02:05:00 статистика отправлена
 == delta-calendar
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:14 UTC
 ExecMainStatus=0
-MemoryCurrent=13864960
+MemoryCurrent=13344768
 Jan 01 23:40:00 delta-bot python[168716]: 02.01 01:40:00 старт calendar_live.py
 Jan 01 23:40:00 delta-bot python[406873]: 01:40:00 монет Binance в Coinalyze: 517
 Jan 02 00:40:00 delta-bot python[168716]: 02.01 02:40:00 старт calendar_live.py
@@ -35,8 +35,7 @@ Jan 02 01:40:00 delta-bot python[411255]: 03:40:00 монет Binance в Coinaly
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:29 UTC
 ExecMainStatus=0
-MemoryCurrent=37568512
-Jan 01 23:18:02 delta-bot python[404200]: 01:18:02 кандидатов в лонг: 47, близких к порогу: 139 (из 339 с данными)
+MemoryCurrent=33955840
 Jan 02 00:01:10 delta-bot python[404200]: 02:01:10 проверка после закрытия: 20 монет
 Jan 02 00:01:10 delta-bot python[404200]: 02:01:10 сигналы: шорт [], лонг []
 Jan 02 00:01:10 delta-bot python[404200]: 02:01:10 проверка после закрытия: 20 монет
@@ -78,10 +77,7 @@ Jan 02 01:45:25 delta-bot python[411645]: 03:45:25 монет в работе: 3
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:24 UTC
 ExecMainStatus=0
-MemoryCurrent=102711296
-Jan 01 23:10:17 delta-bot python[169488]: 01:10:17   видел ATUSDT (сверху/снизу/L/S): 00:00 2.53/4.53/0.554 · 01:00 1.24/4.52/0.555
-Jan 01 23:10:17 delta-bot python[169488]: 01:10:17   видел BANKUSDT (сверху/снизу/L/S): 00:00 2.54/1.17/0.856 · 01:00 1.51/1.13/0.853
-Jan 01 23:10:17 delta-bot python[169488]: 01:10:17 проверка Binance: монет 378, посчитано карт 91, сигналов 0, 17 с
+MemoryCurrent=63569920
 Jan 02 00:04:54 delta-bot python[169488]: 02:04:54 монет с капой $10M–$2B (Binance): 377
 Jan 02 00:05:09 delta-bot python[169488]: 02:05:09   видел BANKUSDT (сверху/снизу/L/S): 01:00 1.52/1.14/0.853 · 02:00 2.49/1.09/0.844
 Jan 02 00:05:09 delta-bot python[169488]: 02:05:09 проверка Binance: монет 377, посчитано карт 91, сигналов 0, 235 с
@@ -92,11 +88,12 @@ Jan 02 01:01:31 delta-bot python[169488]: 03:01:31 проверка Binance: м�
 Jan 02 01:10:16 delta-bot python[169488]: 03:10:16   видел BANKUSDT (сверху/снизу/L/S): 02:00 2.46/1.08/0.844 · 03:00 1.50/1.13/0.838
 Jan 02 01:10:16 delta-bot python[169488]: 03:10:16 проверка Binance: монет 377, посчитано карт 96, сигналов 0, 17 с
 Jan 02 02:01:29 delta-bot python[169488]: 04:01:29 проверка Binance: монет 377, посчитано карт 96, сигналов 0, 14 с
+Jan 02 02:10:15 delta-bot python[169488]: 04:10:15 проверка Binance: монет 377, посчитано карт 96, сигналов 0, 15 с
 == delta-delist
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:16 UTC
 ExecMainStatus=0
-MemoryCurrent=8863744
+MemoryCurrent=8871936
 -- No entries --
 == delta-fomc
 NRestarts=0
@@ -108,13 +105,13 @@ MemoryCurrent=1888256
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:31 UTC
 ExecMainStatus=0
-MemoryCurrent=40550400
+MemoryCurrent=36204544
 Jan 02 00:00:52 delta-bot python[169724]: 02.01 02:00:52 новости: падений ≥20% нет {'day': '2027-01-01', 'coins': 516, 'btc': -4.06, 'median': -2.62, 'drops': []}
 == delta-upbit
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:45 UTC
 ExecMainStatus=0
-MemoryCurrent=24911872
+MemoryCurrent=24944640
 Jan 02 00:01:04 delta-bot python[170073]: 02.01 02:01:04 upbit-флажок KRW-VTHO ['GLOBAL_PRICE_DIFFERENCES'] VTHOUSDT
 Jan 02 01:01:11 delta-bot python[170073]: 02.01 03:01:11 upbit-флажок KRW-DOGE ['DEPOSIT_AMOUNT_SOARING'] DOGEUSDT
 Jan 02 01:01:11 delta-bot python[170073]: 02.01 03:01:11 upbit-флажок KRW-LAYER ['TRADING_VOLUME_SOARING'] LAYERUSDT
@@ -128,35 +125,34 @@ Jan 02 01:01:12 delta-bot python[170073]: 02.01 03:01:12 upbit-флажок KRW-
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:23 UTC
 ExecMainStatus=0
-MemoryCurrent=22618112
+MemoryCurrent=22601728
 -- No entries --
 == delta-squeeze
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:38 UTC
 ExecMainStatus=0
-MemoryCurrent=19001344
+MemoryCurrent=18358272
 Jan 02 00:04:35 delta-bot python[169934]: 02.01 02:04:35 сквиз: монет 512 кандидаты {'BANANAUSDT': 150, 'BANUSDT': 28, 'COWUSDT': 21, 'KOMAUSDT': 17, 'MAGMAUSDT': 810, 'POPCATUSDT': 43, 'STARUSDT': 96, 'TURBOUSDT': 124}
 == delta-spotlist
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:36 UTC
 ExecMainStatus=0
-MemoryCurrent=8187904
+MemoryCurrent=8224768
 -- No entries --
 == delta-bsignals
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:13 UTC
 ExecMainStatus=0
-MemoryCurrent=6742016
-Jan 01 23:30:37 delta-bot python[168646]: 02.01 01:30:37 bsignals: монет в работе 340
+MemoryCurrent=2310144
 Jan 02 00:00:10 delta-bot python[168646]: 02.01 02:00:10 bsignals 02.01 02:00: монет 340, лонг-кандидатов 1, шорт с минусовым фандингом 16, сигналы [], 2 с
 == delta-candle15
 NRestarts=0
 ExecMainStartTimestamp=Mon 2026-12-28 08:29:15 UTC
 ExecMainStatus=0
-MemoryCurrent=13418496
--- No entries --
+MemoryCurrent=12820480
+Jan 02 02:15:03 delta-bot python[168790]: 02.01 04:15:03 бумага 15м: свеча AVNTUSDT 0.0
 == kernel (oom)
 == memory
                total        used        free      shared  buff/cache   available
-Mem:             955         622          67           8         425         333
-Swap:           2399         631        1768
+Mem:             955         607         116           8         390         347
+Swap:           2399         638        1761
