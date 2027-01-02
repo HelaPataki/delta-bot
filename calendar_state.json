@@ -914,38 +914,7 @@
    "protocol": "gunz"
   }
  ],
- "open": [
-  {
-   "id": "U:MAVUSDT:2027-01-01",
-   "kind": "разблокировка",
-   "sym": "MAVUSDT",
-   "entry": 1798329600,
-   "date": "2027-01-01",
-   "size": 3.2,
-   "protocol": "maverick-protocol",
-   "exit": 1798848000,
-   "price": 0.005622,
-   "opened": 1798329600.0004117,
-   "be": false,
-   "be_sent": false,
-   "checked_to": 1798837200
-  },
-  {
-   "id": "U:EIGENUSDT:2027-01-01",
-   "kind": "разблокировка",
-   "sym": "EIGENUSDT",
-   "entry": 1798329600,
-   "date": "2027-01-01",
-   "size": 3.8,
-   "protocol": "eigencloud",
-   "exit": 1798848000,
-   "price": 0.06952,
-   "opened": 1798329601.0302298,
-   "be": false,
-   "be_sent": false,
-   "checked_to": 1798837200
-  }
- ],
+ "open": [],
  "done": [
   "U:HUSDT:2026-11-24",
   "U:MONUSDT:2026-11-25",
