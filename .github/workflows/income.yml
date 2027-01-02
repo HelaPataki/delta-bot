@@ -1,0 +1,8 @@
+name: Income (tokyo, read-only)
+on: workflow_dispatch
+jobs:
+  q:
+    runs-on: [self-hosted, tokyo]
+    steps:
+      - uses: actions/checkout@v4
+      - run: set -a; . /home/runner/delta.env; set +a; /home/runner/venv/bin/python tools/income.py 2>&1 | grep -E "^(POS|ORD|ACC)|Error|Trace"
