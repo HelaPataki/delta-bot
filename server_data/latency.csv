@@ -3406,3 +3406,4 @@
 02.01 04:00:00,"в секунду выплаты (+0,1 с)",LEVERUSDT,37,,"400 {'code': -4140, 'msg': 'Invalid symbol status for opening position.'}"
 02.01 05:00:00,"в секунду выплаты (+0,1 с)",LEVERUSDT,7,,"400 {'code': -4140, 'msg': 'Invalid symbol status for opening position.'}"
 02.01 06:00:00,"в секунду выплаты (+0,1 с)",OUSDT,6,3,принят и отменён
+02.01 07:00:00,"в секунду выплаты (+0,1 с)",RVVUSDT,6,,"400 {'code': -4140, 'msg': 'Invalid symbol status for opening position.'}"
