@@ -33,6 +33,9 @@ def one(s):
                 jj = min(j, last); r["r"] = fin(P if j <= last else cc[last], jj); r["закрыт"] = j <= last; r["ч"] = jj + 1; r["худш"] = W[:jj + 1].min(); r["r7"] = fin(cc[last], last)
                 for st in (10, 15, 20, 30, 50):
                     a = np.flatnonzero(W <= -st); x = a[0] if len(a) else 10 ** 6; r[f"ст{st}"] = fin(e * (1 - sd * st / 100), x) if x <= jj else r["r"]
+                g = abs(P / e - 1) * 100      # 02.01: стоп = доля расстояния до цели (1:2 → 0,5), в одном часе стоп раньше
+                for k_ in (.25, .33, .5, .75, 1, 1.5, 2):
+                    a = np.flatnonzero(W <= -g * k_); x = a[0] if len(a) else 10 ** 6; r[f"о{k_}"] = fin(e * (1 - sd * g * k_ / 100), x) if x <= jj else r["r"]; r[f"ос{k_}"] = x <= jj
                 R.append(r)
             d += D
         return R
