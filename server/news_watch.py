@@ -25,6 +25,7 @@ import traceback
 import requests
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import hayes_paper  # noqa: E402
 import trade_queue as TQ  # noqa: E402
 from common import DATA, get, kyiv, log, tg  # noqa: E402
 
@@ -378,6 +379,10 @@ def main():
             add_posts(rows)
             try:
                 airdrop_paper(st, rows)
+            except Exception:  # noqa: BLE001
+                log(traceback.format_exc())
+            try:                                                     # 02.01.2027: посты Артура Хейса — бумага, без денег и Telegram
+                hayes_paper.step(st, rows, lambda: perps(st))
             except Exception:  # noqa: BLE001
                 log(traceback.format_exc())
             day_end = int(now // D * D)
