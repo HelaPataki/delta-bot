@@ -3412,3 +3412,4 @@
 02.01 10:00:00,"в секунду выплаты (+0,1 с)",AVNTUSDT,6,4,принят и отменён
 02.01 11:00:00,"в секунду выплаты (+0,1 с)",42USDT,7,,"400 {'code': -4140, 'msg': 'Invalid symbol status for opening position.'}"
 02.01 12:00:00,"в секунду выплаты (+0,1 с)",GUAUSDT,7,,"400 {'code': -4140, 'msg': 'Invalid symbol status for opening position.'}"
+02.01 13:00:00,"в секунду выплаты (+0,1 с)",LYNUSDT,9,,"400 {'code': -4140, 'msg': 'Invalid symbol status for opening position.'}"
