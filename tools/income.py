@@ -25,5 +25,9 @@ print("ACC по монетам", {f"{k[0]} {k[1]}": round(v, 2) for k, v in sort
 E1 = collections.defaultdict(float)
 for x in R:
     if "TRANSFER" not in x["incomeType"] and x["asset"] in ("USDT", "USDC"): E1[f(x["time"])[:5]] += float(x["income"])
-print("ACC по дням", {k: round(v, 2) for k, v in E1.items()}); print("ACC счёт", T.account()); pos = T.positions()
+print("ACC по дням", {k: round(v, 2) for k, v in E1.items()}); S9 = collections.defaultdict(float); Q = {}
+for x in R:
+    if "TRANSFER" not in x["incomeType"] and ms(2026, 12, 9) <= int(x["time"]) < b: S9[x["symbol"]] += float(x["income"]); Q.setdefault(x["symbol"], [x["time"], 0])[1] = x["time"]
+print("ACC с 9.12", round(sum(S9.values()), 2), {k: (round(v, 2), f(Q[k][0]), f(Q[k][1])) for k, v in S9.items()})
+print("ACC счёт", T.account()); pos = T.positions()
 c, j, _, _ = T.L.signed("GET", "/fapi/v2/account", {}); print("ACC кошелёк", j.get("totalWalletBalance"), "нереал", j.get("totalUnrealizedProfit"), "маржа", j.get("totalMarginBalance")); print("ACC позиции", [(p["symbol"], p["positionAmt"], p["entryPrice"], p["unrealizedProfit"]) for p in j.get("positions", []) if float(p["positionAmt"])])
